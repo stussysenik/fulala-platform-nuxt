@@ -3,31 +3,21 @@
 // Every page is a square "paper panel" that unfolds into view.
 import { useAuth } from "~/composables/useAuth.ts";
 import { useLocale } from "~/composables/useLocale.ts";
+import { useNavCustomization } from "~/composables/useNavCustomization.ts";
+import { PhSignOut } from "@phosphor-icons/vue";
 
 const auth = useAuth();
 const locale = useLocale();
+const nav = useNavCustomization();
 const router = useRouter();
 const route = useRoute();
-
 onMounted(() => auth.fetchMe());
 
-const nav: { to: string; icon: string; labelKey: string }[] = [
-  { to: "/admin", icon: "◈", labelKey: "admin.dashboard" },
-  { to: "/admin/menu", icon: "▦", labelKey: "admin.menuEditor" },
-  { to: "/admin/board", icon: "▣", labelKey: "admin.board" },
-  { to: "/admin/walk-in", icon: "▤", labelKey: "admin.walkIn" },
-  { to: "/admin/displays", icon: "▧", labelKey: "admin.displays" },
-  { to: "/admin/visual-builder", icon: "▨", labelKey: "admin.visualBuilder" },
-  { to: "/admin/qr", icon: "▩", labelKey: "admin.qrCodes" },
-  { to: "/admin/seating", icon: "▪", labelKey: "admin.seating" },
-  { to: "/admin/reservations", icon: "▫", labelKey: "admin.reservations" },
-  { to: "/admin/analytics", icon: "◆", labelKey: "admin.analytics" },
-  { to: "/admin/history", icon: "◈", labelKey: "admin.historyTitle" },
-];
-
-// Derive page title from nav
+// Derive page title from visible nav items
 const pageTitle = computed(() => {
-  const match = nav.find((n) => route.path === n.to || route.path.startsWith(n.to + "/"));
+  const match = nav.visibleItems.value.find(
+    (n) => route.path === n.to || route.path.startsWith(n.to + "/"),
+  );
   return match ? locale.t(match.labelKey) : "FULALA";
 });
 
@@ -54,19 +44,29 @@ async function handleLogout() {
       </div>
       <nav class="paper-nav">
         <NuxtLink
-          v-for="item in nav"
-          :key="item.to"
+          v-for="item in nav.visibleItems.value"
+          :key="item.id"
           :to="item.to"
           class="paper-nav-item"
           active-class="paper-nav-active"
         >
-          <span class="paper-nav-icon">{{ item.icon }}</span>
+          <PhIcon :name="item.icon" :size="17" class="paper-nav-icon" />
           <span class="paper-nav-label">{{ locale.t(item.labelKey) }}</span>
+        </NuxtLink>
+        <NuxtLink
+          to="/admin/settings"
+          class="paper-nav-item paper-nav-settings"
+          active-class="paper-nav-active"
+        >
+          <PhIcon name="PhGear" :size="17" class="paper-nav-icon" />
+          <span class="paper-nav-label">Settings</span>
         </NuxtLink>
       </nav>
       <div class="paper-sidebar-footer">
         <NuxtLink to="/" class="paper-back-link">← Customer view</NuxtLink>
-        <button class="paper-logout" @click="handleLogout">Sign out</button>
+        <button class="paper-logout" @click="handleLogout">
+          <PhIcon name="PhSignOut" :size="14" /> Sign out
+        </button>
       </div>
     </aside>
 
@@ -171,10 +171,12 @@ async function handleLogout() {
   font-weight: 600;
 }
 .paper-nav-icon {
-  font-size: 0.9rem;
   width: 1.2rem;
-  text-align: center;
+  height: 1.2rem;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .paper-nav-label {
   white-space: nowrap;
@@ -210,10 +212,19 @@ async function handleLogout() {
   color: #6B6B6B;
   cursor: pointer;
   transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  justify-content: center;
 }
 .paper-logout:hover {
   border-color: #E83636;
   color: #E83636;
+}
+.paper-nav-settings {
+  margin-top: 0.5rem;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  padding-top: 0.65rem;
 }
 
 /* ── Main content area (the unfolded paper) ── */
