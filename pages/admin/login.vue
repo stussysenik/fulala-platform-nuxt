@@ -16,8 +16,11 @@ const error = ref("");
 const submitting = ref(false);
 const folded = ref(true);
 
-onMounted(() => {
+onMounted(async () => {
   setTimeout(() => { folded.value = false; }, 100);
+  // If already authenticated, skip login
+  await auth.fetchMe();
+  if (auth.isAuthenticated.value) router.push("/admin");
 });
 
 async function handleSubmit() {

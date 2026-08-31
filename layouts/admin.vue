@@ -5,14 +5,22 @@ import { useAuth } from "~/composables/useAuth.ts";
 import { useLocale } from "~/composables/useLocale.ts";
 import { useNavCustomization } from "~/composables/useNavCustomization.ts";
 import PaperBreadcrumb from "~/components/PaperBreadcrumb.vue";
-import { PhSignOut } from "@phosphor-icons/vue";
+import { PhSignOut, PhSpinner } from "@phosphor-icons/vue";
 
 const auth = useAuth();
 const locale = useLocale();
 const nav = useNavCustomization();
 const router = useRouter();
 const route = useRoute();
-onMounted(() => auth.fetchMe());
+const authReady = ref(false);
+onMounted(async () => {
+  await auth.fetchMe();
+  if (!auth.isAuthenticated.value && route.path !== "/admin/login") {
+    router.push("/admin/login");
+    return;
+  }
+  authReady.value = true;
+});
 
 // Derive page title from visible nav items
 const pageTitle = computed(() => {
@@ -30,7 +38,12 @@ async function handleLogout() {
 
 <template>
   <div class="paper-app">
-    <!-- Fold stripes (origami creases) -->
+    <!-- Auth gate: wait for session check before rendering -->
+    <div v-if="!authReady" class="paper-auth-loading">
+      <PhIcon name="PhSpinner" :size="28" class="paper-auth-spinner" />
+    </div>
+    <div v-else class="paper-app-inner">
+      <!-- Fold stripes (origami creases) -->
     <div class="paper-creases">
       <div class="crease crease-1" />
       <div class="crease crease-2" />
@@ -84,11 +97,16 @@ async function handleLogout() {
       </div>
     </main>
   </div>
+    </div>
 </template>
 
 <style scoped>
 /* ── Origami app shell ── */
 .paper-app {
+  min-height: 100vh;
+  position: relative;
+}
+.paper-app-inner {
   min-height: 100vh;
   display: flex;
   background: linear-gradient(135deg, #f8f6f0 0%, #f0ece4 50%, #ebe5db 100%);
@@ -327,7 +345,27 @@ async function handleLogout() {
   .paper-back-link, .paper-logout { font-size: 0.65rem; padding: 0.3rem 0.4rem; }
 }
 
+/* Auth loading gate */
+.paper-auth-loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #f8f6f0 0%, #f0ece4 50%, #ebe5db 100%);
+  z-index: 100;
+}
+.paper-auth-spinner {
+  color: #E83636;
+  animation: paper-spin 0.8s linear infinite;
+}
+@keyframes paper-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .paper-page { animation: none; }
+  .paper-auth-spinner { animation: none; }
 }
 </style>
