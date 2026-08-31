@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // ============================================================================
 // QR table landing — guest scans a table code and lands here. Resolves the
-// token to a table, binds the session, then offers "order from the menu".
-// Faithful port of reference web-menu /t/[token]. Idempotent server-side, so
-// a refresh never duplicates the session.
+// token to a table, binds the session, then redirects straight to the menu.
+// No intermediate "tap to order" step — scanning anywhere goes to the menu.
+// Idempotent server-side, so a refresh never duplicates the session.
 // ============================================================================
 import { useLocale } from "~/composables/useLocale.ts";
 import { useTableSession } from "~/composables/useTableSession.ts";
@@ -33,12 +33,13 @@ function readTableFromUrl() {
 }
 
 async function resolve() {
-  // If we have table info from the URL, show it immediately (offline-friendly).
+  // Table info is encoded directly in the QR URL query params (?t=label&s=seats),
+  // so we can recognise the table offline without any network call.
   const hasUrlInfo = readTableFromUrl();
-  if (hasUrlInfo) state.value = "valid";
 
-  // Try the API to open a real table session (online enhancement). If this
-  // fails — no WiFi, offline, etc. — we already showed the table from URL.
+  // Try the API to open a real table session. On success we skip the
+  // intermediate card entirely and go straight to the menu — scanning a
+  // code anywhere should land the guest on the ordering surface.
   try {
     const res = await $fetch<{ table: { id: string; label: string; seats: number; status: string }; session: { token: string }; isNew: boolean }>(
       "/api/qr/scan",
@@ -47,11 +48,17 @@ async function resolve() {
     tableLabel.value = res.table?.label ? `${res.table.label}${res.table.seats ? ` · ${res.table.seats} seats` : ""}` : tableLabel.value;
     // Carry the session token to /order so the order binds to this table.
     if (res.session?.token) tableSession.setSession(res.session.token, tableLabel.value);
-    state.value = "valid";
+    // Go straight to the menu — no extra tap needed.
+    router.push("/order");
+    return;
   } catch (e) {
-    // API failed. If we had URL info, we already showed "valid" — keep it.
-    // Only fall to "invalid" if we have NO table info at all.
-    if (hasUrlInfo) return;
+    // API failed. If we had URL info we still recognise the table — send
+    // them to the menu so they can browse offline even without a session.
+    if (hasUrlInfo) {
+      router.push("/order");
+      return;
+    }
+    // No table info at all — this code is genuinely invalid/inactive.
     const msg = (e as { statusMessage?: string; data?: { statusMessage?: string } }).statusMessage
       ?? (e as { data?: { statusMessage?: string } })?.data?.statusMessage
       ?? "";
@@ -63,9 +70,6 @@ async function resolve() {
 onMounted(resolve);
 
 const router = useRouter();
-function order() {
-  router.push("/order");
-}
 </script>
 
 <template>
@@ -85,19 +89,11 @@ function order() {
       <p class="muted mb-2">{{ invalidCode === "inactive" ? locale.t("table.inactiveHint") : locale.t("table.invalidHint") }}</p>
     </div>
 
-    <!-- Valid -->
-    <div v-else class="card text-center">
-      <div class="mark mark-ok mx-auto mb-4">✓</div>
-      <p class="muted small mb-2">{{ locale.t("table.welcome") }}</p>
-      <h1 class="table-label">{{ tableLabel }}</h1>
-      <button
-        class="cta w-full mt-4 py-3 rounded-lg border-none cursor-pointer font-semibold text-lg"
-        style="background: var(--color-text); color: var(--color-surface);"
-        @click="order"
-      >
-        {{ locale.t("table.order") }}
-      </button>
-      <p class="muted small mt-3">{{ locale.t("table.linked") }}</p>
+    <!-- Redirect note: valid scans auto-navigate to /order above,
+         so this branch is never reached. Kept as a fallback. -->
+    <div v-else class="card text-center" aria-busy="true">
+      <div class="spinner mx-auto mb-4" />
+      <p class="muted">{{ locale.t("table.loading") }}</p>
     </div>
   </main>
 </template>
@@ -124,15 +120,8 @@ function order() {
   font-size: 1.75rem;
   color: #fff;
 }
-.mark-ok { background: var(--color-available, #16a34a); }
 .mark-bad { background: var(--color-accent); }
-.table-label {
-  font-size: clamp(2.5rem, 12vw, 4rem);
-  line-height: 1;
-  margin: 0;
-}
 .muted { color: var(--color-text-muted); }
-.small { font-size: var(--text-sm, 0.875rem); }
 .spinner {
   width: 2rem;
   height: 2rem;
@@ -142,6 +131,5 @@ function order() {
   animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-.cta:active { transform: scale(0.99); }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 </style>
