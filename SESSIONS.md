@@ -20,6 +20,21 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 **Status:** merged
 **Deploy:** https://fulala-platform-nuxt.vercel.app
 
+## 2025-08-31 — menu-store-crud
+**Branch:** `feature/menu-store-crud` → `main` (fast-forward)
+**What:** Full menu management store + system — kindergarten-style meal management
+**Done:**
+- Created `useMenuStore` composable: singleton reactive store with full CRUD (create/update/archive/toggle/reorder items, create/update categories), all synced to DB
+- Added DB functions: `createMenuItem`, `archiveMenuItem` (soft-delete), `createCategory`, `updateCategory`
+- Added API endpoints: `POST /api/menu`, `DELETE /api/customizer/:id`, `POST /api/menu/categories`, `PATCH /api/menu/categories/:id`
+- Added validation: `parseCreateMenuItem`, `parseCreateCategory`
+- Dashboard: live menu items section after quick actions — expandable by category with quick toggle
+- Admin menu page: full CRUD modals for dishes (name, local name, Chinese name, price, category, flags) and categories
+- Added `createdAt`/`updatedAt` to `MenuItem` type
+- Build passes clean
+**Status:** merged
+**Deploy:** not deployed
+
 ## 2025-08-31 — seed-live-menu
 **Branch:** `feature/seed-live-menu` → `main` (fast-forward)
 **What:** Seed database with exact menu data + images from menu.fulala.cz
