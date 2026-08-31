@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS menu_items (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT, price INTEGER NOT NULL,
   categoryId TEXT NOT NULL REFERENCES categories(id), isAvailable INTEGER NOT NULL DEFAULT 1,
   archivedAt INTEGER, sortOrder INTEGER NOT NULL DEFAULT 0, imageUrl TEXT,
-  allergens TEXT, nameLocal TEXT, nameChinese TEXT, signatureEmoji TEXT,
+  allergens TEXT, nameLocal TEXT, nameChinese TEXT, nameGerman TEXT, signatureEmoji TEXT,
   quantity TEXT, isSweet INTEGER, isFeatured INTEGER, isGlutenFree INTEGER,
   portionGrams INTEGER, servingSize TEXT, priceTiers TEXT, itemCode TEXT,
   optionGroups TEXT, dietaryTags TEXT, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL
@@ -253,6 +253,7 @@ function rowToMenuItem(r: Record<string, unknown>): MenuItem {
     archivedAt: r.archivedAt as number | undefined, sortOrder: r.sortOrder as number,
     imageUrl: r.imageUrl as string | undefined, allergens: j(r.allergens) as string[],
     nameLocal: r.nameLocal as string | undefined, nameChinese: r.nameChinese as string | undefined,
+    nameGerman: r.nameGerman as string | undefined,
     signatureEmoji: r.signatureEmoji as string | undefined, quantity: r.quantity as string | undefined,
     isSweet: Boolean(r.isSweet), isFeatured: Boolean(r.isFeatured), isGlutenFree: Boolean(r.isGlutenFree),
     portionGrams: r.portionGrams as number | undefined, servingSize: r.servingSize as string | undefined,
@@ -290,13 +291,20 @@ export function listMenuByCategory(): { category: Category; items: MenuItem[] }[
   return categories.map((c) => ({ category: c, items: byCat.get(c.id) ?? [] }));
 }
 
-export function updateMenuItem(id: string, patch: Partial<Pick<MenuItem, "name" | "price" | "isAvailable" | "sortOrder" | "description" | "isFeatured">>): void {
+export function updateMenuItem(id: string, patch: Partial<Pick<MenuItem, "name" | "price" | "isAvailable" | "sortOrder" | "description" | "isFeatured" | "imageUrl" | "nameLocal" | "nameChinese" | "nameGerman" | "signatureEmoji" | "quantity" | "isSweet" | "isGlutenFree" | "categoryId" | "allergens" | "dietaryTags" | "portionGrams" | "servingSize">>): void {
   const sets: string[] = [];
   const vals: unknown[] = [];
   for (const [k, v] of Object.entries(patch)) {
     if (v === undefined) continue;
     sets.push(`${k} = ?`);
-    vals.push(typeof v === "boolean" ? (v ? 1 : 0) : v);
+    // JSON-encode arrays
+    if (Array.isArray(v)) {
+      vals.push(JSON.stringify(v));
+    } else if (typeof v === "boolean") {
+      vals.push(v ? 1 : 0);
+    } else {
+      vals.push(v);
+    }
   }
   if (sets.length === 0) return;
   vals.push(Date.now(), id);
@@ -307,13 +315,13 @@ export function createMenuItem(item: Omit<MenuItem, "createdAt" | "updatedAt">):
   const now = Date.now();
   const full: MenuItem = { ...item, createdAt: now, updatedAt: now };
   getDb().prepare(
-    `INSERT INTO menu_items (id, name, description, price, categoryId, isAvailable, archivedAt, sortOrder, imageUrl, allergens, nameLocal, nameChinese, signatureEmoji, quantity, isSweet, isFeatured, isGlutenFree, portionGrams, servingSize, priceTiers, itemCode, optionGroups, dietaryTags, createdAt, updatedAt)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO menu_items (id, name, description, price, categoryId, isAvailable, archivedAt, sortOrder, imageUrl, allergens, nameLocal, nameChinese, nameGerman, signatureEmoji, quantity, isSweet, isFeatured, isGlutenFree, portionGrams, servingSize, priceTiers, itemCode, optionGroups, dietaryTags, createdAt, updatedAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     full.id, full.name, full.description ?? null, full.price, full.categoryId,
     full.isAvailable ? 1 : 0, full.archivedAt ?? null, full.sortOrder,
     full.imageUrl ?? null, full.allergens ? JSON.stringify(full.allergens) : null,
-    full.nameLocal ?? null, full.nameChinese ?? null, full.signatureEmoji ?? null,
+    full.nameLocal ?? null, full.nameChinese ?? null, full.nameGerman ?? null, full.signatureEmoji ?? null,
     full.quantity ?? null, full.isSweet ? 1 : 0, full.isFeatured ? 1 : 0,
     full.isGlutenFree ? 1 : 0, full.portionGrams ?? null, full.servingSize ?? null,
     full.priceTiers ? JSON.stringify(full.priceTiers) : null, full.itemCode ?? null,

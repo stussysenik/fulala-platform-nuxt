@@ -7,7 +7,7 @@
 import { useAuth } from "~/composables/useAuth.ts";
 import { useLocale } from "~/composables/useLocale.ts";
 import { useMenuStore } from "~/composables/useMenuStore.ts";
-import type { Category, MenuItem } from "~/utils/types.ts";
+import type { Category, MenuItem, Locale } from "~/utils/types.ts";
 
 definePageMeta({ layout: "admin" });
 
@@ -22,21 +22,30 @@ onMounted(async () => {
   await menu.load();
 });
 
+const previewLocale = ref<Locale>("en");
+
+function localizedName(item: MenuItem): string {
+  if (previewLocale.value === "cs" && item.nameLocal) return item.nameLocal;
+  if (previewLocale.value === "zh" && item.nameChinese) return item.nameChinese;
+  if (previewLocale.value === "de" && item.nameGerman) return item.nameGerman;
+  return item.name;
+}
+
 // --- Item create/edit modal ---
 const showItemModal = ref(false);
 const editingItem = ref<MenuItem | null>(null);
 const itemForm = ref({
-  name: "", nameLocal: "", nameChinese: "", description: "",
-  price: 0, categoryId: "", quantity: "", signatureEmoji: "",
+  name: "", nameLocal: "", nameChinese: "", nameGerman: "", description: "",
+  price: 0, categoryId: "", quantity: "", signatureEmoji: "", imageUrl: "",
   isAvailable: true, isFeatured: false, isSweet: false, isGlutenFree: false,
 });
 
 function openCreateItem() {
   editingItem.value = null;
   itemForm.value = {
-    name: "", nameLocal: "", nameChinese: "", description: "",
+    name: "", nameLocal: "", nameChinese: "", nameGerman: "", description: "",
     price: 0, categoryId: menu.categories.value[0]?.id ?? "", quantity: "",
-    signatureEmoji: "", isAvailable: true, isFeatured: false, isSweet: false, isGlutenFree: false,
+    signatureEmoji: "", imageUrl: "", isAvailable: true, isFeatured: false, isSweet: false, isGlutenFree: false,
   };
   showItemModal.value = true;
 }
@@ -44,9 +53,9 @@ function openCreateItem() {
 function openEditItem(item: MenuItem) {
   editingItem.value = item;
   itemForm.value = {
-    name: item.name, nameLocal: item.nameLocal ?? "", nameChinese: item.nameChinese ?? "",
+    name: item.name, nameLocal: item.nameLocal ?? "", nameChinese: item.nameChinese ?? "", nameGerman: item.nameGerman ?? "",
     description: item.description ?? "", price: item.price, categoryId: item.categoryId,
-    quantity: item.quantity ?? "", signatureEmoji: item.signatureEmoji ?? "",
+    quantity: item.quantity ?? "", signatureEmoji: item.signatureEmoji ?? "", imageUrl: item.imageUrl ?? "",
     isAvailable: item.isAvailable, isFeatured: !!item.isFeatured, isSweet: !!item.isSweet, isGlutenFree: !!item.isGlutenFree,
   };
   showItemModal.value = true;
@@ -55,20 +64,17 @@ function openEditItem(item: MenuItem) {
 async function saveItem() {
   const f = itemForm.value;
   if (!f.name || !f.categoryId) return;
+  const payload = {
+    name: f.name, nameLocal: f.nameLocal || undefined, nameChinese: f.nameChinese || undefined, nameGerman: f.nameGerman || undefined,
+    description: f.description || undefined, price: f.price, categoryId: f.categoryId,
+    quantity: f.quantity || undefined, signatureEmoji: f.signatureEmoji || undefined,
+    imageUrl: f.imageUrl || undefined,
+    isAvailable: f.isAvailable, isFeatured: f.isFeatured, isSweet: f.isSweet, isGlutenFree: f.isGlutenFree,
+  };
   if (editingItem.value) {
-    await menu.updateItem(editingItem.value.id, {
-      name: f.name, nameLocal: f.nameLocal || undefined, nameChinese: f.nameChinese || undefined,
-      description: f.description || undefined, price: f.price, categoryId: f.categoryId,
-      quantity: f.quantity || undefined, signatureEmoji: f.signatureEmoji || undefined,
-      isAvailable: f.isAvailable, isFeatured: f.isFeatured, isSweet: f.isSweet, isGlutenFree: f.isGlutenFree,
-    });
+    await menu.updateItem(editingItem.value.id, payload);
   } else {
-    await menu.createItem({
-      name: f.name, nameLocal: f.nameLocal || undefined, nameChinese: f.nameChinese || undefined,
-      description: f.description || undefined, price: f.price, categoryId: f.categoryId,
-      quantity: f.quantity || undefined, signatureEmoji: f.signatureEmoji || undefined,
-      isAvailable: f.isAvailable, isFeatured: f.isFeatured, isSweet: f.isSweet, isGlutenFree: f.isGlutenFree,
-    });
+    await menu.createItem(payload);
   }
   showItemModal.value = false;
 }
@@ -130,6 +136,17 @@ async function saveCategory() {
         </p>
       </div>
       <div class="flex gap-2">
+        <div class="lang-toggle">
+          <button
+            v-for="l in ['en', 'cs', 'zh', 'de'] as Locale[]"
+            :key="l"
+            class="lang-btn"
+            :class="{ active: previewLocale === l }"
+            @click="previewLocale = l"
+          >
+            {{ l.toUpperCase() }}
+          </button>
+        </div>
         <button class="btn-secondary" @click="openCreateCategory">+ Category</button>
         <button class="btn-primary" @click="openCreateItem">+ New dish</button>
       </div>
@@ -157,17 +174,46 @@ async function saveCategory() {
         </div>
         <div class="items-list">
           <div
-            v-for="item in group.items"
+            v-for="(item, idx) in group.items"
             :key="item.id"
             class="item-row"
             :class="{ unavailable: !item.isAvailable }"
           >
-            <div class="item-emoji">{{ item.signatureEmoji }}</div>
+            <div class="item-reorder">
+              <button
+                class="reorder-btn"
+                :disabled="idx === 0"
+                :title="'Move up'"
+                @click="menu.moveItem(item.id, -1)"
+              >
+                ▲
+              </button>
+              <button
+                class="reorder-btn"
+                :disabled="idx === group.items.length - 1"
+                :title="'Move down'"
+                @click="menu.moveItem(item.id, 1)"
+              >
+                ▼
+              </button>
+            </div>
+            <div class="item-image-wrap">
+              <img
+                v-if="item.imageUrl"
+                :src="item.imageUrl"
+                :alt="item.name"
+                class="item-image"
+              />
+              <div v-else class="item-image-placeholder">
+                {{ item.signatureEmoji || "🍜" }}
+              </div>
+            </div>
             <div class="item-info">
               <div class="item-name">
-                {{ item.name }}
-                <span v-if="item.nameChinese" class="item-chinese">{{ item.nameChinese }}</span>
-                <span v-if="item.nameLocal" class="item-local">{{ item.nameLocal }}</span>
+                {{ localizedName(item) }}
+                <span v-if="previewLocale === 'en' && item.nameChinese" class="item-chinese">{{ item.nameChinese }}</span>
+                <span v-if="previewLocale === 'en' && item.nameLocal" class="item-local">{{ item.nameLocal }}</span>
+                <span v-if="previewLocale === 'en' && item.nameGerman" class="item-local">{{ item.nameGerman }}</span>
               </div>
               <div class="item-meta">
                 <span v-if="item.quantity">{{ item.quantity }}</span>
@@ -217,6 +263,10 @@ async function saveCategory() {
             </div>
           </div>
           <div class="form-row">
+            <label class="form-label">German name</label>
+            <input v-model="itemForm.nameGerman" class="form-input" placeholder="Garnelen-Dumplings" />
+          </div>
+          <div class="form-row">
             <label class="form-label">Description</label>
             <input v-model="itemForm.description" class="form-input" placeholder="Crystal shrimp dumplings" />
           </div>
@@ -240,6 +290,13 @@ async function saveCategory() {
             <div>
               <label class="form-label">Emoji</label>
               <input v-model="itemForm.signatureEmoji" class="form-input" placeholder="🦐" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">Image URL</label>
+            <input v-model="itemForm.imageUrl" class="form-input" placeholder="/food/shrimp-dumplings.webp" />
+            <div v-if="itemForm.imageUrl" class="form-image-preview">
+              <img :src="itemForm.imageUrl" alt="Preview" />
             </div>
           </div>
           <div class="form-row">
@@ -295,6 +352,35 @@ async function saveCategory() {
 </template>
 
 <style scoped>
+/* ── Language toggle ── */
+.lang-toggle {
+  display: flex;
+  border: 1px solid #E8E8E4;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+.lang-btn {
+  padding: 0.45rem 0.7rem;
+  border: none;
+  background: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #9ca3af;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.lang-btn + .lang-btn {
+  border-left: 1px solid #E8E8E4;
+}
+.lang-btn:hover {
+  background: #FAFAF8;
+  color: #525252;
+}
+.lang-btn.active {
+  background: var(--color-fulala-red);
+  color: #fff;
+}
+
 /* ── Buttons ── */
 .btn-primary {
   padding: 0.5rem 1rem;
@@ -408,6 +494,65 @@ async function saveCategory() {
   background: #FAFAF8;
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
+}
+
+/* ── Reorder buttons ── */
+.item-reorder {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  flex-shrink: 0;
+}
+.reorder-btn {
+  width: 1.4rem;
+  height: 1.1rem;
+  border: 1px solid #E8E8E4;
+  border-radius: 0.2rem;
+  background: #fff;
+  font-size: 0.5rem;
+  color: #9ca3af;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.1s ease;
+  padding: 0;
+  line-height: 1;
+}
+.reorder-btn:hover:not(:disabled) {
+  background: #FAFAF8;
+  border-color: #6B6B6B;
+  color: #2C2C2C;
+}
+.reorder-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+/* ── Item image ── */
+.item-image-wrap {
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 0.4rem;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid #E8E8E4;
+  background: #FAFAF8;
+}
+.item-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.item-image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  background: linear-gradient(135deg, #faf8f0 0%, #f0ece4 100%);
 }
 
 /* ── Item rows ── */
@@ -577,4 +722,18 @@ async function saveCategory() {
   cursor: pointer;
 }
 .form-flag input { accent-color: var(--color-fulala-red); }
+.form-image-preview {
+  margin-top: 0.5rem;
+  width: 5rem;
+  height: 5rem;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  border: 1px solid #E8E8E4;
+}
+.form-image-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
 </style>

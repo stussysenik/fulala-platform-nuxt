@@ -165,7 +165,14 @@ export function parseReservationInput(body: unknown): ReservationInput {
 
 // --- customizer input -----------------------------------------------------
 
-export interface CustomizerPatch { name?: string; price?: number; isAvailable?: boolean; sortOrder?: number; description?: string; isFeatured?: boolean }
+export interface CustomizerPatch {
+  name?: string; price?: number; isAvailable?: boolean; sortOrder?: number;
+  description?: string; isFeatured?: boolean; imageUrl?: string;
+  nameLocal?: string; nameChinese?: string; nameGerman?: string; signatureEmoji?: string;
+  quantity?: string; isSweet?: boolean; isGlutenFree?: boolean;
+  categoryId?: string; allergens?: string[]; dietaryTags?: string[];
+  portionGrams?: number; servingSize?: string;
+}
 
 export function parseCustomizerPatch(body: unknown): CustomizerPatch {
   if (typeof body !== "object" || body == null) throw new ValidationError("body must be an object");
@@ -177,6 +184,25 @@ export function parseCustomizerPatch(body: unknown): CustomizerPatch {
   if (b.sortOrder != null) out.sortOrder = num(b.sortOrder, "sortOrder", { min: 0, int: true });
   if (b.description != null) out.description = str(b.description, "description", 500);
   if (b.isFeatured != null) out.isFeatured = bool(b.isFeatured, "isFeatured");
+  if (b.imageUrl != null) out.imageUrl = str(b.imageUrl, "imageUrl", 500);
+  if (b.nameLocal != null) out.nameLocal = str(b.nameLocal, "nameLocal", 120);
+  if (b.nameChinese != null) out.nameChinese = str(b.nameChinese, "nameChinese", 120);
+  if (b.nameGerman != null) out.nameGerman = str(b.nameGerman, "nameGerman", 120);
+  if (b.signatureEmoji != null) out.signatureEmoji = str(b.signatureEmoji, "signatureEmoji", 8);
+  if (b.quantity != null) out.quantity = str(b.quantity, "quantity", 32);
+  if (b.isSweet != null) out.isSweet = bool(b.isSweet, "isSweet");
+  if (b.isGlutenFree != null) out.isGlutenFree = bool(b.isGlutenFree, "isGlutenFree");
+  if (b.categoryId != null) out.categoryId = str(b.categoryId, "categoryId", 64);
+  if (b.portionGrams != null) out.portionGrams = num(b.portionGrams, "portionGrams", { min: 0, int: true });
+  if (b.servingSize != null) out.servingSize = str(b.servingSize, "servingSize", 64);
+  if (b.allergens != null) {
+    if (!Array.isArray(b.allergens)) throw new ValidationError("allergens must be an array");
+    out.allergens = b.allergens.map((a, i) => str(a, `allergens[${i}]`, 16));
+  }
+  if (b.dietaryTags != null) {
+    if (!Array.isArray(b.dietaryTags)) throw new ValidationError("dietaryTags must be an array");
+    out.dietaryTags = b.dietaryTags.map((t, i) => str(t, `dietaryTags[${i}]`, 32));
+  }
   return out;
 }
 
@@ -185,7 +211,7 @@ export function parseCustomizerPatch(body: unknown): CustomizerPatch {
 export interface CreateMenuItemInput {
   name: string; price: number; categoryId: string; description?: string;
   isAvailable?: boolean; sortOrder?: number; imageUrl?: string;
-  nameLocal?: string; nameChinese?: string; signatureEmoji?: string;
+  nameLocal?: string; nameChinese?: string; nameGerman?: string; signatureEmoji?: string;
   quantity?: string; isSweet?: boolean; isFeatured?: boolean; isGlutenFree?: boolean;
   allergens?: string[]; dietaryTags?: string[]; portionGrams?: number; servingSize?: string;
 }
@@ -202,6 +228,7 @@ export function parseCreateMenuItem(body: unknown): CreateMenuItemInput {
   const imageUrl = b.imageUrl != null ? str(b.imageUrl, "imageUrl", 500) : undefined;
   const nameLocal = b.nameLocal != null ? str(b.nameLocal, "nameLocal", 120) : undefined;
   const nameChinese = b.nameChinese != null ? str(b.nameChinese, "nameChinese", 120) : undefined;
+  const nameGerman = b.nameGerman != null ? str(b.nameGerman, "nameGerman", 120) : undefined;
   const signatureEmoji = b.signatureEmoji != null ? str(b.signatureEmoji, "signatureEmoji", 8) : undefined;
   const quantity = b.quantity != null ? str(b.quantity, "quantity", 32) : undefined;
   const isSweet = b.isSweet != null ? bool(b.isSweet, "isSweet") : undefined;
@@ -219,7 +246,7 @@ export function parseCreateMenuItem(body: unknown): CreateMenuItemInput {
     if (!Array.isArray(b.dietaryTags)) throw new ValidationError("dietaryTags must be an array");
     dietaryTags = b.dietaryTags.map((t, i) => str(t, `dietaryTags[${i}]`, 32));
   }
-  return { name, price, categoryId, description, isAvailable, sortOrder, imageUrl, nameLocal, nameChinese, signatureEmoji, quantity, isSweet, isFeatured, isGlutenFree, allergens, dietaryTags, portionGrams, servingSize };
+  return { name, price, categoryId, description, isAvailable, sortOrder, imageUrl, nameLocal, nameChinese, nameGerman, signatureEmoji, quantity, isSweet, isFeatured, isGlutenFree, allergens, dietaryTags, portionGrams, servingSize };
 }
 
 // --- create category input -------------------------------------------------

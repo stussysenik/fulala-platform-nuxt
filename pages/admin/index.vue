@@ -123,7 +123,14 @@ async function quickToggle(item: MenuItem) {
             class="dash-menu-item"
             :class="{ unavailable: !item.isAvailable }"
           >
-            <span class="dash-menu-item-emoji">{{ item.signatureEmoji }}</span>
+            <div class="dash-menu-item-img">
+              <img
+                v-if="item.imageUrl"
+                :src="item.imageUrl"
+                :alt="item.name"
+              />
+              <span v-else class="dash-menu-item-emoji">{{ item.signatureEmoji || "🍜" }}</span>
+            </div>
             <span class="dash-menu-item-name">{{ item.name }}</span>
             <span class="dash-menu-item-price">{{ locale.money(item.price) }}</span>
             <button
@@ -383,11 +390,32 @@ async function quickToggle(item: MenuItem) {
 .dash-menu-item.unavailable {
   opacity: 0.45;
 }
+.dash-menu-item-img {
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 0.3rem;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid #E8E8E4;
+  background: #FAFAF8;
+}
+.dash-menu-item-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
 .dash-menu-item-emoji {
   font-size: 1rem;
-  width: 1.5rem;
-  text-align: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  background: linear-gradient(135deg, #faf8f0 0%, #f0ece4 100%);
+  border-radius: 0.3rem;
+  border: 1px solid #E8E8E4;
 }
 .dash-menu-item-name {
   font-size: 0.8rem;

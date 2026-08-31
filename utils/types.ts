@@ -34,7 +34,7 @@ export interface Category {
 export interface MenuItem {
   id: string; name: string; description?: string; price: number; categoryId: string;
   isAvailable: boolean; archivedAt?: number; sortOrder: number; imageUrl?: string;
-  allergens?: string[]; nameLocal?: string; nameChinese?: string; signatureEmoji?: string;
+  allergens?: string[]; nameLocal?: string; nameChinese?: string; nameGerman?: string; signatureEmoji?: string;
   quantity?: string; isSweet?: boolean; isFeatured?: boolean; isGlutenFree?: boolean;
   portionGrams?: number; servingSize?: string; priceTiers?: PriceTier[];
   itemCode?: string; optionGroups?: OptionGroup[]; dietaryTags?: DietaryTag[];
@@ -118,5 +118,5 @@ export interface LayoutsResponse {
 export interface SlotAvailability { time: string; available: boolean; tablesAvailable: number }
 export interface SpaceBlockAvailability { id: string; label: string; start: string; end: string; available: boolean }
 
-export const LOCALES = ["en", "cs", "zh"] as const;
+export const LOCALES = ["en", "cs", "zh", "de"] as const;
 export type Locale = (typeof LOCALES)[number];

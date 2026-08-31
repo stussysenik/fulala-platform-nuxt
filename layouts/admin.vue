@@ -13,9 +13,9 @@ onMounted(() => auth.fetchMe());
 
 const nav: { to: string; icon: string; labelKey: string }[] = [
   { to: "/admin", icon: "◈", labelKey: "admin.dashboard" },
+  { to: "/admin/menu", icon: "▦", labelKey: "admin.menuEditor" },
   { to: "/admin/board", icon: "▣", labelKey: "admin.board" },
   { to: "/admin/walk-in", icon: "▤", labelKey: "admin.walkIn" },
-  { to: "/admin/menu", icon: "▦", labelKey: "admin.menuEditor" },
   { to: "/admin/displays", icon: "▧", labelKey: "admin.displays" },
   { to: "/admin/visual-builder", icon: "▨", labelKey: "admin.visualBuilder" },
   { to: "/admin/qr", icon: "▩", labelKey: "admin.qrCodes" },

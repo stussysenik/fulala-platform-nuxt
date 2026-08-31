@@ -71,6 +71,7 @@ function rowToMenuItem(r: Record<string, unknown>): MenuItemWithTimestamps {
     archivedAt: r.archivedAt as number | undefined, sortOrder: r.sortOrder as number,
     imageUrl: r.imageUrl as string | undefined, allergens: r.allergens ? JSON.parse(r.allergens as string) : [],
     nameLocal: r.nameLocal as string | undefined, nameChinese: r.nameChinese as string | undefined,
+    nameGerman: r.nameGerman as string | undefined,
     signatureEmoji: r.signatureEmoji as string | undefined, quantity: r.quantity as string | undefined,
     isSweet: Boolean(r.isSweet), isFeatured: Boolean(r.isFeatured), isGlutenFree: Boolean(r.isGlutenFree),
     portionGrams: r.portionGrams as number | undefined, servingSize: r.servingSize as string | undefined,
@@ -125,7 +126,7 @@ export function useMenuStore() {
   async function createItem(input: {
     name: string; price: number; categoryId: string; description?: string;
     isAvailable?: boolean; sortOrder?: number; imageUrl?: string;
-    nameLocal?: string; nameChinese?: string; signatureEmoji?: string;
+    nameLocal?: string; nameChinese?: string; nameGerman?: string; signatureEmoji?: string;
     quantity?: string; isSweet?: boolean; isFeatured?: boolean; isGlutenFree?: boolean;
     allergens?: string[]; dietaryTags?: string[];
   }): Promise<MenuItem> {
@@ -144,7 +145,10 @@ export function useMenuStore() {
 
   async function updateItem(id: string, patch: {
     name?: string; price?: number; isAvailable?: boolean;
-    sortOrder?: number; description?: string; isFeatured?: boolean;
+    sortOrder?: number; description?: string; isFeatured?: boolean; imageUrl?: string;
+    nameLocal?: string; nameChinese?: string; nameGerman?: string; signatureEmoji?: string;
+    quantity?: string; isSweet?: boolean; isGlutenFree?: boolean;
+    categoryId?: string; allergens?: string[]; dietaryTags?: string[];
   }): Promise<void> {
     saving.value = true;
     try {
@@ -181,6 +185,44 @@ export function useMenuStore() {
   async function reorderItems(orderedIds: string[]): Promise<void> {
     await $fetch("/api/customizer/reorder", { method: "POST", body: { orderedIds } });
     await refresh();
+  }
+
+  /** Move an item up (-1) or down (+1) within its category. Optimistic + persist. */
+  async function moveItem(id: string, direction: -1 | 1): Promise<void> {
+    // Find the item's category and build the ordered id list for that category
+    const item = itemMap.value.get(id);
+    if (!item) return;
+    const group = itemsByCategory.value.find((g) => g.category.id === item.categoryId);
+    if (!group || group.items.length < 2) return;
+    const ids = group.items.map((i) => i.id);
+    const idx = ids.indexOf(id);
+    const targetIdx = idx + direction;
+    if (targetIdx < 0 || targetIdx >= ids.length) return; // already at edge
+    // Swap
+    [ids[idx], ids[targetIdx]] = [ids[targetIdx], ids[idx]];
+    // Optimistic: update sortOrder locally so UI feels instant
+    const swappedItem = items.value.find((i) => i.id === ids[idx]);
+    const swappedTarget = items.value.find((i) => i.id === ids[targetIdx]);
+    if (swappedItem && swappedTarget) {
+      const tmp = swappedItem.sortOrder;
+      swappedItem.sortOrder = swappedTarget.sortOrder;
+      swappedTarget.sortOrder = tmp;
+    }
+    // Sort items array by sortOrder to reflect the swap immediately
+    items.value.sort((a, b) => {
+      // Only reorder within same category, keep everything else stable
+      if (a.categoryId === item.categoryId && b.categoryId === item.categoryId) {
+        return a.sortOrder - b.sortOrder;
+      }
+      return 0;
+    });
+    // Persist
+    try {
+      await $fetch("/api/customizer/reorder", { method: "POST", body: { orderedIds: ids } });
+    } catch {
+      // Rollback: reload from server
+      await refresh();
+    }
   }
 
   // --- CRUD: Categories --------------------------------------------------
@@ -245,6 +287,7 @@ export function useMenuStore() {
     reorderItems,
     createCategory,
     updateCategory,
+    moveItem,
     // Lookups
     getById,
     getItemsByCategory,
