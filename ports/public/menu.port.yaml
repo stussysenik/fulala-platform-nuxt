@@ -1,0 +1,64 @@
+# Menu (ordering) — apps/web-menu/src/routes/+page.svelte → pages/menu.vue
+port:
+  id: menu
+  surface: ordering
+  reference: apps/web-menu/src/routes/+page.svelte
+  target: pages/menu.vue
+
+  design:
+    language: ordering
+    font_stack: [helvetica]
+
+  # i18n rendered by this page + its child components. NOTE: the reference
+  # hardcodes its title as <h1>FULALA.CZ</h1> (no key) and uses a skeleton
+  # empty-state, so menu.title / menu.empty are intentionally absent here.
+  i18n:
+    must_present:
+      - menu.subtitle
+      - menu.allergens
+      - menu.allergenLegendLabel
+      - menu.featured
+      - menu.sweet
+      - menu.glutenFree
+      - menu.soldOut
+      - menu.itemUnavailable
+
+  # The page only reads the menu. The order mutation belongs to
+  # CartDrawer (its own contract), not the menu page.
+  data:
+    queries:
+      - { ref: "useQuery(api.menu.getFullMenu)", target: "GET /api/menu", returns: "Array<{category, items[]}>" }
+    mutations: []
+
+  structure:
+    landmarks: [main]
+    sections:
+      - { type: header, contains: [title, subtitle, language_toggle] }
+      - { type: allergen_legend }
+      - { type: category_flow }
+      - { type: cart_fab }
+    # Child components have their own contracts; checked separately.
+    components: [MenuCategory, MenuItemCard, AllergenLegend, LanguageToggle, CartDrawer, GameHUD]
+
+  fidelity:
+    category_accent_underline: true
+    sort_by_sort_order: true
+    split_available_unavailable: true
+    responsive_columns: true # 1 → 2 → 3 col breakpoints
+    reveal_animation: true # intersection-observer entrance
+    show_chinese_name: true
+    show_allergen_summary: true
+    show_featured_sweet_gf_tags: true
+
+  allowed_drops:
+    - MenuScheduleBanner # no schedule settings backend in port
+    - CustomerInfo       # no customer-info settings backend in port
+    - CurrencyLens       # no currency backend in port
+    - MenuItemImage      # simplified image container
+    - PriceDisplay       # inline price text
+    - ChangeIndicator    # no recent-modify tracking
+    - per-page display settings (showImages/showChinese/showAllergens) # no page-settings backend
+
+  deviations:
+    - "Port adds an add-to-cart action (reference item is display-only)."
+    - "All categories render in one scroll flow (port currently has no category tabs)."

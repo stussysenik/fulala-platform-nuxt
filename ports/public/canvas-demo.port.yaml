@@ -1,0 +1,48 @@
+# Canvas demo (ordering) — apps/web-menu/src/routes/canvas-demo/+page.svelte → pages/canvas-demo.vue
+# Dev-only editor-verification route. The reference hosts the real CanvasEditor
+# against static demo data + the live menu, with local save/publish. The canvas
+# builder + CanvasEditor are deferred, so the port is a faithful static stand-in
+# rendering the same locked-menu deliverable the editor would produce, with local
+# save/publish stubs. Not linked in nav.
+port:
+  id: canvas-demo
+  surface: ordering
+  reference: apps/web-menu/src/routes/canvas-demo/+page.svelte
+  target: pages/canvas-demo.vue
+
+  design:
+    language: tv
+    font_stack: [helvetica]
+
+  i18n:
+    must_present: [] # surface is data-driven + local stub labels, no i18n keys
+
+  data:
+    queries:
+      - { ref: "useQuery(api.displaySections.getPublishedConfig)", target: "GET /api/tv/:slug",
+          returns: "{screen, sections:[{id,config,items[]}]}" }
+    mutations: []
+
+  structure:
+    sections:
+      - { type: toolbar, contains: [title, save_label, publish_button] }
+      - { type: preview_stage, width: 1080, height: 1920 }
+      - { type: locked_menu_page, contains: [header, sections, footer] }
+    components: [PreviewStage]
+
+  fidelity:
+    fit_actual_toggle: true
+    zoom_badge: true
+    local_save_publish_stubs: true
+
+  # The entire canvas builder backend + CanvasEditor component is deferred (Phase
+  # 4). This route is a static verification stand-in by design.
+  allowed_drops:
+    - CanvasEditor
+    - canvas_builder_backend
+    - live_menu_binding_edit # reference edits propagate to live menu
+    - TEMPLATES_seed
+
+  deviations:
+    - "Renders a static locked-menu deliverable (reference hosts the interactive CanvasEditor; canvas builder deferred)."
+    - "Save/publish are local stubs (reference persists via the builder; backend deferred)."

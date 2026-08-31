@@ -10,7 +10,13 @@ export default defineNuxtConfig({
     '/admin/**': { ssr: true },
   },
 
-  css: ['~/assets/css/tokens.css'],
+  css: [
+    '~/assets/css/tokens.css',
+    '@fontsource/poppins/600.css',
+    '@fontsource/outfit/400.css',
+    '@fontsource/outfit/500.css',
+    '@fontsource/outfit/600.css',
+  ],
 
   modules: ['@unocss/nuxt'],
 
@@ -31,11 +37,14 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'Fulala',
+      title: 'FULALA - Old School New Soul',
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'Fulala — handmade dumplings, buns, noodles' },
+        { name: 'description', content: 'Comfort Chinese dishes in Prague. Handmade dumplings with love.' },
+      ],
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
       ],
     },
   },

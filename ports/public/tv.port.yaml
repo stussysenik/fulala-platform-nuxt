@@ -1,0 +1,59 @@
+# TV signage (ordering) — apps/web-menu/src/routes/(tv-portrait)/[slug] → pages/tv/[slug].vue
+# The reference surface is (tv-portrait)/+layout.svelte wrapping [slug]/+page.svelte.
+# Design language: tv (inherits ordering; 24px legibility floor via [data-mode="tv"]).
+port:
+  id: tv
+  surface: ordering
+  reference: apps/web-menu/src/routes/(tv-portrait)/[slug]/+page.svelte
+  target: pages/tv/[slug].vue
+
+  design:
+    language: tv
+    font_stack: [helvetica]
+
+  # The TV surface is data-driven: it renders item names + prices directly from
+  # the menu payload, not i18n keys. Brand strings ("FULALA", "fulala.cz") are
+  # hardcoded. There are no must_present i18n keys.
+  i18n:
+    must_present: []
+
+  data:
+    queries:
+      - { ref: "useQuery(api.displaySections.getPublishedConfig)", target: "GET /api/tv/:slug",
+          returns: "{screen:{title,subtitle}, sections:[{id,config,items[]}]}" }
+    mutations: []
+
+  structure:
+    landmarks: [header, main, footer]
+    sections:
+      - { type: rotation_wrapper }     # 90° portrait-on-landscape
+      - { type: header, contains: [logo, greeting] }
+      - { type: clock }                 # live wall-clock
+      - { type: section_flow }          # composed display sections
+      - { type: footer, contains: [brand, subtitle] }
+
+  fidelity:
+    rotation_wrapper: true              # 90° rotate, 100vh x 100vw
+    live_clock: true                    # 1s tick, cs-CZ 24h
+    data_mode_tv: true                  # activates [data-mode="tv"] scale floor
+    header_logo: true
+    footer_brand: true
+
+  # Reference features that depend on systems the port defers (canvas builder,
+  # season system, holiday prefs, webOS keep-awake, display-active admin toggle).
+  # These are NOT expected in the port until those backends come online.
+  allowed_drops:
+    - TvLiveCanvas                     # no canvas builder backend in port
+    - season_skin_palette_swap         # no season system in port
+    - SeasonDecor                      # no holiday prefs backend in port
+    - standby_mode                     # no display-active admin toggle in port
+    - grid_debug_overlay               # dev-only ?grid=1 ruler overlay
+    - keepAwake                        # webOS-only, not applicable
+    - autofit                          # tv-category autofit action
+    - SectionRenderer                  # port renders sections inline
+    - tv-info fallback                 # no default-section-configs table
+
+  deviations:
+    - "Port renders sections inline (reference delegates to @fulala/admin SectionRenderer with season→published→default→info resolution chain)."
+    - "Port header shows logo + greeting only (reference TvPortraitHeader adds holiday emoji + season greeting)."
+    - "Port footer shows brand + subtitle only (reference TvPortraitFooter is richer)."

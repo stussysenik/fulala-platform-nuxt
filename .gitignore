@@ -30,6 +30,12 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 
+# Database files (binary, regenerated from seed)
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/*.db.bak
+
 # Local env files
 .env
 .env.*

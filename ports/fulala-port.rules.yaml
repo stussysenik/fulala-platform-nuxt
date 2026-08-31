@@ -1,0 +1,134 @@
+# ============================================================================
+# Fulala Porting Standard — Rule Library v1.0.0
+# The reusable "SvelteKit+Convex → Nuxt+Nitro/SQLite" translation standard.
+# A Port Manifest (per surface) binds to this; the verifier checks the port
+# against both. Framework-pair-agnostic: swap this file for React→Vue, etc.
+# ============================================================================
+
+version: "1.0.0"
+
+framework:
+  reference:
+    kit: sveltekit-5
+    state: runes # $state/$derived/$effect/$props
+    css: tailwind-v4
+    data: convex # useQuery / useMutation / useAction
+  target:
+    kit: nuxt-3
+    state: composition-api # ref / computed / watch / defineProps
+    css: unocss-and-css-vars
+    data: nitro-sqlite # useFetch / $fetch against server/api/*.ts
+
+# ---------------------------------------------------------------------------
+# Idiom map — the grammar of translation. Each entry is a pattern the verifier
+# can use to confirm the port used the idiomatic target form (L1 structural).
+# ---------------------------------------------------------------------------
+idioms:
+  state:
+    - { from: "$state", to: "ref", note: "objects: use reactive()" }
+    - { from: "$derived", to: "computed" }
+    - { from: "$effect", to: "watchEffect" }
+    - { from: "$props", to: "defineProps" }
+  control_flow:
+    - { from: "{#if x}", to: "v-if=x" }
+    - { from: "{#each x as i}", to: 'v-for="i in x"', key_rule: "must carry :key" }
+    - { from: "{#key x}", to: ":key=x", note: "preserve key expr verbatim" }
+    - { from: "{@render children()}", to: "<slot />" }
+  events:
+    - { from: "on:click", to: "@click" }
+    - { from: "bind:value", to: "v-model" }
+  kit_conventions:
+    - { from: "+page.svelte", to: "pages/*.vue" }
+    - { from: "+layout.svelte", to: "layouts/*.vue" }
+    - { from: "+page.ts (load)", to: "useAsyncData / useFetch" }
+    - { from: "+server.ts", to: "server/api/*.ts" }
+    - { from: "$page store", to: "useRoute()" }
+    - { from: "goto()", to: "router.push" }
+
+# ---------------------------------------------------------------------------
+# Design languages — THE critical contract. Each surface binds to exactly one.
+# Cross-use = drift (L3). Token values are read straight from the reference
+# source files so the verifier can compare the port's values against ground
+# truth. `forbidden_tokens` are the tokens of the OTHER language — using them
+# on this surface is leakage.
+# ---------------------------------------------------------------------------
+design_languages:
+  marketing:
+    token_file: "apps/web-site/src/app.css"
+    fonts:
+      heading: "Poppins" # 600
+      body: "Outfit" # 400/500/600
+    tokens:
+      fulala-red: "#E83636"
+      tiger-orange: "#FCEBDC"
+      dough-white: "#FFFFFF"
+      soy-brown: "#6B3900"
+      ink-black: "#000000"
+    # Semantic classes the reference defines and the port must reproduce.
+    utilities: [btn-primary, btn-secondary, skeleton, text-shadow, text-shadow-sm]
+    # Ordering-language tokens that must NOT appear on a marketing surface.
+    forbidden_tokens:
+      - "--color-text"
+      - "--color-text-muted"
+      - "--color-border"
+      - "--color-available"
+      - "--color-unavailable"
+
+  ordering:
+    token_file: "apps/web-menu/src/lib/styles/tokens.css"
+    fonts:
+      base: "Helvetica Neue, Helvetica, Arial, sans-serif"
+    tokens:
+      font: "'Helvetica Neue', Helvetica, Arial, sans-serif"
+      text: "#1a1a1a"
+      text-muted: "#525252"
+      bg: "#FFFFFF"
+      surface: "#FFFFFF"
+      accent: "#2563eb"
+      available: "#16a34a"
+      unavailable: "#dc2626"
+      border: "#e5e5e5"
+    # Marketing-language tokens that must NOT appear on an ordering surface.
+    forbidden_tokens:
+      - "--color-fulala-red"
+      - "--color-tiger-orange"
+      - "--color-soy-brown"
+      - "--color-ink-black"
+      - "--color-dough-white"
+
+  tv:
+    token_file: "apps/web-menu/src/lib/styles/tv-portrait.css"
+    inherits: ordering
+    # TV legibility floor.
+    min_font_px: 24
+
+# ---------------------------------------------------------------------------
+# Data-layer mapping — reference Convex calls → target REST endpoints (L2).
+# `returns` is the shape the page renders; the verifier confirms the port's
+# fetch target + rendered fields match.
+# ---------------------------------------------------------------------------
+data_layer:
+  reference: convex
+  target: nitro-sqlite
+  query_map:
+    - { from: "useQuery(api.menu.getFullMenu)", to: "GET /api/menu", returns: "Array<{category, items[]}>" }
+    - { from: "useQuery(api.displaySections.getPublishedConfig)", to: "GET /api/tv/:slug",
+        returns: "{screen:{title,subtitle}, sections:[{id,config,items[]}]}" }
+    - { from: "useQuery(api.reservations.getAvailability)", to: "GET /api/reservations/calendar",
+        returns: "{cfg:{open,close,slotMinutes,closedDates,kitchenMaxOrders,totalTables}, reservations:[[slotKey,count]], orders:[[slotKey,count]]}" }
+    - { from: "useQuery(api.gallery.list)", to: "GET /api/gallery", returns: "{images[], categories[]}" }
+    - { from: "useQuery(api.settings.getPageSettings)", to: "— (per-page flags)" }
+    - { from: "useMutation(api.orders.create)", to: "POST /api/order", returns: "{orderId}" }
+    - { from: "useMutation(api.reservations.create)", to: "POST /api/reservations" }
+
+# ---------------------------------------------------------------------------
+# A11y baseline (L5 — partial; mostly human-gated). These are the static,
+# machine-checkable subset.
+# ---------------------------------------------------------------------------
+a11y:
+  require:
+    alt_on_images: true
+    aria_on_interactive: true
+    min_touch_target_px: 44
+    focus_visible: true
+    reduced_motion_respected: true

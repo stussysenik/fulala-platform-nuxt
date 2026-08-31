@@ -1,0 +1,47 @@
+# Preview (ordering) — apps/web-menu/src/routes/preview/[slug]/+page.svelte → pages/preview/[slug].vue
+# Public, shareable, mobile-friendly view of a locked menu page. Same locked
+# deliverable as the TV, upright (no 90° rotation) and inside PreviewStage so it
+# scales to any screen and the true 100% pixels stay reachable. The
+# LockedMenuPage + canvas/locked-menu backend are deferred, so the port renders
+# the published display sections for the slug against the live menu.
+port:
+  id: preview
+  surface: ordering
+  reference: apps/web-menu/src/routes/preview/[slug]/+page.svelte
+  target: pages/preview/[slug].vue
+
+  design:
+    language: tv
+    font_stack: [helvetica]
+
+  i18n:
+    must_present: [] # surface renders item names directly from the menu payload
+
+  data:
+    queries:
+      - { ref: "useQuery(api.displaySections.getPublishedConfig)", target: "GET /api/tv/:slug",
+          returns: "{screen, sections:[{id,config,items[]}]}" }
+    mutations: []
+
+  structure:
+    sections:
+      - { type: preview_stage, width: 1080, height: 1920 }
+      - { type: locked_menu_page, contains: [header, sections, footer] }
+    components: [PreviewStage]
+
+  fidelity:
+    fit_actual_toggle: true
+    zoom_badge: true
+    upright_no_rotation: true #区别于 TV 的 90° 旋转
+
+  # LockedMenuPage + the canvas/locked-menu backend (DEFAULT_SECTION_CONFIGS,
+  # SectionRenderer, autofit) are deferred. The port renders published display
+  # sections for the slug directly against the live menu.
+  allowed_drops:
+    - LockedMenuPage
+    - SectionRenderer
+    - autofit
+    - tv-info fallback
+
+  deviations:
+    - "Renders published display sections directly (reference delegates to LockedMenuPage → SectionRenderer; locked-menu backend deferred)."

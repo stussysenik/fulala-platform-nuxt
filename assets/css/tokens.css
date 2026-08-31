@@ -1,22 +1,33 @@
 /* ===========================================================================
-   Fulala design tokens — faithful port of the original classic theme.
-   Light-mode, high-contrast, appetite-warm terracotta accent.
+   Fulala design tokens — faithful port of the reference themes.
+   Marketing language (default :root) = web-site: Poppins/Outfit, fulala-red.
+   Ordering language ([data-design="ordering"]) = web-menu: Helvetica, blue.
+   Both languages share SEMANTIC token names (--color-accent, --font-body, ...)
+   whose VALUES differ per scope — markup references the name and resolves
+   against the nearest design scope. This is the single mechanism that keeps
+   the two languages from drifting into one hybrid.
+   Marketing source: apps/web-site/src/app.css. Ordering: web-menu tokens.css.
    ===========================================================================*/
 
 :root {
-  /* Fonts */
-  --font-headline: Georgia, 'Times New Roman', serif;
-  --font-body: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --price-font: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  /* Fonts — @fontsource/poppins + @fontsource/outfit loaded in nuxt.config.ts */
+  --font-headline: 'Poppins', sans-serif;
+  --font-body: 'Outfit', sans-serif;
+  --price-font: 'Outfit', sans-serif;
 
-  /* Colors — classic theme */
+  /* Colors — reference brand palette (marketing) */
+  --color-fulala-red: #E83636;
+  --color-tiger-orange: #FCEBDC;
+  --color-dough-white: #FFFFFF;
+  --color-soy-brown: #6B3900;
+  --color-ink-black: #000000;
   --color-text: #1a1a1a;
   --color-text-muted: #525252;
-  --color-price: #2d5016;
-  --color-bg: #ffffff;
-  --color-surface: #ffffff;
-  --color-accent: #c45a3b;
-  --color-accent-2: #e83636;
+  --color-price: #6B3900;
+  --color-bg: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-accent: #E83636;
+  --color-accent-2: #FCEBDC;
   --color-available: #16a34a;
   --color-unavailable: #dc2626;
   --color-border: #e5e5e5;
@@ -57,6 +68,51 @@
   --shadow-glow: 0 0 24px -4px rgba(196, 90, 59, 0.25);
 }
 
+/* ===========================================================================
+   Ordering design language — faithful port of the reference web-menu theme.
+   Applied to any ordering surface (menu, order, reserve, tv, preview,
+   canvas-demo) by setting data-design="ordering" on the page root. Redefines
+   the SHARED semantic token names to ordering values: Helvetica font, blue
+   accent (#2563eb), high-contrast text. Source: web-menu tokens.css.
+   ===========================================================================*/
+[data-design="ordering"] {
+  /* Fonts — Helvetica stack for both headline and body */
+  --font-headline: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-body: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --price-font: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+  /* Colors — blue accent, 15:1 contrast text (ordering) */
+  --color-text: #1a1a1a;
+  --color-text-muted: #525252;
+  --color-bg: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-accent: #2563eb;
+  --color-available: #16a34a;
+  --color-unavailable: #dc2626;
+  --color-border: #e5e5e5;
+
+  /* Ordering-specific spacing */
+  --spacing-card-padding: 2rem;
+  --spacing-section-margin: 4rem;
+  --spacing-min-touch-target: 3rem;
+}
+
+/* ===========================================================================
+   TV signage scale — applied on top of the ordering language via
+   data-mode="tv" on the page root. 24px floor per reference tv-portrait.css.
+   ===========================================================================*/
+[data-mode="tv"] {
+  font-size: 24px;
+  --space-3: 1.5rem;
+  --space-4: 2rem;
+  --space-5: 3rem;
+  --text-base: 1.25rem;
+  --text-lg: 1.5rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2rem;
+  --text-3xl: 2.5rem;
+}
+
 * { box-sizing: border-box; }
 
 body {
@@ -66,6 +122,20 @@ body {
   font-family: var(--font-body);
   line-height: var(--line-spacing);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+html { scroll-behavior: smooth; }
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-headline);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }
 
 @keyframes card-entrance {
@@ -96,3 +166,93 @@ body {
     transform: none;
   }
 }
+
+/* Buttons — reference web-site btn-primary / btn-secondary */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 2rem;
+  min-height: 44px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-fulala-red);
+  color: #fff;
+  font-family: var(--font-body);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--transition-normal, 200ms) ease, opacity 200ms ease;
+}
+.btn-primary:hover { transform: translateY(-1px); }
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 2rem;
+  min-height: 44px;
+  border: 1px solid var(--color-fulala-red);
+  border-radius: var(--radius-lg);
+  background-color: transparent;
+  color: var(--color-fulala-red);
+  font-family: var(--font-body);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--transition-normal, 200ms) ease, opacity 200ms ease;
+}
+.btn-secondary:hover { transform: translateY(-1px); }
+
+/* ---------------------------------------------------------------------------
+   Marketing color utilities — the reference web-site defines these via Tailwind
+   v4 @theme (text-fulala-red, bg-tiger-orange/20, text-soy-brown/70, ...).
+   The port reproduces them as CSS utility classes so markup uses the same
+   mechanism (a class) rather than inline style="...; opacity:...". The /N
+   suffix is Tailwind's opacity modifier, faithfully emulated with color-mix.
+   These resolve against the marketing :root tokens; ordering pages don't use
+   them (and the L3 check guards against leakage).
+   ---------------------------------------------------------------------------*/
+.text-fulala-red { color: var(--color-fulala-red); }
+.text-ink-black { color: var(--color-ink-black); }
+.text-soy-brown { color: var(--color-soy-brown); }
+.text-soy-brown\/50 { color: color-mix(in srgb, var(--color-soy-brown) 50%, transparent); }
+.text-soy-brown\/60 { color: color-mix(in srgb, var(--color-soy-brown) 60%, transparent); }
+.text-soy-brown\/70 { color: color-mix(in srgb, var(--color-soy-brown) 70%, transparent); }
+.text-soy-brown\/80 { color: color-mix(in srgb, var(--color-soy-brown) 80%, transparent); }
+.bg-tiger-orange\/15 { background: color-mix(in srgb, var(--color-tiger-orange) 15%, transparent); }
+.bg-tiger-orange\/20 { background: color-mix(in srgb, var(--color-tiger-orange) 20%, transparent); }
+.bg-tiger-orange\/30 { background: color-mix(in srgb, var(--color-tiger-orange) 30%, transparent); }
+.bg-tiger-orange\/40 { background: color-mix(in srgb, var(--color-tiger-orange) 40%, transparent); }
+.bg-tiger-orange\/50 { background: color-mix(in srgb, var(--color-tiger-orange) 50%, transparent); }
+.border-tiger-orange\/20 { border-color: color-mix(in srgb, var(--color-tiger-orange) 20%, transparent); }
+.border-tiger-orange\/30 { border-color: color-mix(in srgb, var(--color-tiger-orange) 30%, transparent); }
+.border-tiger-orange\/40 { border-color: color-mix(in srgb, var(--color-tiger-orange) 40%, transparent); }
+.bg-fulala-red { background: var(--color-fulala-red); }
+.text-white { color: #ffffff; }
+.bg-surface { background: var(--color-surface); }
+.border-tiger-orange { border-color: var(--color-tiger-orange); }
+.bg-white { background: #ffffff; }
+.text-text-muted { color: var(--color-text-muted); }
+.bg-transparent { background: transparent; }
+/* Base text + semantic foregrounds (reservations/contact form states) */
+.text-soy-brown { color: var(--color-soy-brown); }
+.text-text { color: var(--color-text); }
+.text-available { color: var(--color-available); }
+.bg-fulala-red\/10 { background: color-mix(in srgb, var(--color-fulala-red) 10%, transparent); }
+.bg-available\/20 { background: color-mix(in srgb, var(--color-available) 20%, transparent); }
+/* Neutral palette — reference form borders + empty/disabled states */
+.border-neutral-200 { border-color: #e5e7eb; }
+.border-neutral-300 { border-color: #d4d4d8; }
+.bg-neutral-100 { background: #f5f5f5; }
+.bg-neutral-200 { background: #e5e7eb; }
+.text-neutral-400 { color: #a3a3a3; }
+/* Status tints — reference availability + manage badges */
+.bg-red-50 { background: #fef2f2; }
+.text-red-600 { color: #dc2626; }
+.bg-green-50 { background: #f0fdf4; }
+.bg-green-100 { background: #dcfce7; }
+.text-green-700 { color: #15803d; }
+.bg-yellow-50 { background: #fefce8; }
+.text-yellow-800 { color: #a16207; }
+.border-fulala-red { border-color: var(--color-fulala-red); }
+.border-border { border-color: var(--color-border); }

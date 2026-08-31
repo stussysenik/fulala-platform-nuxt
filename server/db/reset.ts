@@ -10,13 +10,20 @@ db.exec(`
   DROP TABLE IF EXISTS order_lines;
   DROP TABLE IF EXISTS payments;
   DROP TABLE IF EXISTS order_ledger;
+  DROP TABLE IF EXISTS ledger_head;
   DROP TABLE IF EXISTS orders;
+  DROP TABLE IF EXISTS print_jobs;
+  DROP TABLE IF EXISTS order_counters;
+  DROP TABLE IF EXISTS table_sessions;
+  DROP TABLE IF EXISTS qr_codes;
+  DROP TABLE IF EXISTS dining_tables;
+  DROP TABLE IF EXISTS floor_plans;
+  DROP TABLE IF EXISTS login_attempts;
+  DROP TABLE IF EXISTS sessions;
+  DROP TABLE IF EXISTS users;
   DROP TABLE IF EXISTS menu_items;
   DROP TABLE IF EXISTS categories;
   DROP TABLE IF EXISTS game_profiles;
-  DROP TABLE IF EXISTS staff;
-  DROP TABLE IF EXISTS reservations;
-  DROP TABLE IF EXISTS customers;
 `);
 
 closeDb();

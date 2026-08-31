@@ -82,8 +82,40 @@ export interface Achievement {
 export interface GameEvent {
   type: "order_placed" | "item_tried" | "level_up" | "achievement_unlocked" | "streak_extended";
   profileId: string; xpDelta?: number; orderId?: string;
+  spendTotal?: number; categoriesTried?: number;
   meta?: Record<string, string | number>; at: number;
 }
+
+// --- Layout configuration (admin display/order layout editor) ---
+export type LayoutPageType = "display" | "order";
+export type LayoutType = "standard-list" | "dim-sum-grid" | "card-grid" | "traditional-chinese";
+export type CategoryStyle = "header" | "tabs" | "colored";
+export type LayoutColorScheme = "classic-red" | "jade-green" | "gold";
+export interface LayoutConfig {
+  columnsPerRow?: number;
+  showCheckboxes?: boolean;
+  showItemNumbers?: boolean;
+  showImages?: boolean;
+  categoryStyle?: CategoryStyle;
+  showQuantityInput?: boolean;
+  colorScheme?: LayoutColorScheme;
+}
+export interface LayoutRow {
+  id: string;
+  pageType: LayoutPageType;
+  layoutType: LayoutType;
+  config: LayoutConfig;
+  isActive: boolean;
+  createdAt: number;
+}
+export interface LayoutsResponse {
+  layouts: LayoutRow[];
+  activeDisplay?: LayoutRow;
+  activeOrder?: LayoutRow;
+}
+
+export interface SlotAvailability { time: string; available: boolean; tablesAvailable: number }
+export interface SpaceBlockAvailability { id: string; label: string; start: string; end: string; available: boolean }
 
 export const LOCALES = ["en", "cs", "zh"] as const;
 export type Locale = (typeof LOCALES)[number];

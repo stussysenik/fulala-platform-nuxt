@@ -1,0 +1,101 @@
+# Reserve (ordering) — apps/web-menu/src/routes/reserve/+page.svelte → pages/reserve.vue
+# Full reservation + pre-order + payment flow. The binding mutation holds a table
+# and seeds an active pre-order re-priced server-side. Revenue-critical surface.
+port:
+  id: reserve
+  surface: ordering
+  reference: apps/web-menu/src/routes/reserve/+page.svelte
+  target: pages/reserve.vue
+
+  design:
+    language: ordering
+    font_stack: [helvetica]
+
+  # i18n rendered by this page + its ReserveCalendar child.
+  i18n:
+    must_present:
+      - reserve.title
+      - reserve.subtitle
+      - reserve.partyLabel
+      - reserve.partyUnit
+      - reserve.guestNameLabel
+      - reserve.phoneLabel
+      - reserve.emailLabel
+      - reserve.notesLabel
+      - reserve.submit
+      - reserve.submitting
+      - reserve.closed
+      - reserve.noTables
+      - reserve.kitchenFull
+      - reserve.selected
+      - reserve.pickTimeFirst
+      - reserve.confirmTitle
+      - reserve.confirmWhen
+      - reserve.confirmParty
+      - reserve.confirmConfirm
+      - reserve.confirmCancel
+      - reserve.preorderTitle
+      - reserve.preorderHint
+      - reserve.total
+      - reserve.payTitle
+      - reserve.paySubtitle
+      - reserve.payConfirm
+      - reserve.tenderCard
+      - reserve.tenderQerko
+      - reserve.qerkoWaiting
+      - reserve.successTitle
+      - reserve.successBody
+      - reserve.slotFullBody
+      - reserve.errorBody
+      - reserve.done
+
+  data:
+    queries:
+      - { ref: "useQuery(api.reservations.getAvailability)", target: "GET /api/reservations/calendar",
+          returns: "{cfg, reservations:[[slotKey,count]], orders:[[slotKey,count]]}" }
+    mutations:
+      - { ref: "useMutation(api.reservations.createReservation)", target: "POST /api/reservations",
+          returns: "{reservationId, orderId, total, tableId, status}" }
+      - { ref: "useMutation(api.reservations.cancelReservation)", target: "POST /api/reservations/cancel",
+          returns: "{id, status}" }
+
+  structure:
+    landmarks: [header, main]
+    # Exactly one <h1> renders per phase (form, paying, done); phases are
+    # mutually exclusive, so the page never shows more than one <h1> at a time.
+    h1: 1
+    sections:
+      - { type: header, contains: [logo, language_toggle] }
+      - { type: calendar_picker }
+      - { type: preorder }
+      - { type: guest_form }
+      - { type: confirm_dialog }
+      - { type: pay_step }
+      - { type: result }
+    components: [ReserveCalendar, LanguageToggle]
+
+  fidelity:
+    rolling_fortnight_window: true
+    live_availability_projection: true # calendarForRange over cfg + committed
+    capacity_guard: true # 409 slot_full when no fitting unheld table
+    split_reason_priority: true # closed > no tables > kitchen full
+    server_reprice: true # pre-order repriced off menu server-side
+    native_dialog_confirm: true
+    tender_choice: true
+
+  # Payment rails (Stripe PaymentElement, Qerko bill publish + deeplink, live
+  # settlement watch) are explicitly deferred — Milestone E territory. The pay
+  # step renders the tender choice and a confirmed/cancelled outcome against a
+  # stub so the flow is click-through verifiable without a payment backend.
+  allowed_drops:
+    - live_stripe_payment_element
+    - qerko_bill_publish
+    - qerko_deeplink
+    - live_payment_settlement_watch
+    - LayoutRenderer # reference pre-order picker; port uses a flat menu chip list
+    - PriceDisplay # inline price component; port uses locale.money()
+
+  deviations:
+    - "Payment rails are stubbed (reference mounts live Stripe element / publishes Qerko bill and watches settlement; port simulates tender choice + outcome)."
+    - "Pre-order picker is a flat menu chip list (reference uses LayoutRenderer)."
+    - "Calendar window is fixed fortnight from today (reference reads ?season/dev override; season system deferred)."

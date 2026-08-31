@@ -1,88 +1,62 @@
 <script setup lang="ts">
 // ============================================================================
-// Guest menu — the revenue surface. Categories + items from server snapshot;
-// every add-to-cart fires the game layer with animated feedback.
+// Home — the fulala.cz marketing surface. Single-viewport poster: logo,
+// tagline, CTAs, and three proof points compose one frame (no scroll chase).
+// Faithful port of apps/web-site/src/routes/+page.svelte.
 // ============================================================================
-import { useCart } from "~/composables/useCart.ts";
-import { useGame } from "~/composables/useGame.ts";
 import { useLocale } from "~/composables/useLocale.ts";
-import type { Category, MenuItem } from "~/utils/types.ts";
 
-const cart = useCart();
-const game = useGame();
 const locale = useLocale();
 
-const { data: menu } = await useFetch<{ category: Category; items: MenuItem[] }[]>("/api/menu");
-
-const activeCat = ref<string | null>(null);
-
-// Set initial active category
-watchEffect(() => {
-  if (menu.value && menu.value.length > 0 && !activeCat.value) {
-    activeCat.value = menu.value[0].category.id;
-  }
-});
-
-function handleAdd(item: MenuItem) {
-  cart.add({ id: item.id, name: item.name, price: item.price, signatureEmoji: item.signatureEmoji });
-}
-
-const cartOpen = ref(false);
+// Reference shows icon + title only — no description line in the proof cards.
+const features = [
+  { icon: "🥟", titleKey: "home.featureHandmadeTitle" as const },
+  { icon: "🔥", titleKey: "home.featureFreshTitle" as const },
+  { icon: "❤️", titleKey: "home.featureLoveTitle" as const },
+];
 </script>
 
 <template>
-  <div class="max-w-6xl mx-auto px-4 py-6">
-    <!-- Game HUD -->
-    <GameHUD />
+  <section class="min-h-[calc(100vh-72px)] grid grid-rows-[1fr_auto] gap-6 px-6 py-8 md:py-12">
+    <!-- Main composition: centered identity + action -->
+    <div class="flex flex-col items-center justify-center text-center">
+      <img
+        src="/logo-horizontal.jpg"
+        alt="FULALA - Fresh Noodles & Dumplings & Snacks"
+        class="w-full max-w-xs md:max-w-md lg:max-w-lg mx-auto mb-6"
+      />
 
-    <div class="flex items-end justify-between mt-6 mb-4">
-      <div>
-        <h1 class="font-serif text-4xl font-bold m-0" style="color: var(--color-text);">
-          {{ locale.t("menu.title") }}
-        </h1>
-        <p class="text-sm mt-1" style="color: var(--color-text-muted);">
-          {{ locale.t("menu.empty", "Order from the kitchen") }}
-        </p>
+      <h1 class="text-3xl md:text-5xl lg:text-6xl text-fulala-red text-shadow leading-[0.95] mb-3">
+        {{ locale.t("home.heroTagline1") }}<br />
+        <span class="text-ink-black">{{ locale.t("home.heroTagline2") }}</span>
+      </h1>
+
+      <p class="text-sm md:text-base text-soy-brown/70 max-w-sm mx-auto leading-relaxed mb-6">
+        {{ locale.t("home.heroDescription") }}
+      </p>
+
+      <div class="flex flex-wrap gap-3 justify-center">
+        <NuxtLink to="/menu" class="btn-primary text-base px-6 py-2.5">
+          {{ locale.t("home.viewMenu") }}
+        </NuxtLink>
+        <NuxtLink to="/story" class="btn-secondary px-6 py-2.5">
+          {{ locale.t("home.ourStory") }}
+        </NuxtLink>
       </div>
     </div>
 
-    <!-- Category tabs -->
-    <div class="flex gap-2 overflow-x-auto pb-3 mb-4 border-b" style="border-color: var(--color-border);">
-      <button
-        v-for="group in menu"
-        :key="group.category.id"
-        class="px-4 py-2 rounded-full text-sm whitespace-nowrap border-none cursor-pointer transition-all"
-        :style="{ background: activeCat === group.category.id ? 'var(--color-accent)' : 'var(--color-surface)', color: activeCat === group.category.id ? '#000' : 'var(--color-text-muted)' }"
-        @click="activeCat = group.category.id"
+    <!-- Proof points: three features in a compact row, always visible -->
+    <div class="grid grid-cols-3 gap-3 md:gap-4 max-w-2xl mx-auto w-full">
+      <div
+        v-for="f in features"
+        :key="f.titleKey"
+        class="text-center p-3 md:p-4 rounded-xl bg-tiger-orange/20 border border-tiger-orange/40"
       >
-        {{ group.category.displayName }}
-      </button>
+        <div class="text-2xl md:text-3xl mb-1">{{ f.icon }}</div>
+        <h3 class="text-xs md:text-sm font-medium text-ink-black">
+          {{ locale.t(f.titleKey) }}
+        </h3>
+      </div>
     </div>
-
-    <!-- Menu grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <MenuItemCard
-        v-for="item in menu?.find((g) => g.category.id === activeCat)?.items ?? []"
-        :key="item.id"
-        :item="item"
-        @add="handleAdd(item)"
-      />
-    </div>
-
-    <!-- Floating cart button -->
-    <div v-if="cart.count.value > 0" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 animate-pop">
-      <button
-        class="px-6 py-3 rounded-full border-none cursor-pointer font-semibold text-base flex items-center gap-3 shadow-lg"
-        style="background: var(--color-accent); color: #000; box-shadow: var(--shadow-glow);"
-        @click="cartOpen = true"
-      >
-        <span class="text-lg">🛒</span>
-        <span>{{ cart.count.value }}</span>
-        <span style="opacity: 0.7;">·</span>
-        <span>{{ locale.money(cart.subtotal.value) }}</span>
-      </button>
-    </div>
-
-    <CartDrawer :open="cartOpen" @close="cartOpen = false" />
-  </div>
+  </section>
 </template>

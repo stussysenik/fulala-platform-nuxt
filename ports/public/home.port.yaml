@@ -1,0 +1,52 @@
+# Home (marketing) — apps/web-site/src/routes/+page.svelte → pages/index.vue
+port:
+  id: home
+  surface: marketing
+  reference: apps/web-site/src/routes/+page.svelte
+  target: pages/index.vue
+
+  design:
+    language: marketing
+    font_stack: [poppins, outfit]
+
+  # Every key the reference renders MUST exist in the port's dict (L4).
+  # The reference home page renders icon + title only in each proof card — the
+  # desc keys exist in the i18n dict (defined but not rendered on this surface)
+  # and so are NOT in must_present here.
+  i18n:
+    must_present:
+      - home.heroTagline1
+      - home.heroTagline2
+      - home.heroDescription
+      - home.viewMenu
+      - home.ourStory
+      - home.featureHandmadeTitle
+      - home.featureFreshTitle
+      - home.featureLoveTitle
+
+  data:
+    queries: []
+    mutations: []
+
+  # Semantic DOM contract (L1).
+  structure:
+    landmarks: []
+    h1: 1
+    sections:
+      - { type: hero, contains: [logo, tagline, cta_group] }
+      - { type: features, count: 3, contains: [icon, title, desc] }
+    links:
+      - { text_key: home.viewMenu, href: /menu }
+      - { text_key: home.ourStory, href: /story }
+
+  # Explicit, checkable design behaviors (L3 / L1).
+  fidelity:
+    text_shadow_on_hero: true
+    proof_points_show_desc: false # reference shows icon + title only
+
+  # Commented-out reference blocks — allowed to be absent.
+  allowed_drops:
+    - tiger_mascot
+    - closing_cta
+
+  deviations: []

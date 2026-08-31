@@ -3,7 +3,7 @@
 // Types imported from shared utils/types.ts.
 // ============================================================================
 
-import type { Order, OrderLine, OrderStatus, LedgerEvent, LedgerEventType, Role, Tender, PriceTier } from "~/utils/types.ts";
+import type { Order, OrderLine, OrderStatus, OrderType, LedgerEvent, LedgerEventType, Role, Tender, PriceTier } from "~/utils/types.ts";
 
 export const TAX_RATE = 0.15;
 
@@ -39,12 +39,124 @@ const LIFECYCLE: Record<OrderStatus, readonly OrderStatus[]> = {
   served: [], collected: [], cancelled: [],
 };
 
+/** The live kitchen columns, in board order. */
+export const BOARD_STATUSES = ["confirmed", "preparing", "ready"] as const;
+
 export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
   return from !== to && LIFECYCLE[from].includes(to);
 }
 
 export function assertTransition(from: OrderStatus, to: OrderStatus): void {
   if (!canTransition(from, to)) throw new Error(`Illegal order transition: ${from} → ${to}`);
+}
+
+export function isTerminal(status: OrderStatus): boolean {
+  return LIFECYCLE[status].length === 0;
+}
+
+// --- Per-type transition rules ------------------------------------------
+// There is ONE lifecycle — a type may skip a state, never invent one. `retail`
+// is stock-limited, not prep-limited: a pack of frozen dumplings is picked off
+// a shelf, so it is `ready` the instant it is confirmed and never passes
+// through `preparing`.
+
+const SKIPPED_STATES: Record<OrderType, readonly OrderStatus[]> = {
+  dine_in: [], preorder: [], delivery: [], retail: ["preparing"],
+};
+
+/** The next legal status for a type, skipping over any state it never occupies. */
+export function nextStatus(orderType: OrderType, from: OrderStatus): OrderStatus | null {
+  const skipped = SKIPPED_STATES[orderType];
+  let candidate = LIFECYCLE[from].find((s) => s !== "cancelled") ?? null;
+  while (candidate && skipped.includes(candidate)) {
+    candidate = LIFECYCLE[candidate].find((s) => s !== "cancelled") ?? null;
+  }
+  return candidate;
+}
+
+export function canTransitionForType(orderType: OrderType, from: OrderStatus, to: OrderStatus): boolean {
+  if (SKIPPED_STATES[orderType].includes(to)) return false;
+  if (to === "cancelled") return canTransition(from, to);
+  return nextStatus(orderType, from) === to;
+}
+
+export function assertTransitionForType(orderType: OrderType, from: OrderStatus, to: OrderStatus): void {
+  if (SKIPPED_STATES[orderType].includes(to)) {
+    throw new Error(`Illegal order transition: ${orderType} orders never enter "${to}".`);
+  }
+  if (!canTransitionForType(orderType, from, to)) {
+    throw new Error(`Illegal order transition: ${from} → ${to} for ${orderType}. Next from ${from}: ${nextStatus(orderType, from) ?? "(none — terminal)"}`);
+  }
+}
+
+/** Cancellations must carry a reason note; other moves don't. */
+export function transitionRequiresNote(to: OrderStatus): boolean {
+  return to === "cancelled";
+}
+
+// --- Urgency bands --------------------------------------------------------
+// The board sorts by when an order must be READY (dueAt). Urgency is that same
+// number said in words. Bands are cut from the prep lead window:
+//   overdue — past its promise (sorts first)
+//   now     — second half of the window: should be in a pan or in a hand
+//   soon    — first half of the window: it is coming
+//   later   — outside the lead window
+
+export type Urgency = "later" | "soon" | "now" | "overdue";
+
+export const URGENCY_RANK: Record<Urgency, number> = {
+  overdue: 0, now: 1, soon: 2, later: 3,
+};
+
+/**
+ * When the guest actually expects it. A dine-in order is due the moment it is
+ * typed (dueAt === createdAt) — read literally that makes every walk-in overdue
+ * one second after arrival. The kitchen's own window is the promise for an
+ * as-soon-as-possible order: it is late when it has taken longer than the lead
+ * time, not when it was ordered. Timed orders (preorder/delivery/retail) name
+ * their own promise and are returned untouched.
+ */
+export function promisedAt(dueAt: number, createdAt: number, leadMinutes: number): number {
+  return dueAt <= createdAt ? createdAt + leadMinutes * 60_000 : dueAt;
+}
+
+export function urgencyOf(dueAt: number, now: number, leadMinutes: number): Urgency {
+  const remaining = dueAt - now;
+  if (remaining < 0) return "overdue";
+  const lead = leadMinutes * 60_000;
+  if (remaining > lead) return "later";
+  return remaining * 2 > lead ? "soon" : "now";
+}
+
+// --- Day summary (command-center strip) -----------------------------------
+
+export interface OpenRow { dueAt: number; urgency: Urgency }
+export interface MoneyRow { total: number; paymentStatus: PaymentStatusSet; cancelled: boolean }
+export interface DaySummary {
+  open: number; overdue: number; dueWithinHour: number;
+  settledToday: number; outstandingToday: number;
+}
+
+type PaymentStatusSet = "paid" | "unpaid" | "partial" | "refunded";
+
+export function summariseDay(open: OpenRow[], today: MoneyRow[], now: number): DaySummary {
+  let overdue = 0;
+  let dueWithinHour = 0;
+  for (const o of open) {
+    if (o.urgency === "overdue") {
+      overdue++;
+    } else if (o.dueAt - now <= 60 * 60_000) {
+      dueWithinHour++;
+    }
+  }
+  let settledToday = 0;
+  let outstandingToday = 0;
+  for (const m of today) {
+    if (m.cancelled || m.paymentStatus === "refunded") continue; // owes nothing
+    if (m.paymentStatus === "paid") settledToday += m.total;
+    else outstandingToday += m.total; // unpaid or partial still owes the balance
+  }
+  return { open: open.length, overdue, dueWithinHour, settledToday, outstandingToday };
 }
 
 // --- Hash-chained ledger -------------------------------------------------

@@ -4,6 +4,7 @@ import { ref } from "vue";
 import { useCart } from "~/composables/useCart.ts";
 import { useGame } from "~/composables/useGame.ts";
 import { useLocale } from "~/composables/useLocale.ts";
+import { useTableSession } from "~/composables/useTableSession.ts";
 
 defineProps<{ open: boolean }>();
 const emit = defineEmits<{ close: [] }>();
@@ -11,6 +12,8 @@ const emit = defineEmits<{ close: [] }>();
 const cart = useCart();
 const game = useGame();
 const locale = useLocale();
+const tableSession = useTableSession();
+const router = useRouter();
 
 const placing = ref(false);
 const done = ref(false);
@@ -24,13 +27,20 @@ async function checkout() {
       method: "POST",
       body: {
         orderType: "dine_in",
+        tableToken: tableSession.token.value || undefined,
         lines: cart.lines.value.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity, options: l.options })),
       },
     });
-    game.awardOrder(cart.lines.value.length, result.total, categories.size);
+    // Always award XP (guest mode for now)
+    await game.awardOrder(cart.lines.value.length, result.total, categories.size);
     cart.clear();
     done.value = true;
-    setTimeout(() => { done.value = false; emit("close"); }, 1500);
+    // Send the guest to the live tracker (Milestone D) once the kitchen has it.
+    setTimeout(() => {
+      done.value = false;
+      emit("close");
+      router.push(`/order/${result.orderId}`);
+    }, 1200);
   } finally {
     placing.value = false;
   }
