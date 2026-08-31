@@ -23,6 +23,7 @@ function closeMenu() { mobileMenuOpen.value = false; }
 const navLinks = [
   { to: "/", key: "nav.home" },
   { to: "/menu", key: "nav.menu" },
+  { to: "/catering", key: "nav.catering" },
   { to: "/reservations", key: "nav.reservations" },
   { to: "/story", key: "nav.story" },
   { to: "/contact", key: "nav.contact" },
@@ -34,15 +35,15 @@ const navLinks = [
   <div class="min-h-screen flex flex-col" style="background: var(--color-bg); color: var(--color-text);">
     <!-- Top bar -->
     <header class="sticky top-0 z-40 backdrop-blur-md border-b" style="border-color: var(--color-border); background: color-mix(in srgb, var(--color-bg) 80%, transparent);">
-      <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-        <NuxtLink to="/" class="flex items-center gap-2 no-underline" style="color: var(--color-text);">
-          <img src="/logo-round.jpg" alt="Fulala" class="h-8 w-8 rounded-full object-cover" />
-          <span class="text-xl font-bold tracking-tight" style="font-family: var(--font-headline); color: var(--color-fulala-red);">FULALA</span>
+      <div class="max-w-6xl mx-auto px-4 h-20 flex items-center justify-between">
+        <NuxtLink to="/" class="flex items-center gap-3 no-underline" style="color: var(--color-text);">
+          <img src="/logo-round.jpg" alt="Fulala" class="h-16 w-16 rounded-full object-cover" />
+          <span class="text-lg font-semibold tracking-tight" style="font-family: var(--font-headline); color: var(--color-fulala-red);">FULALA</span>
         </NuxtLink>
         <nav class="flex items-center gap-3">
           <!-- Desktop nav links (hidden on mobile) -->
-          <NuxtLink to="/menu" class="hidden md:inline text-sm px-3 py-1.5 rounded-full border" style="border-color: var(--color-border); color: var(--color-text-muted);">{{ locale.t("nav.menu") }}</NuxtLink>
-          <NuxtLink to="/account" class="hidden md:inline text-sm px-3 py-1.5 rounded-full border" style="border-color: var(--color-border); color: var(--color-text-muted);">{{ locale.t("nav.account") }}</NuxtLink>
+          <NuxtLink to="/menu" class="hidden md:inline text-base px-4 py-2 rounded-full border" style="border-color: var(--color-border); color: var(--color-text-muted);">{{ locale.t("nav.menu") }}</NuxtLink>
+          <NuxtLink to="/account" class="hidden md:inline text-base px-4 py-2 rounded-full border" style="border-color: var(--color-border); color: var(--color-text-muted);">{{ locale.t("nav.account") }}</NuxtLink>
           <!-- Locale switch -->
           <div class="flex rounded-full overflow-hidden border" style="border-color: var(--color-border);">
             <button
@@ -105,6 +106,7 @@ const navLinks = [
     <footer class="relative z-10 border-t-2 py-5 px-6" style="border-color: var(--color-fulala-red); background: color-mix(in srgb, var(--color-tiger-orange) 40%, transparent);">
       <nav aria-label="Footer navigation" class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
         <NuxtLink to="/menu" class="nav-footer-link">{{ locale.t("nav.menu") }}</NuxtLink>
+        <NuxtLink to="/catering" class="nav-footer-link">{{ locale.t("nav.catering") }}</NuxtLink>
         <NuxtLink to="/account" class="nav-footer-link">{{ locale.t("nav.account") }}</NuxtLink>
         <NuxtLink to="/reservations" class="nav-footer-link">{{ locale.t("nav.reservations") }}</NuxtLink>
         <NuxtLink to="/story" class="nav-footer-link">{{ locale.t("nav.story") }}</NuxtLink>
