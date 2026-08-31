@@ -12,6 +12,9 @@ import { GENESIS_HASH } from "./domain.ts";
 
 function dbPath(): string {
   if (process.env.DATA_DIR) return resolve(process.env.DATA_DIR, "fulala.db");
+  // On serverless platforms (Vercel) the read-only filesystem prevents writing
+  // to cwd — use /tmp for the ephemeral DB. DATA_DIR env var overrides.
+  if (process.env.VERCEL) return resolve("/tmp/data", "fulala.db");
   return resolve(process.cwd(), "data/fulala.db");
 }
 
