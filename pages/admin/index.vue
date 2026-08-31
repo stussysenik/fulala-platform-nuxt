@@ -1,26 +1,29 @@
 <script setup lang="ts">
 // ============================================================================
 // Admin dashboard — the command center. Staff OS home: live board + stats +
-// quick actions. No customer-facing concepts here.
+// quick actions + live menu items from the database.
 // ============================================================================
 import { useAuth } from "~/composables/useAuth.ts";
 import { useLocale } from "~/composables/useLocale.ts";
-import type { Order } from "~/utils/types.ts";
+import { useMenuStore } from "~/composables/useMenuStore.ts";
+import type { Order, MenuItem } from "~/utils/types.ts";
 
 definePageMeta({ layout: "admin" });
 
 const auth = useAuth();
 const locale = useLocale();
 const router = useRouter();
+const menu = useMenuStore();
 
 onMounted(async () => {
   await auth.fetchMe();
   if (!auth.isAuthenticated.value) router.push("/admin/login");
+  await menu.load();
 });
 
 const { data: orders } = await useFetch<Order[]>("/api/orders");
 
-const stats = computed(() => {
+const orderStats = computed(() => {
   const all = orders.value ?? [];
   const active = all.filter((o) => !["served", "collected", "cancelled"].includes(o.status));
   return {
@@ -42,6 +45,16 @@ const quickActions = [
   { to: "/admin/analytics", icon: "📈", labelKey: "admin.analytics", desc: "Sales & performance" },
   { to: "/admin/history", icon: "🕘", labelKey: "admin.historyTitle", desc: "Order ledger & trends" },
 ];
+
+const expandedCategory = ref<string | null>(null);
+
+function toggleCategory(catId: string) {
+  expandedCategory.value = expandedCategory.value === catId ? null : catId;
+}
+
+async function quickToggle(item: MenuItem) {
+  await menu.toggleAvailable(item.id);
+}
 </script>
 
 <template>
@@ -49,22 +62,22 @@ const quickActions = [
     <!-- Stats row -->
     <div class="dash-stats">
       <div class="dash-stat">
-        <div class="dash-stat-value">{{ stats.active }}</div>
+        <div class="dash-stat-value">{{ orderStats.active }}</div>
         <div class="dash-stat-label">Active orders</div>
         <div class="dash-stat-dot dot-blue" />
       </div>
       <div class="dash-stat">
-        <div class="dash-stat-value">{{ stats.preparing }}</div>
+        <div class="dash-stat-value">{{ orderStats.preparing }}</div>
         <div class="dash-stat-label">Preparing</div>
         <div class="dash-stat-dot dot-amber" />
       </div>
       <div class="dash-stat">
-        <div class="dash-stat-value">{{ stats.ready }}</div>
+        <div class="dash-stat-value">{{ orderStats.ready }}</div>
         <div class="dash-stat-label">Ready to serve</div>
         <div class="dash-stat-dot dot-green" />
       </div>
       <div class="dash-stat">
-        <div class="dash-stat-value">{{ stats.total }}</div>
+        <div class="dash-stat-value">{{ orderStats.total }}</div>
         <div class="dash-stat-label">Total today</div>
         <div class="dash-stat-dot dot-gray" />
       </div>
@@ -81,6 +94,48 @@ const quickActions = [
         </div>
         <span class="dash-action-arrow">→</span>
       </NuxtLink>
+    </div>
+
+    <!-- Live menu items — matches database + menu.fulala.cz state -->
+    <h2 class="dash-section-title">Menu items</h2>
+    <div class="dash-menu-stats">
+      <span class="dash-menu-stat">{{ menu.stats.value.available }} available</span>
+      <span class="dash-menu-stat">{{ menu.stats.value.unavailable }} unavailable</span>
+      <span class="dash-menu-stat">{{ menu.stats.value.categories }} categories</span>
+      <NuxtLink to="/admin/menu" class="dash-menu-manage">Manage →</NuxtLink>
+    </div>
+    <div class="dash-menu-cats">
+      <div
+        v-for="group in menu.itemsByCategory.value"
+        :key="group.category.id"
+        class="dash-menu-cat"
+        :class="{ expanded: expandedCategory === group.category.id }"
+      >
+        <button class="dash-menu-cat-header" @click="toggleCategory(group.category.id)">
+          <span class="dash-menu-cat-name">{{ group.category.displayName }}</span>
+          <span class="dash-menu-cat-count">{{ group.items.length }}</span>
+          <span class="dash-menu-cat-chevron">▾</span>
+        </button>
+        <div v-show="expandedCategory === group.category.id" class="dash-menu-items">
+          <div
+            v-for="item in group.items"
+            :key="item.id"
+            class="dash-menu-item"
+            :class="{ unavailable: !item.isAvailable }"
+          >
+            <span class="dash-menu-item-emoji">{{ item.signatureEmoji }}</span>
+            <span class="dash-menu-item-name">{{ item.name }}</span>
+            <span class="dash-menu-item-price">{{ locale.money(item.price) }}</span>
+            <button
+              class="dash-menu-item-toggle"
+              :class="{ off: !item.isAvailable }"
+              @click.stop="quickToggle(item)"
+            >
+              {{ item.isAvailable ? "✓" : "✗" }}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Preview links -->
@@ -230,5 +285,145 @@ const quickActions = [
 .dash-preview-ext {
   opacity: 0.5;
   font-size: 0.9rem;
+}
+
+/* ── Live menu items on dashboard ── */
+.dash-menu-stats {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.dash-menu-stat {
+  font-size: 0.75rem;
+  color: #6B6B6B;
+  background: #FAFAF8;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid #E8E8E4;
+}
+.dash-menu-manage {
+  font-size: 0.75rem;
+  color: var(--color-fulala-red);
+  text-decoration: none;
+  font-weight: 600;
+  margin-left: auto;
+}
+.dash-menu-manage:hover {
+  text-decoration: underline;
+}
+
+.dash-menu-cats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+}
+.dash-menu-cat {
+  background: #fff;
+  border: 1px solid #E8E8E4;
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+.dash-menu-cat-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+.dash-menu-cat-header:hover {
+  background: #FAFAF8;
+}
+.dash-menu-cat-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #2C2C2C;
+  flex: 1;
+}
+.dash-menu-cat-count {
+  font-size: 0.7rem;
+  color: #9ca3af;
+  background: #FAFAF8;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
+.dash-menu-cat-chevron {
+  font-size: 0.8rem;
+  color: #9ca3af;
+  transition: transform 0.2s ease;
+}
+.dash-menu-cat.expanded .dash-menu-cat-chevron {
+  transform: rotate(180deg);
+}
+
+.dash-menu-items {
+  padding: 0.25rem 0.75rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.dash-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.4rem;
+  transition: background 0.1s ease;
+}
+.dash-menu-item:hover {
+  background: #FAFAF8;
+}
+.dash-menu-item.unavailable {
+  opacity: 0.45;
+}
+.dash-menu-item-emoji {
+  font-size: 1rem;
+  width: 1.5rem;
+  text-align: center;
+  flex-shrink: 0;
+}
+.dash-menu-item-name {
+  font-size: 0.8rem;
+  color: #2C2C2C;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dash-menu-item-price {
+  font-size: 0.75rem;
+  color: #6B6B6B;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.dash-menu-item-toggle {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  border: 1px solid #16a34a;
+  background: rgba(22, 163, 74, 0.08);
+  color: #16a34a;
+  font-size: 0.75rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+.dash-menu-item-toggle.off {
+  border-color: #d1d5db;
+  background: rgba(156, 163, 175, 0.08);
+  color: #9ca3af;
+}
+.dash-menu-item-toggle:hover {
+  transform: scale(1.1);
 }
 </style>

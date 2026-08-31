@@ -179,3 +179,63 @@ export function parseCustomizerPatch(body: unknown): CustomizerPatch {
   if (b.isFeatured != null) out.isFeatured = bool(b.isFeatured, "isFeatured");
   return out;
 }
+
+// --- create menu item input ------------------------------------------------
+
+export interface CreateMenuItemInput {
+  name: string; price: number; categoryId: string; description?: string;
+  isAvailable?: boolean; sortOrder?: number; imageUrl?: string;
+  nameLocal?: string; nameChinese?: string; signatureEmoji?: string;
+  quantity?: string; isSweet?: boolean; isFeatured?: boolean; isGlutenFree?: boolean;
+  allergens?: string[]; dietaryTags?: string[]; portionGrams?: number; servingSize?: string;
+}
+
+export function parseCreateMenuItem(body: unknown): CreateMenuItemInput {
+  if (typeof body !== "object" || body == null) throw new ValidationError("body must be an object");
+  const b = body as Record<string, unknown>;
+  const name = str(b.name, "name", 120);
+  const price = num(b.price, "price", { min: 0, max: 1_000_000, int: true });
+  const categoryId = str(b.categoryId, "categoryId", 64);
+  const description = b.description != null ? str(b.description, "description", 500) : undefined;
+  const isAvailable = b.isAvailable != null ? bool(b.isAvailable, "isAvailable") : true;
+  const sortOrder = b.sortOrder != null ? num(b.sortOrder, "sortOrder", { min: 0, int: true }) : 0;
+  const imageUrl = b.imageUrl != null ? str(b.imageUrl, "imageUrl", 500) : undefined;
+  const nameLocal = b.nameLocal != null ? str(b.nameLocal, "nameLocal", 120) : undefined;
+  const nameChinese = b.nameChinese != null ? str(b.nameChinese, "nameChinese", 120) : undefined;
+  const signatureEmoji = b.signatureEmoji != null ? str(b.signatureEmoji, "signatureEmoji", 8) : undefined;
+  const quantity = b.quantity != null ? str(b.quantity, "quantity", 32) : undefined;
+  const isSweet = b.isSweet != null ? bool(b.isSweet, "isSweet") : undefined;
+  const isFeatured = b.isFeatured != null ? bool(b.isFeatured, "isFeatured") : undefined;
+  const isGlutenFree = b.isGlutenFree != null ? bool(b.isGlutenFree, "isGlutenFree") : undefined;
+  const portionGrams = b.portionGrams != null ? num(b.portionGrams, "portionGrams", { min: 0, int: true }) : undefined;
+  const servingSize = b.servingSize != null ? str(b.servingSize, "servingSize", 64) : undefined;
+  let allergens: string[] | undefined;
+  if (b.allergens != null) {
+    if (!Array.isArray(b.allergens)) throw new ValidationError("allergens must be an array");
+    allergens = b.allergens.map((a, i) => str(a, `allergens[${i}]`, 16));
+  }
+  let dietaryTags: string[] | undefined;
+  if (b.dietaryTags != null) {
+    if (!Array.isArray(b.dietaryTags)) throw new ValidationError("dietaryTags must be an array");
+    dietaryTags = b.dietaryTags.map((t, i) => str(t, `dietaryTags[${i}]`, 32));
+  }
+  return { name, price, categoryId, description, isAvailable, sortOrder, imageUrl, nameLocal, nameChinese, signatureEmoji, quantity, isSweet, isFeatured, isGlutenFree, allergens, dietaryTags, portionGrams, servingSize };
+}
+
+// --- create category input -------------------------------------------------
+
+export interface CreateCategoryInput {
+  name: string; displayName: string; displayNameLocal?: string;
+  subtitle?: string; sortOrder?: number;
+}
+
+export function parseCreateCategory(body: unknown): CreateCategoryInput {
+  if (typeof body !== "object" || body == null) throw new ValidationError("body must be an object");
+  const b = body as Record<string, unknown>;
+  const name = str(b.name, "name", 64);
+  const displayName = str(b.displayName, "displayName", 120);
+  const displayNameLocal = b.displayNameLocal != null ? str(b.displayNameLocal, "displayNameLocal", 120) : undefined;
+  const subtitle = b.subtitle != null ? str(b.subtitle, "subtitle", 200) : undefined;
+  const sortOrder = b.sortOrder != null ? num(b.sortOrder, "sortOrder", { min: 0, int: true }) : 0;
+  return { name, displayName, displayNameLocal, subtitle, sortOrder };
+}

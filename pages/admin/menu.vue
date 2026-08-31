@@ -1,10 +1,12 @@
 <script setup lang="ts">
 // ============================================================================
-// Admin menu editor — manage items, prices, availability. Faithful port of the
-// reference /admin/menu. Wires to /api/customizer/* + /api/menu.
+// Admin menu manager — full CRUD for dishes and categories. Powered by
+// useMenuStore. This is the kindergarten teacher's attendance sheet: every
+// meal accounted for, every change synced to the database.
 // ============================================================================
 import { useAuth } from "~/composables/useAuth.ts";
 import { useLocale } from "~/composables/useLocale.ts";
+import { useMenuStore } from "~/composables/useMenuStore.ts";
 import type { Category, MenuItem } from "~/utils/types.ts";
 
 definePageMeta({ layout: "admin" });
@@ -12,73 +14,147 @@ definePageMeta({ layout: "admin" });
 const auth = useAuth();
 const locale = useLocale();
 const router = useRouter();
+const menu = useMenuStore();
 
 onMounted(async () => {
   await auth.fetchMe();
   if (!auth.isAuthenticated.value) router.push("/admin/login");
+  await menu.load();
 });
 
-const { data: groups, refresh } = await useFetch<{ category: Category; items: MenuItem[] }[]>("/api/menu");
+// --- Item create/edit modal ---
+const showItemModal = ref(false);
+const editingItem = ref<MenuItem | null>(null);
+const itemForm = ref({
+  name: "", nameLocal: "", nameChinese: "", description: "",
+  price: 0, categoryId: "", quantity: "", signatureEmoji: "",
+  isAvailable: true, isFeatured: false, isSweet: false, isGlutenFree: false,
+});
 
-const selectedItem = ref<MenuItem | null>(null);
-const editPrice = ref(0);
-const editName = ref("");
-const saved = ref(false);
+function openCreateItem() {
+  editingItem.value = null;
+  itemForm.value = {
+    name: "", nameLocal: "", nameChinese: "", description: "",
+    price: 0, categoryId: menu.categories.value[0]?.id ?? "", quantity: "",
+    signatureEmoji: "", isAvailable: true, isFeatured: false, isSweet: false, isGlutenFree: false,
+  };
+  showItemModal.value = true;
+}
 
-function openEdit(item: MenuItem) {
-  selectedItem.value = item;
-  editPrice.value = item.price;
-  editName.value = item.name;
+function openEditItem(item: MenuItem) {
+  editingItem.value = item;
+  itemForm.value = {
+    name: item.name, nameLocal: item.nameLocal ?? "", nameChinese: item.nameChinese ?? "",
+    description: item.description ?? "", price: item.price, categoryId: item.categoryId,
+    quantity: item.quantity ?? "", signatureEmoji: item.signatureEmoji ?? "",
+    isAvailable: item.isAvailable, isFeatured: !!item.isFeatured, isSweet: !!item.isSweet, isGlutenFree: !!item.isGlutenFree,
+  };
+  showItemModal.value = true;
 }
 
 async function saveItem() {
-  if (!selectedItem.value) return;
-  await $fetch(`/api/customizer/${selectedItem.value.id}`, {
-    method: "PATCH",
-    body: { name: editName.value, price: editPrice.value },
-  });
-  saved.value = true;
-  setTimeout(() => (saved.value = false), 1200);
-  await refresh();
-  selectedItem.value = null;
+  const f = itemForm.value;
+  if (!f.name || !f.categoryId) return;
+  if (editingItem.value) {
+    await menu.updateItem(editingItem.value.id, {
+      name: f.name, nameLocal: f.nameLocal || undefined, nameChinese: f.nameChinese || undefined,
+      description: f.description || undefined, price: f.price, categoryId: f.categoryId,
+      quantity: f.quantity || undefined, signatureEmoji: f.signatureEmoji || undefined,
+      isAvailable: f.isAvailable, isFeatured: f.isFeatured, isSweet: f.isSweet, isGlutenFree: f.isGlutenFree,
+    });
+  } else {
+    await menu.createItem({
+      name: f.name, nameLocal: f.nameLocal || undefined, nameChinese: f.nameChinese || undefined,
+      description: f.description || undefined, price: f.price, categoryId: f.categoryId,
+      quantity: f.quantity || undefined, signatureEmoji: f.signatureEmoji || undefined,
+      isAvailable: f.isAvailable, isFeatured: f.isFeatured, isSweet: f.isSweet, isGlutenFree: f.isGlutenFree,
+    });
+  }
+  showItemModal.value = false;
 }
 
-async function toggleAvailable(item: MenuItem) {
-  await $fetch(`/api/customizer/${item.id}/toggle`, { method: "PATCH" });
-  await refresh();
+async function confirmArchive(item: MenuItem) {
+  if (confirm(`Archive "${item.name}"? It will disappear from menus but stay in the database.`)) {
+    await menu.archiveItem(item.id);
+  }
+}
+
+// --- Category create/edit modal ---
+const showCatModal = ref(false);
+const editingCat = ref<Category | null>(null);
+const catForm = ref({ name: "", displayName: "", displayNameLocal: "", subtitle: "" });
+
+function openCreateCategory() {
+  editingCat.value = null;
+  catForm.value = { name: "", displayName: "", displayNameLocal: "", subtitle: "" };
+  showCatModal.value = true;
+}
+
+function openEditCategory(cat: Category) {
+  editingCat.value = cat;
+  catForm.value = {
+    name: cat.name, displayName: cat.displayName,
+    displayNameLocal: cat.displayNameLocal ?? "", subtitle: cat.subtitle ?? "",
+  };
+  showCatModal.value = true;
+}
+
+async function saveCategory() {
+  const f = catForm.value;
+  if (!f.name || !f.displayName) return;
+  if (editingCat.value) {
+    await menu.updateCategory(editingCat.value.id, {
+      name: f.name, displayName: f.displayName,
+      displayNameLocal: f.displayNameLocal || undefined, subtitle: f.subtitle || undefined,
+    });
+  } else {
+    await menu.createCategory({
+      name: f.name, displayName: f.displayName,
+      displayNameLocal: f.displayNameLocal || undefined, subtitle: f.subtitle || undefined,
+      sortOrder: menu.categories.value.length,
+    });
+  }
+  showCatModal.value = false;
 }
 </script>
 
 <template>
   <div class="p-6">
-    <!-- Preview bar -->
-    <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-xl" style="background: #fff; border: 1px solid #E8E8E4;">
+    <!-- Header -->
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div>
-        <p class="text-sm font-medium mb-0.5" style="color: #2C2C2C;">{{ locale.t("admin.menuEditNote") }}</p>
+        <h1 class="text-xl font-bold" style="color: #2C2C2C;">Menu Manager</h1>
+        <p class="text-sm mt-0.5" style="color: #6B6B6B;">
+          {{ menu.stats.value.total }} items across {{ menu.stats.value.categories }} categories
+          · {{ menu.stats.value.available }} available
+        </p>
       </div>
       <div class="flex gap-2">
-        <a
-          href="/menu"
-          target="_blank"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium no-underline transition-colors"
-          style="background: #FAFAF8; border: 1px solid #E8E8E4; color: #525252;"
-        >
-          👁️ {{ locale.t("admin.previewAsDisplay") }}
-        </a>
-        <a
-          href="/order"
-          target="_blank"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium no-underline transition-colors"
-          style="background: #2C2C2C; color: #fff;"
-        >
-          🛒 {{ locale.t("admin.previewAsOrder") }}
-        </a>
+        <button class="btn-secondary" @click="openCreateCategory">+ Category</button>
+        <button class="btn-primary" @click="openCreateItem">+ New dish</button>
       </div>
     </div>
 
-    <div class="space-y-6">
-      <div v-for="group in groups" :key="group.category.id">
-        <h2 class="category-name">{{ group.category.displayName }}</h2>
+    <!-- Preview bar -->
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-xl" style="background: #fff; border: 1px solid #E8E8E4;">
+      <p class="text-sm font-medium" style="color: #525252;">This menu feeds both the display view and the order page.</p>
+      <div class="flex gap-2">
+        <a href="/menu" target="_blank" class="btn-ghost">👁️ Display</a>
+        <a href="/order" target="_blank" class="btn-ghost-dark">🛒 Order</a>
+      </div>
+    </div>
+
+    <!-- Categories + items -->
+    <div class="space-y-5">
+      <div v-for="group in menu.itemsByCategory.value" :key="group.category.id">
+        <div class="cat-header">
+          <div class="cat-title-row">
+            <h2 class="cat-name">{{ group.category.displayName }}</h2>
+            <span v-if="group.category.displayNameLocal" class="cat-name-local">{{ group.category.displayNameLocal }}</span>
+            <span class="cat-count">{{ group.items.length }}</span>
+          </div>
+          <button class="btn-xs" @click="openEditCategory(group.category)">Edit</button>
+        </div>
         <div class="items-list">
           <div
             v-for="item in group.items"
@@ -86,42 +162,131 @@ async function toggleAvailable(item: MenuItem) {
             class="item-row"
             :class="{ unavailable: !item.isAvailable }"
           >
+            <div class="item-emoji">{{ item.signatureEmoji }}</div>
             <div class="item-info">
               <div class="item-name">
                 {{ item.name }}
-                <span v-if="item.nameChinese" class="chinese">{{ item.nameChinese }}</span>
+                <span v-if="item.nameChinese" class="item-chinese">{{ item.nameChinese }}</span>
+                <span v-if="item.nameLocal" class="item-local">{{ item.nameLocal }}</span>
               </div>
               <div class="item-meta">
                 <span v-if="item.quantity">{{ item.quantity }}</span>
-                <span>{{ locale.money(item.price) }}</span>
-                <span v-if="item.isFeatured" class="badge">★</span>
+                <span class="item-price">{{ locale.money(item.price) }}</span>
+                <span v-if="item.isFeatured" class="badge badge-feat">★</span>
+                <span v-if="item.isSweet" class="badge">🍰</span>
+                <span v-if="item.isGlutenFree" class="badge">GF</span>
               </div>
             </div>
             <div class="item-actions">
-              <button class="btn-sm" @click="toggleAvailable(item)">
-                {{ item.isAvailable ? "Disable" : "Enable" }}
+              <button
+                class="item-toggle"
+                :class="{ off: !item.isAvailable }"
+                :title="item.isAvailable ? 'Click to disable' : 'Click to enable'"
+                @click="menu.toggleAvailable(item.id)"
+              >
+                {{ item.isAvailable ? "✓" : "✗" }}
               </button>
-              <button class="btn-sm" @click="openEdit(item)">Edit</button>
+              <button class="btn-sm" @click="openEditItem(item)">Edit</button>
+              <button class="btn-sm btn-danger" @click="confirmArchive(item)">🗑</button>
             </div>
+          </div>
+          <div v-if="group.items.length === 0" class="items-empty">
+            No items in this category.
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Edit modal -->
-    <div v-if="selectedItem" class="fixed inset-0 z-[60] flex items-center justify-center p-4" style="background: rgba(0,0,0,0.5);" @click="selectedItem = null">
-      <div class="w-full max-w-sm rounded-2xl p-5" style="background: #fff; border: 1px solid #E8E8E4;" @click.stop>
-        <h3 class="text-lg font-bold mb-4" style="color: #2C2C2C;">Edit item</h3>
-        <label class="text-xs block mb-1" style="color: #6B6B6B;">Name</label>
-        <input v-model="editName" class="w-full px-3 py-2 rounded-lg border text-sm mb-3" style="border-color: #E8E8E4; color: #2C2C2C;" />
-        <label class="text-xs block mb-1" style="color: #6B6B6B;">Price (CZK)</label>
-        <input v-model.number="editPrice" type="number" class="w-full px-3 py-2 rounded-lg border text-sm mb-4" style="border-color: #E8E8E4; color: #2C2C2C;" />
-        <div class="flex gap-2">
-          <button class="flex-1 py-2 rounded-lg border-none cursor-pointer font-semibold" style="background: #2C2C2C; color: #fff;" @click="saveItem">
-            {{ saved ? "✓ Saved" : locale.t("common.save") }}
+    <!-- ── Item create/edit modal ── -->
+    <div v-if="showItemModal" class="modal-overlay" @click="showItemModal = false">
+      <div class="modal-card" @click.stop>
+        <h3 class="modal-title">{{ editingItem ? "Edit dish" : "New dish" }}</h3>
+        <div class="modal-body">
+          <div class="form-row">
+            <label class="form-label">Name *</label>
+            <input v-model="itemForm.name" class="form-input" placeholder="Shrimp Har Gow Dumplings" />
+          </div>
+          <div class="form-row form-row-2">
+            <div>
+              <label class="form-label">Czech name</label>
+              <input v-model="itemForm.nameLocal" class="form-input" placeholder="Krevetové knedlíčky" />
+            </div>
+            <div>
+              <label class="form-label">Chinese name</label>
+              <input v-model="itemForm.nameChinese" class="form-input" placeholder="虾饺" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">Description</label>
+            <input v-model="itemForm.description" class="form-input" placeholder="Crystal shrimp dumplings" />
+          </div>
+          <div class="form-row form-row-2">
+            <div>
+              <label class="form-label">Price (CZK) *</label>
+              <input v-model.number="itemForm.price" type="number" class="form-input" />
+            </div>
+            <div>
+              <label class="form-label">Category *</label>
+              <select v-model="itemForm.categoryId" class="form-input">
+                <option v-for="c in menu.categories.value" :key="c.id" :value="c.id">{{ c.displayName }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row form-row-2">
+            <div>
+              <label class="form-label">Quantity</label>
+              <input v-model="itemForm.quantity" class="form-input" placeholder="6ks" />
+            </div>
+            <div>
+              <label class="form-label">Emoji</label>
+              <input v-model="itemForm.signatureEmoji" class="form-input" placeholder="🦐" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">Flags</label>
+            <div class="form-flags">
+              <label class="form-flag"><input v-model="itemForm.isAvailable" type="checkbox" /> Available</label>
+              <label class="form-flag"><input v-model="itemForm.isFeatured" type="checkbox" /> Featured</label>
+              <label class="form-flag"><input v-model="itemForm.isSweet" type="checkbox" /> Sweet</label>
+              <label class="form-flag"><input v-model="itemForm.isGlutenFree" type="checkbox" /> Gluten-free</label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" @click="showItemModal = false">Cancel</button>
+          <button class="btn-primary" :disabled="!itemForm.name || !itemForm.categoryId" @click="saveItem">
+            {{ editingItem ? "Save changes" : "Create dish" }}
           </button>
-          <button class="flex-1 py-2 rounded-lg border cursor-pointer" style="border-color: #E8E8E4; background: transparent; color: #6B6B6B;" @click="selectedItem = null">
-            {{ locale.t("common.cancel") }}
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Category create/edit modal ── -->
+    <div v-if="showCatModal" class="modal-overlay" @click="showCatModal = false">
+      <div class="modal-card modal-sm" @click.stop>
+        <h3 class="modal-title">{{ editingCat ? "Edit category" : "New category" }}</h3>
+        <div class="modal-body">
+          <div class="form-row">
+            <label class="form-label">Slug *</label>
+            <input v-model="catForm.name" class="form-input" placeholder="noodle-soups" />
+          </div>
+          <div class="form-row">
+            <label class="form-label">Display name *</label>
+            <input v-model="catForm.displayName" class="form-input" placeholder="NOODLE SOUPS" />
+          </div>
+          <div class="form-row">
+            <label class="form-label">Czech name</label>
+            <input v-model="catForm.displayNameLocal" class="form-input" placeholder="POLÉVKY S NUDLEMI" />
+          </div>
+          <div class="form-row">
+            <label class="form-label">Subtitle</label>
+            <input v-model="catForm.subtitle" class="form-input" placeholder="Mains / Hlavní jídla" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" @click="showCatModal = false">Cancel</button>
+          <button class="btn-primary" :disabled="!catForm.name || !catForm.displayName" @click="saveCategory">
+            {{ editingCat ? "Save changes" : "Create category" }}
           </button>
         </div>
       </div>
@@ -130,31 +295,286 @@ async function toggleAvailable(item: MenuItem) {
 </template>
 
 <style scoped>
-.category-name {
-  font-size: 1.125rem;
+/* ── Buttons ── */
+.btn-primary {
+  padding: 0.5rem 1rem;
+  background: var(--color-fulala-red);
+  color: #fff;
+  border: none;
+  border-radius: 0.5rem;
+  font-size: 0.82rem;
   font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.btn-primary:hover { opacity: 0.9; }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btn-secondary {
+  padding: 0.5rem 1rem;
+  background: #FAFAF8;
+  color: #525252;
+  border: 1px solid #E8E8E4;
+  border-radius: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn-secondary:hover { border-color: #2C2C2C; color: #2C2C2C; }
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  background: #FAFAF8;
+  border: 1px solid #E8E8E4;
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+  color: #525252;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+.btn-ghost:hover { border-color: #2563eb; color: #2563eb; }
+
+.btn-ghost-dark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  background: #2C2C2C;
+  color: #fff;
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+.btn-ghost-dark:hover { opacity: 0.85; }
+
+.btn-sm {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid #E8E8E4;
+  border-radius: 0.25rem;
+  background: #fff;
+  font-size: 0.75rem;
+  cursor: pointer;
   color: #2C2C2C;
+  transition: all 0.15s ease;
+}
+.btn-sm:hover { background: #FAFAF8; }
+.btn-danger:hover { border-color: #E83636; color: #E83636; }
+
+.btn-xs {
+  padding: 0.2rem 0.5rem;
+  border: 1px solid #E8E8E4;
+  border-radius: 0.25rem;
+  background: transparent;
+  font-size: 0.68rem;
+  cursor: pointer;
+  color: #6B6B6B;
+  transition: all 0.15s ease;
+}
+.btn-xs:hover { border-color: #2C2C2C; color: #2C2C2C; }
+
+/* ── Category header ── */
+.cat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding-bottom: 0.5rem;
   border-bottom: 2px solid var(--color-fulala-red);
   margin-bottom: 0.75rem;
 }
-.items-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.cat-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.cat-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #2C2C2C;
+  margin: 0;
+}
+.cat-name-local {
+  font-size: 0.7rem;
+  color: #9ca3af;
+  font-weight: 400;
+}
+.cat-count {
+  font-size: 0.65rem;
+  color: #9ca3af;
+  background: #FAFAF8;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+}
+
+/* ── Item rows ── */
+.items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
 .item-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
+  gap: 0.6rem;
+  padding: 0.65rem 0.75rem;
   background: #fff;
   border: 1px solid #E8E8E4;
   border-radius: 0.5rem;
+  transition: all 0.15s ease;
 }
+.item-row:hover { border-color: #d1d5db; }
 .item-row.unavailable { opacity: 0.5; }
+.item-emoji {
+  font-size: 1.1rem;
+  width: 1.5rem;
+  text-align: center;
+  flex-shrink: 0;
+}
 .item-info { flex: 1; min-width: 0; }
-.item-name { font-size: 0.875rem; font-weight: 600; color: #2C2C2C; }
-.item-name .chinese { font-weight: 400; color: #6B6B6B; margin-left: 0.375rem; }
-.item-meta { display: flex; gap: 0.5rem; font-size: 0.75rem; color: #6B6B6B; margin-top: 0.125rem; }
-.badge { padding: 1px 6px; background: rgba(232, 54, 54, 0.1); color: var(--color-fulala-red); border-radius: 8px; font-weight: 600; font-size: 0.6875rem; }
-.item-actions { display: flex; gap: 0.375rem; flex-shrink: 0; }
-.btn-sm { padding: 0.25rem 0.625rem; border: 1px solid #E8E8E4; border-radius: 0.25rem; background: #fff; font-size: 0.75rem; cursor: pointer; color: #2C2C2C; }
-.btn-sm:hover { background: #FAFAF8; }
+.item-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #2C2C2C;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.item-chinese { font-weight: 400; color: #6B6B6B; margin-left: 0.35rem; }
+.item-local { font-weight: 400; color: #9ca3af; font-size: 0.72rem; margin-left: 0.35rem; }
+.item-meta {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.72rem;
+  color: #6B6B6B;
+  margin-top: 0.1rem;
+}
+.item-price { font-weight: 600; color: #2C2C2C; }
+.badge {
+  padding: 1px 5px;
+  background: rgba(156, 163, 175, 0.12);
+  border-radius: 6px;
+  font-size: 0.65rem;
+}
+.badge-feat {
+  background: rgba(232, 54, 54, 0.1);
+  color: var(--color-fulala-red);
+  font-weight: 600;
+}
+.item-actions { display: flex; gap: 0.35rem; flex-shrink: 0; align-items: center; }
+.item-toggle {
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 50%;
+  border: 1px solid #16a34a;
+  background: rgba(22, 163, 74, 0.08);
+  color: #16a34a;
+  font-size: 0.7rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+.item-toggle.off {
+  border-color: #d1d5db;
+  background: rgba(156, 163, 175, 0.08);
+  color: #9ca3af;
+}
+.item-toggle:hover { transform: scale(1.1); }
+.items-empty {
+  padding: 0.75rem;
+  font-size: 0.75rem;
+  color: #9ca3af;
+  text-align: center;
+}
+
+/* ── Modal ── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.5);
+}
+.modal-card {
+  width: 100%;
+  max-width: 32rem;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 1rem;
+  border: 1px solid #E8E8E4;
+  box-shadow: 0 20px 60px -15px rgba(0, 0, 0, 0.2);
+}
+.modal-sm { max-width: 24rem; }
+.modal-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #2C2C2C;
+  padding: 1.25rem 1.5rem 0;
+}
+.modal-body {
+  padding: 1rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #E8E8E4;
+}
+
+/* ── Form ── */
+.form-row { display: flex; flex-direction: column; gap: 0.25rem; }
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.form-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #6B6B6B;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.form-input {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #E8E8E4;
+  border-radius: 0.4rem;
+  font-size: 0.85rem;
+  color: #2C2C2C;
+  background: #fff;
+  transition: border-color 0.15s ease;
+}
+.form-input:focus {
+  outline: none;
+  border-color: var(--color-fulala-red);
+  box-shadow: 0 0 0 3px rgba(232, 54, 54, 0.08);
+}
+.form-flags {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.form-flag {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: #525252;
+  cursor: pointer;
+}
+.form-flag input { accent-color: var(--color-fulala-red); }
 </style>

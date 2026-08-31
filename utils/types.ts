@@ -38,6 +38,7 @@ export interface MenuItem {
   quantity?: string; isSweet?: boolean; isFeatured?: boolean; isGlutenFree?: boolean;
   portionGrams?: number; servingSize?: string; priceTiers?: PriceTier[];
   itemCode?: string; optionGroups?: OptionGroup[]; dietaryTags?: DietaryTag[];
+  createdAt?: number; updatedAt?: number;
 }
 
 export interface OrderLineOption { groupKey: string; value: string }

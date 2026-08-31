@@ -303,6 +303,61 @@ export function updateMenuItem(id: string, patch: Partial<Pick<MenuItem, "name" 
   getDb().prepare(`UPDATE menu_items SET ${sets.join(", ")}, updatedAt = ? WHERE id = ?`).run(...vals);
 }
 
+export function createMenuItem(item: Omit<MenuItem, "createdAt" | "updatedAt">): MenuItem {
+  const now = Date.now();
+  const full: MenuItem = { ...item, createdAt: now, updatedAt: now };
+  getDb().prepare(
+    `INSERT INTO menu_items (id, name, description, price, categoryId, isAvailable, archivedAt, sortOrder, imageUrl, allergens, nameLocal, nameChinese, signatureEmoji, quantity, isSweet, isFeatured, isGlutenFree, portionGrams, servingSize, priceTiers, itemCode, optionGroups, dietaryTags, createdAt, updatedAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    full.id, full.name, full.description ?? null, full.price, full.categoryId,
+    full.isAvailable ? 1 : 0, full.archivedAt ?? null, full.sortOrder,
+    full.imageUrl ?? null, full.allergens ? JSON.stringify(full.allergens) : null,
+    full.nameLocal ?? null, full.nameChinese ?? null, full.signatureEmoji ?? null,
+    full.quantity ?? null, full.isSweet ? 1 : 0, full.isFeatured ? 1 : 0,
+    full.isGlutenFree ? 1 : 0, full.portionGrams ?? null, full.servingSize ?? null,
+    full.priceTiers ? JSON.stringify(full.priceTiers) : null, full.itemCode ?? null,
+    full.optionGroups ? JSON.stringify(full.optionGroups) : null,
+    full.dietaryTags ? JSON.stringify(full.dietaryTags) : null,
+    full.createdAt, full.updatedAt,
+  );
+  return full;
+}
+
+/** Soft-delete: set archivedAt timestamp. Item disappears from menus but stays in DB. */
+export function archiveMenuItem(id: string): void {
+  getDb().prepare("UPDATE menu_items SET archivedAt = ?, updatedAt = ? WHERE id = ?").run(Date.now(), Date.now(), id);
+}
+
+export function createCategory(cat: Omit<Category, "isActive"> & { isActive?: boolean }): Category {
+  const full: Category = { ...cat, isActive: cat.isActive ?? true };
+  getDb().prepare(
+    `INSERT INTO categories (id, name, displayName, displayNameLocal, subtitle, sortOrder, isActive)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    full.id, full.name, full.displayName, full.displayNameLocal ?? null,
+    full.subtitle ?? null, full.sortOrder, full.isActive ? 1 : 0,
+  );
+  return full;
+}
+
+export function updateCategory(id: string, patch: Partial<Pick<Category, "name" | "displayName" | "displayNameLocal" | "subtitle" | "sortOrder" | "isActive">>): void {
+  const sets: string[] = [];
+  const vals: unknown[] = [];
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === undefined) continue;
+    sets.push(`${k} = ?`);
+    vals.push(typeof v === "boolean" ? (v ? 1 : 0) : v);
+  }
+  if (sets.length === 0) return;
+  vals.push(id);
+  getDb().prepare(`UPDATE categories SET ${sets.join(", ")} WHERE id = ?`).run(...vals);
+}
+
+export function listCategoriesIncludingInactive(): Category[] {
+  return getDb().prepare("SELECT * FROM categories ORDER BY sortOrder").all().map(rowToCategory);
+}
+
 export function reorderItems(orderedIds: string[]): void {
   const stmt = getDb().prepare("UPDATE menu_items SET sortOrder = ? WHERE id = ?");
   for (let i = 0; i < orderedIds.length; i++) stmt.run(i, orderedIds[i]);
