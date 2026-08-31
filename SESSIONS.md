@@ -20,6 +20,24 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 **Status:** merged
 **Deploy:** https://fulala-platform-nuxt.vercel.app
 
+## 2025-08-31 — menu-reorder-images-i18n
+**Branch:** `main` (direct commits)
+**What:** Reorder ability, food images, German locale, test data for blackbox testing
+**Done:**
+- Admin nav: Menu Items moved to second position (after Dashboard)
+- Admin menu page: up/down reorder buttons per item (optimistic + persist)
+- Admin menu page: food thumbnails in every row (from imageUrl)
+- Admin menu page: language preview toggle (EN/CZ/ZH/DE) with localizedName()
+- German (DE) locale: full i18n dictionary (~200 keys), formatMoney for DE
+- DB: nameGerman column on menu_items, seed data with all 28 German translations
+- Seed: 5 test orders (all statuses for kitchen board), 3 test reservations
+- MenuItem type: nameGerman field added
+- Build passes clean
+**Status:** merged (on main)
+**Deploy:** not deployed
+
+---
+
 ## 2025-08-31 — menu-store-crud
 **Branch:** `feature/menu-store-crud` → `main` (fast-forward)
 **What:** Full menu management store + system — kindergarten-style meal management
