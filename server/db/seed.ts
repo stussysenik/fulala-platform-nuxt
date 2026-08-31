@@ -1,5 +1,5 @@
 // ============================================================================
-// Seed the database with sample menu data.
+// Seed the database with live menu data from menu.fulala.cz (Convex backend).
 // Run with: pnpm db:seed
 // ============================================================================
 
@@ -10,67 +10,77 @@ import { TEMPLATES } from "~/utils/canvas/templates.ts";
 export function seedCoreData(): void {
   const now = Date.now();
 
+  // ── Categories (from live menu.fulala.cz) ──────────────────────────────
   const categories = [
-    { id: "cat-dimsum", name: "dim-sum", displayName: "Dim Sum", displayNameLocal: "Dim Sum", sortOrder: 1, isActive: 1 },
-    { id: "cat-dumplings", name: "dumplings", displayName: "Dumplings", displayNameLocal: "Knedlíčky", sortOrder: 2, isActive: 1 },
-    { id: "cat-noodles", name: "noodles", displayName: "Noodles", displayNameLocal: "Nudle", sortOrder: 3, isActive: 1 },
-    { id: "cat-buns", name: "buns", displayName: "Buns", displayNameLocal: "Baotsy", sortOrder: 4, isActive: 1 },
-    { id: "cat-sides", name: "sides", displayName: "Sides", displayNameLocal: "Přílohy", sortOrder: 5, isActive: 1 },
-    { id: "cat-drinks", name: "drinks", displayName: "Drinks", displayNameLocal: "Nápoje", sortOrder: 6, isActive: 1 },
+    { id: "cat-steamed-dumplings", name: "steamed-dumplings", displayName: "STEAMED DUMPLINGS", displayNameLocal: "PARNÍ KNEDLÍČKY", subtitle: "Starters / Předkrmy", sortOrder: 1, isActive: 1 },
+    { id: "cat-noodle-soups", name: "noodle-soups", displayName: "NOODLE SOUPS", displayNameLocal: "POLÉVKY S NUDLEMI", subtitle: "Mains / Hlavní jídla", sortOrder: 2, isActive: 1 },
+    { id: "cat-extras", name: "extras", displayName: "EXTRAS", displayNameLocal: "EXTRA", sortOrder: 3, isActive: 1 },
+    { id: "cat-drinks", name: "drinks", displayName: "DRINKS", displayNameLocal: "NÁPOJE", sortOrder: 4, isActive: 1 },
+    { id: "cat-baos-buns", name: "baos-buns", displayName: "BAOS & BUNS", displayNameLocal: "BAO BUCHTY", sortOrder: 5, isActive: 1 },
+    { id: "cat-rice", name: "rice", displayName: "RICE", displayNameLocal: "RÝŽE", sortOrder: 6, isActive: 1 },
+    { id: "cat-wontons", name: "wontons", displayName: "WONTONS", displayNameLocal: "WONTONY", sortOrder: 7, isActive: 1 },
   ];
 
-  // Food photography — copied from the reference web-menu (apps/web-menu/static/images/menu).
-  // Named by their original storage ID; mapped to the dish they depict.
-  const FOOD_IMAGES: Record<string, string> = {
-    "item-1": "/food/0684_MQ.webp",   // Har Gow — translucent shrimp dumpling
-    "item-2": "/food/0625_MQ.webp",   // Siu Mai — open-topped pork & shrimp
-    "item-4": "/food/0560_MQ.webp",   // Pork Dumplings — pan-fried, golden
-    "item-5": "/food/0759_MQ.webp",   // Veggie Dumplings — mushroom & cabbage
-    "item-6": "/food/0642_MQ.webp",   // Chicken Dumplings — ginger chicken
-    "item-7": "/food/0659_MQ.webp",   // Beef Noodle Soup — rich broth, beef
-    "item-8": "/food/0723_MQ.webp",   // Dan Dan Noodles — spicy Sichuan
-    "item-9": "/food/0579_MQ.webp",   // Vegetable Lo Mein — stir-fried noodles
-    "item-10": "/food/0697_MQ.webp",  // Gua Bao — braised pork belly bun
-    "item-12": "/food/0704_MQ.webp",  // Spring Rolls — crispy, golden
-    "item-14": "/food/0622_MQ.webp",  // Kimchi — fermented cabbage
-    "item-16": "/food/0779_MQ.webp",  // Thai Iced Tea — sweet, orange
-    "item-17": "/food/0795_MQ.webp",  // Bubble Tea — milk tea, tapioca
+  // ── Image map: Convex storage ID → local path ─────────────────────────
+  // Downloaded from cheery-setter-27.convex.cloud on 2025-08-31.
+  const IMG: Record<string, string> = {
+    kg225xv0rvfxrsqy67hq2h2nr588vekg: "/food/kg225xv0rvfxrsqy67hq2h2nr588vekg.webp", // Shrimp Har Gow
+    kg28mw3jh58twq18r6kfn2dgk988tads: "/food/kg28mw3jh58twq18r6kfn2dgk988tads.webp", // Pork & Cabbage Dumplings
+    kg2d29y0t9n3epmvh6572n4jxn88vx4z: "/food/kg2d29y0t9n3epmvh6572n4jxn88vx4z.webp", // Beef & Onion Dumplings
+    kg2fz83g24dm7wnf9j2k6f4k4n88v54j: "/food/kg2fz83g24dm7wnf9j2k6f4k4n88v54j.webp", // Chicken Dumplings
+    kg2b475791v8xt5n07n9qw02t188j7st: "/food/kg2b475791v8xt5n07n9qw02t188j7st.webp", // Sweet Bao Custard
+    kg27eabvm7vswwxm6yxrk8d0rd88jw2c: "/food/kg27eabvm7vswwxm6yxrk8d0rd88jw2c.webp", // Sweet Bao Red Bean
+    kg26r4yy41ptmx2vs6x6c85gm589aghw: "/food/kg26r4yy41ptmx2vs6x6c85gm589aghw.webp", // Beef Brisket Noodles
+    kg21fbb5rczayqdx8ppwptm7m988kf6j: "/food/kg21fbb5rczayqdx8ppwptm7m988kf6j.webp", // Wangza Noodles
+    kg20fmzsn9fhmd6a94bhz2m2bn88tpcy: "/food/kg20fmzsn9fhmd6a94bhz2m2bn88tpcy.webp", // Minced Pork Noodles
+    kg2adn79299anmphffbqcjcndx88v9gv: "/food/kg2adn79299anmphffbqcjcndx88v9gv.webp", // Eggplant Noodles
+    kg252k00kxf58182kftdf2qa5d88txxh: "/food/kg252k00kxf58182kftdf2qa5d88txxh.webp", // Chicken Pepper Noodles
+    kg27k88zjhchq3tx1f0f5p03jd89bq8q: "/food/kg27k88zjhchq3tx1f0f5p03jd89bq8q.webp", // Herbal Tea
+    kg231sp7ptzxvv936bxpmz42r189a6cr: "/food/kg231sp7ptzxvv936bxpmz42r189a6cr.webp", // Coca Cola
+    kg2cz9049qg6d59f2p1asvhazh89baqs: "/food/kg2cz9049qg6d59f2p1asvhazh89baqs.webp", // House Lemonade
+    kg293nzqq3hg9jb5235cm0n2nn89b9m6: "/food/kg293nzqq3hg9jb5235cm0n2nn89b9m6.webp", // Tsingtao Beer
+    kg239v8qfvbzrzrf7ketbwwczd89bn2a: "/food/kg239v8qfvbzrzrf7ketbwwczd89bn2a.webp", // Coffee
+    kg2bxn1y6nydynnyenem2cbyex88j9j0: "/food/kg2bxn1y6nydynnyenem2cbyex88j9j0.webp", // Golden Milk Bao
+    kg22wzmdwshp9kaxcnye5y0qmh88kzst: "/food/kg22wzmdwshp9kaxcnye5y0qmh88kzst.webp", // Cantonese Wontons
   };
 
+  // ── Menu items (from live menu.fulala.cz) ─────────────────────────────
   const items = [
-    // Dim Sum
-    { id: "item-1", name: "Har Gow", description: "Classic shrimp dumpling, translucent wrapper", price: 120, categoryId: "cat-dimsum", isAvailable: 1, sortOrder: 1, signatureEmoji: "🦐", nameLocal: "Krevety", nameChinese: "蝦餃", isFeatured: 1, dietaryTags: JSON.stringify(["contains-seafood"]), imageUrl: FOOD_IMAGES["item-1"] },
-    { id: "item-2", name: "Siu Mai", description: "Open-topped pork & shrimp dumpling", price: 110, categoryId: "cat-dimsum", isAvailable: 1, sortOrder: 2, signatureEmoji: "🐖", nameLocal: "Vepřové", nameChinese: "燒賣", dietaryTags: JSON.stringify(["contains-pork"]), imageUrl: FOOD_IMAGES["item-2"] },
-    { id: "item-3", name: "Char Siu Bao", description: "BBQ pork steamed bun", price: 95, categoryId: "cat-dimsum", isAvailable: 1, sortOrder: 3, signatureEmoji: "🐖", nameLocal: "BBQ vepřové", nameChinese: "叉燒包", dietaryTags: JSON.stringify(["contains-pork"]), imageUrl: null },
-    // Dumplings
-    { id: "item-4", name: "Pork Dumplings", description: "Pan-fried pork dumplings, 6 pieces", price: 140, categoryId: "cat-dumplings", isAvailable: 1, sortOrder: 1, signatureEmoji: "🥟", nameLocal: "Vepřové knedlíčky", nameChinese: "鍋貼", isFeatured: 1, dietaryTags: JSON.stringify(["contains-pork"]), imageUrl: FOOD_IMAGES["item-4"] },
-    { id: "item-5", name: "Veggie Dumplings", description: "Mushroom & cabbage dumplings, 6 pieces", price: 120, categoryId: "cat-dumplings", isAvailable: 1, sortOrder: 2, signatureEmoji: "🥬", nameLocal: "Zeleninové", nameChinese: "素餃", dietaryTags: JSON.stringify(["vegetarian"]), imageUrl: FOOD_IMAGES["item-5"] },
-    { id: "item-6", name: "Chicken Dumplings", description: "Ginger chicken dumplings, 6 pieces", price: 130, categoryId: "cat-dumplings", isAvailable: 1, sortOrder: 3, signatureEmoji: "🐔", nameLocal: "Kuřecí", nameChinese: "雞肉餃", dietaryTags: JSON.stringify(["contains-chicken"]), imageUrl: FOOD_IMAGES["item-6"] },
-    // Noodles
-    { id: "item-7", name: "Beef Noodle Soup", description: "Rich bone broth, braised beef, hand-pulled noodles. Choose your broth, noodle type & spice level.", price: 180, categoryId: "cat-noodles", isAvailable: 1, sortOrder: 1, signatureEmoji: "🐂", nameLocal: "Hovězí nudle", nameChinese: "牛肉麵", isFeatured: 1, dietaryTags: JSON.stringify(["contains-beef"]), imageUrl: FOOD_IMAGES["item-7"], optionGroups: JSON.stringify([
-      { key: "broth", label: "Broth", values: ["Bone broth", "Clear broth", "Coconut broth", "Spicy broth", "Tomato broth"], required: true },
-      { key: "noodle", label: "Noodle type", values: ["Hand-pulled", "Egg noodles", "Rice noodles", "Flat noodles", "Thin noodles"], required: true },
-      { key: "spice", label: "Spice level", values: ["Mild", "Medium spicy", "Hot", "Extra hot"], required: false },
-    ]) },
-    { id: "item-8", name: "Dan Dan Noodles", description: "Spicy Sichuan sesame noodles with minced pork", price: 150, categoryId: "cat-noodles", isAvailable: 1, sortOrder: 2, signatureEmoji: "🌶️", nameLocal: "Pálivé nudle", nameChinese: "擔擔麵", dietaryTags: JSON.stringify(["contains-pork"]), imageUrl: FOOD_IMAGES["item-8"], optionGroups: JSON.stringify([
-      { key: "spice", label: "Spice level", values: ["Mild", "Medium spicy", "Hot", "Extra hot"], required: true },
-      { key: "noodle", label: "Noodle type", values: ["Egg noodles", "Rice noodles", "Flat noodles"], required: false },
-    ]) },
-    { id: "item-9", name: "Vegetable Lo Mein", description: "Stir-fried egg noodles with seasonal vegetables", price: 130, categoryId: "cat-noodles", isAvailable: 1, sortOrder: 3, signatureEmoji: "🥬", nameLocal: "Zeleninové nudle", nameChinese: "蔬菜炒麵", dietaryTags: JSON.stringify(["vegetarian"]), imageUrl: FOOD_IMAGES["item-9"], optionGroups: JSON.stringify([
-      { key: "noodle", label: "Noodle type", values: ["Egg noodles", "Rice noodles", "Flat noodles"], required: true },
-      { key: "crisp", label: "Vegetable style", values: ["Light crisp", "Extra crispy"], required: false },
-    ]) },
-    // Buns
-    { id: "item-10", name: "Gua Bao", description: "Taiwanese braised pork belly bun with pickled mustard greens", price: 120, categoryId: "cat-buns", isAvailable: 1, sortOrder: 1, signatureEmoji: "🐖", nameLocal: "Tchaj-wan", nameChinese: "割包", dietaryTags: JSON.stringify(["contains-pork"]), imageUrl: FOOD_IMAGES["item-10"] },
-    { id: "item-11", name: "Chicken Bao", description: "Steamed bun with hoisin chicken & cucumber", price: 110, categoryId: "cat-buns", isAvailable: 1, sortOrder: 2, signatureEmoji: "🐔", nameLocal: "Kuřecí bao", nameChinese: "雞肉包", dietaryTags: JSON.stringify(["contains-chicken"]), imageUrl: null },
-    // Sides
-    { id: "item-12", name: "Spring Rolls", description: "Crispy vegetable spring rolls, 4 pieces, sweet chili dip", price: 80, categoryId: "cat-sides", isAvailable: 1, sortOrder: 1, signatureEmoji: "🥢", nameLocal: "Jarní rolky", nameChinese: "春捲", dietaryTags: JSON.stringify(["vegetarian"]), imageUrl: FOOD_IMAGES["item-12"] },
-    { id: "item-13", name: "Edamame", description: "Steamed soybeans with sea salt", price: 60, categoryId: "cat-sides", isAvailable: 1, sortOrder: 2, signatureEmoji: "🫛", nameLocal: "Edamame", nameChinese: "毛豆", dietaryTags: JSON.stringify(["vegan", "gluten-free"]), imageUrl: null },
-    { id: "item-14", name: "Kimchi", description: "Fermented Korean cabbage, spicy", price: 50, categoryId: "cat-sides", isAvailable: 1, sortOrder: 3, signatureEmoji: "🥬", nameLocal: "Kimchi", nameChinese: "辛奇", dietaryTags: JSON.stringify(["vegan", "gluten-free"]), imageUrl: FOOD_IMAGES["item-14"] },
-    // Drinks
-    { id: "item-15", name: "Jasmine Tea", description: "Hot jasmine green tea", price: 45, categoryId: "cat-drinks", isAvailable: 1, sortOrder: 1, signatureEmoji: "🍵", nameLocal: "Jasmínový čaj", nameChinese: "茉莉花茶", dietaryTags: JSON.stringify(["vegan", "gluten-free"]), imageUrl: null },
-    { id: "item-16", name: "Thai Iced Tea", description: "Sweet Thai tea with condensed milk, served iced", price: 65, categoryId: "cat-drinks", isAvailable: 1, sortOrder: 2, signatureEmoji: "🧋", nameLocal: "Thajský ledový čaj", nameChinese: "泰式冰茶", dietaryTags: JSON.stringify(["vegetarian"]), imageUrl: FOOD_IMAGES["item-16"] },
-    { id: "item-17", name: "Bubble Tea", description: "Classic milk tea with tapioca pearls", price: 75, categoryId: "cat-drinks", isAvailable: 1, sortOrder: 3, signatureEmoji: "🧋", nameLocal: "Bubble tea", nameChinese: "珍珠奶茶", dietaryTags: JSON.stringify(["vegetarian"]), imageUrl: FOOD_IMAGES["item-17"] },
+    // ── STEAMED DUMPLINGS ────────────────────────────────────────────
+    { id: "item-1", name: "Shrimp Har Gow Dumplings (Steamed / Fried)", description: "Crystal shrimp dumplings", price: 189, categoryId: "cat-steamed-dumplings", isAvailable: 1, sortOrder: 1, signatureEmoji: "🦐", nameLocal: "Krevetové knedlíčky Har Gow 🦐 (Pářené / Smažené)", nameChinese: "虾饺", isFeatured: 1, isSweet: 0, isGlutenFree: 0, quantity: "6ks", allergens: "1a,2,6,11", imageUrl: IMG["kg225xv0rvfxrsqy67hq2h2nr588vekg"] },
+    { id: "item-2", name: "Chinese Cabbage Pork Dumplings (steamed / fried)", description: "Steamed pork dumplings with napa cabbage", price: 179, categoryId: "cat-steamed-dumplings", isAvailable: 1, sortOrder: 2, signatureEmoji: "🐖", nameLocal: "Vepřové knedlíčky s čínským zelím 🐖 (Pářené / Smažené)", nameChinese: "猪肉蒸饺", isFeatured: 1, isSweet: 0, isGlutenFree: 0, quantity: "6ks", allergens: "1,6", imageUrl: IMG["kg28mw3jh58twq18r6kfn2dgk988tads"] },
+    { id: "item-3", name: "Beef & Onion Dumplings (Steamed / Fried)", description: "Steamed beef dumplings with onion", price: 209, categoryId: "cat-steamed-dumplings", isAvailable: 1, sortOrder: 3, signatureEmoji: "🐂", nameLocal: "Hovězí knedlíčky s cibulí 🐂 (Pářené / Smažené)", nameChinese: "牛肉蒸饺", isFeatured: 1, isSweet: 0, isGlutenFree: 0, quantity: "6ks", allergens: "1,6", imageUrl: IMG["kg2d29y0t9n3epmvh6572n4jxn88vx4z"] },
+    { id: "item-4", name: "Chicken Chinese Dumplings (Steamed or Fried)", description: "Chicken dumplings with spinach, corn and cheese", price: 199, categoryId: "cat-steamed-dumplings", isAvailable: 1, sortOrder: 4, signatureEmoji: "🐔", nameLocal: "Kuřecí knedlíčky se sýrem 🐓 (Pářené / Smažené)", nameChinese: "鸡肉奶酪", isFeatured: 1, isSweet: 0, isGlutenFree: 0, quantity: "6ks", allergens: "1,3,7", imageUrl: IMG["kg2fz83g24dm7wnf9j2k6f4k4n88v54j"] },
+    { id: "item-5", name: "Sweet steam bao with custard filling", description: "Sweet steamed bun with custard filling", price: 89, categoryId: "cat-steamed-dumplings", isAvailable: 1, sortOrder: 5, signatureEmoji: "🍮", nameLocal: "Bao se zlatým vanilkovým krémem", nameChinese: "玉兔奶黄包", isFeatured: 0, isSweet: 1, isGlutenFree: 0, quantity: "3ks", allergens: "1,3,7", imageUrl: IMG["kg2b475791v8xt5n07n9qw02t188j7st"] },
+    { id: "item-6", name: "Sweet steam bao with red bean paste", description: "Sweet peach-shaped buns with red bean paste", price: 89, categoryId: "cat-steamed-dumplings", isAvailable: 1, sortOrder: 6, signatureEmoji: "🫘", nameLocal: "Bao se sladkou fazolovou pastou 🫘", nameChinese: "寿桃豆沙包", isFeatured: 0, isSweet: 1, isGlutenFree: 0, quantity: "3ks", allergens: "1,6", imageUrl: IMG["kg27eabvm7vswwxm6yxrk8d0rd88jw2c"] },
+    // ── NOODLE SOUPS ─────────────────────────────────────────────────
+    { id: "item-7", name: "Fresh Noodles with Braised Beef Brisket (In-soup or Tossed)", description: "Tossed or in rich beef broth hand-pulled noodles with braised brisket", price: 319, categoryId: "cat-noodle-soups", isAvailable: 1, sortOrder: 1, signatureEmoji: "🐂", nameLocal: "Čerstvé nudle s dušeným hovězím 🐂 (S polévkou / Smažené)", nameChinese: "牛腩面", isFeatured: 1, isSweet: 0, isGlutenFree: 0, allergens: "1,6", imageUrl: IMG["kg26r4yy41ptmx2vs6x6c85gm589aghw"] },
+    { id: "item-8", name: "Chongqing Wanza Noodles (In-soup / Tossed)", description: "Fresh noodles with wanza topping", price: 309, categoryId: "cat-noodle-soups", isAvailable: 1, sortOrder: 2, signatureEmoji: "🫛", nameLocal: "Wangza nudle 🫛 (S polévkou / Smažené)", nameChinese: "重庆碗杂面", isFeatured: 1, isSweet: 0, isGlutenFree: 0, allergens: "1,6", imageUrl: IMG["kg21fbb5rczayqdx8ppwptm7m988kf6j"] },
+    { id: "item-9", name: "Fresh Noodles with Minced Pork & Seasonal Vegetables (In-soup or Tossed)", description: "Fresh noodles topped with minced pork and seasonal vegetables", price: 289, categoryId: "cat-noodle-soups", isAvailable: 1, sortOrder: 3, signatureEmoji: "🐖", nameLocal: "Tradiční čínské nudle s mletým vepřovým a zeleninkou 🐖 (S polévkou / Smažené)", nameChinese: "猪肉面", isFeatured: 1, isSweet: 0, isGlutenFree: 0, allergens: "1,6", imageUrl: IMG["kg20fmzsn9fhmd6a94bhz2m2bn88tpcy"] },
+    { id: "item-10", name: "Fresh Noodles with Eggplant (In-soup or Tossed)", description: "Fresh noodles with braised eggplant, vegetarian", price: 269, categoryId: "cat-noodle-soups", isAvailable: 1, sortOrder: 4, signatureEmoji: "🍆", nameLocal: "Lilkové nudle (S polévkou / Smažené ) 🍆", nameChinese: "茄子素面", isFeatured: 1, isSweet: 0, isGlutenFree: 0, allergens: "1,6", imageUrl: IMG["kg2adn79299anmphffbqcjcndx88v9gv"] },
+    { id: "item-11", name: "Diced Chicken with Red & Green Peppers Noodles (In-soup or Tossed)", description: "Fresh noodles with diced chicken, red and green peppers", price: 279, categoryId: "cat-noodle-soups", isAvailable: 1, sortOrder: 5, signatureEmoji: "🐔", nameLocal: "Kuřecí nudle s červenou a zelenou paprikou 🐓 (S polévkou / Smažené)", nameChinese: "青红椒炒鸡丁", isFeatured: 1, isSweet: 0, isGlutenFree: 0, allergens: "1,6", imageUrl: IMG["kg252k00kxf58182kftdf2qa5d88txxh"] },
+    { id: "item-12", name: "Rice Noodles with Minced Pork (In-soup or Tossed)", description: "Thick rice noodles with minced pork, gluten-free", price: 289, categoryId: "cat-noodle-soups", isAvailable: 1, sortOrder: 6, signatureEmoji: "🐖", nameLocal: "Rýžové nudle s mletým vepřovým 🐖 (S polévkou / Smažené)", nameChinese: "猪肉米线", isFeatured: 1, isSweet: 0, isGlutenFree: 1, allergens: "6", imageUrl: "/food/0659_MQ.webp" },
+    { id: "item-13", name: "Fresh noodles with fried tofu puffs", description: "Fresh noodles with fried tofu puffs, mushrooms", price: 259, categoryId: "cat-noodle-soups", isAvailable: 0, sortOrder: 7, signatureEmoji: "🍄", nameLocal: "Čerstvé nudle smažené tofu pufy houby", nameChinese: "豆腐素面", isFeatured: 0, isSweet: 0, isGlutenFree: 0, imageUrl: "/food/0704_MQ.webp" },
+    // ── EXTRAS ───────────────────────────────────────────────────────
+    { id: "item-14", name: "Boiled Egg", description: "Add-on boiled egg", price: 39, categoryId: "cat-extras", isAvailable: 1, sortOrder: 1, signatureEmoji: "🥚", nameLocal: "+ Vařené vejce", isFeatured: 0, isSweet: 0, isGlutenFree: 0 },
+    { id: "item-15", name: "Over-Easy Egg", description: "Add-on over-easy egg", price: 29, categoryId: "cat-extras", isAvailable: 1, sortOrder: 2, signatureEmoji: "🍳", nameLocal: "+ Na měkko", isFeatured: 0, isSweet: 0, isGlutenFree: 0 },
+    { id: "item-16", name: "Extra Noodles", description: "Extra portion of noodles", price: 49, categoryId: "cat-extras", isAvailable: 1, sortOrder: 3, signatureEmoji: "🍜", nameLocal: "+ Nudle", isFeatured: 0, isSweet: 0, isGlutenFree: 0 },
+    { id: "item-17", name: "Chicken", description: "Extra chicken topping", price: 79, categoryId: "cat-extras", isAvailable: 1, sortOrder: 4, signatureEmoji: "🐔", nameLocal: "+ Kuřecí", isFeatured: 0, isSweet: 0, isGlutenFree: 0 },
+    { id: "item-18", name: "Pork", description: "Extra pork topping", price: 69, categoryId: "cat-extras", isAvailable: 1, sortOrder: 5, signatureEmoji: "🐖", nameLocal: "+ Vepřové", isFeatured: 0, isSweet: 0, isGlutenFree: 0 },
+    { id: "item-19", name: "Beef", description: "Extra beef topping", price: 99, categoryId: "cat-extras", isAvailable: 1, sortOrder: 6, signatureEmoji: "🐂", nameLocal: "+ Hovězí", isFeatured: 0, isSweet: 0, isGlutenFree: 0 },
+    // ── DRINKS ───────────────────────────────────────────────────────
+    { id: "item-20", name: "Herbal Tea", description: "Wang Herbal Tea", price: 85, categoryId: "cat-drinks", isAvailable: 1, sortOrder: 1, signatureEmoji: "🍵", nameLocal: "Herbal Tea", nameChinese: "王老吉", isFeatured: 1, isSweet: 0, isGlutenFree: 0, imageUrl: IMG["kg27k88zjhchq3tx1f0f5p03jd89bq8q"] },
+    { id: "item-21", name: "Soft Drink", description: "Coca Cola or Coca Cola Zero", price: 69, categoryId: "cat-drinks", isAvailable: 1, sortOrder: 2, signatureEmoji: "🥤", nameLocal: "Coca Cola/Zero", isFeatured: 1, isSweet: 0, isGlutenFree: 0, imageUrl: IMG["kg231sp7ptzxvv936bxpmz42r189a6cr"] },
+    { id: "item-22", name: "House-crafted cocktails", description: "House-made lemonades", price: 89, categoryId: "cat-drinks", isAvailable: 1, sortOrder: 3, signatureEmoji: "🍋", nameLocal: "Domácí limonády", isFeatured: 1, isSweet: 0, isGlutenFree: 0, imageUrl: IMG["kg2cz9049qg6d59f2p1asvhazh89baqs"] },
+    { id: "item-23", name: "Beer", description: "Tsingtao beer", price: 79, categoryId: "cat-drinks", isAvailable: 1, sortOrder: 4, signatureEmoji: "🍺", nameLocal: "Tsingtao", nameChinese: "青岛啤酒", isFeatured: 1, isSweet: 0, isGlutenFree: 0, imageUrl: IMG["kg293nzqq3hg9jb5235cm0n2nn89b9m6"] },
+    { id: "item-24", name: "Coffee", description: "Fresh coffee", price: 65, categoryId: "cat-drinks", isAvailable: 1, sortOrder: 5, signatureEmoji: "☕", nameLocal: "Káva", isFeatured: 0, isSweet: 0, isGlutenFree: 0, imageUrl: IMG["kg239v8qfvbzrzrf7ketbwwczd89bn2a"] },
+    // ── BAOS & BUNS ──────────────────────────────────────────────────
+    { id: "item-25", name: "Golden Milk", description: "Sweet bao with milk and eggs", price: 89, categoryId: "cat-baos-buns", isAvailable: 0, sortOrder: 1, signatureEmoji: "🥛", nameLocal: "Golden Milk", isFeatured: 1, isSweet: 0, isGlutenFree: 0, quantity: "3ks", imageUrl: IMG["kg2bxn1y6nydynnyenem2cbyex88j9j0"] },
+    { id: "item-26", name: "Red Bean", description: "Sweet bao with red bean", price: 89, categoryId: "cat-baos-buns", isAvailable: 0, sortOrder: 2, signatureEmoji: "🫘", nameLocal: "Red Bean", isFeatured: 1, isSweet: 0, isGlutenFree: 0, quantity: "3ks", imageUrl: "/food/0795_MQ.webp" },
+    // ── RICE ─────────────────────────────────────────────────────────
+    { id: "item-27", name: "Taiwanese Rice", description: "Beef and onions rice bowl", price: 269, categoryId: "cat-rice", isAvailable: 0, sortOrder: 1, signatureEmoji: "🍚", nameLocal: "Taiwanese Rice", isFeatured: 1, isSweet: 0, isGlutenFree: 0, quantity: "1x bowl" },
+    // ── WONTONS ──────────────────────────────────────────────────────
+    { id: "item-28", name: "Cantonese Wontons", description: "Meat wontons", price: 89, categoryId: "cat-wontons", isAvailable: 0, sortOrder: 1, signatureEmoji: "🥟", nameLocal: "Cantonese Wontons", isFeatured: 1, isSweet: 0, isGlutenFree: 0, quantity: "3ks", imageUrl: IMG["kg22wzmdwshp9kaxcnye5y0qmh88kzst"] },
   ];
 
   const db = getDb();
@@ -106,31 +116,35 @@ export function seedCoreData(): void {
 
   // Insert categories
   const catStmt = db.prepare(
-    "INSERT INTO categories (id, name, displayName, displayNameLocal, sortOrder, isActive) VALUES (@id, @name, @displayName, @displayNameLocal, @sortOrder, @isActive)"
+    "INSERT INTO categories (id, name, displayName, displayNameLocal, subtitle, sortOrder, isActive) VALUES (@id, @name, @displayName, @displayNameLocal, @subtitle, @sortOrder, @isActive)"
   );
-  for (const c of categories) catStmt.run(c);
+  for (const c of categories) catStmt.run({ ...c, subtitle: c.subtitle ?? null });
 
   // Insert items
   const itemStmt = db.prepare(
-    `INSERT INTO menu_items (id, name, description, price, categoryId, isAvailable, sortOrder, signatureEmoji, nameLocal, nameChinese, isFeatured, dietaryTags, imageUrl, optionGroups, createdAt, updatedAt)
-     VALUES (@id, @name, @description, @price, @categoryId, @isAvailable, @sortOrder, @signatureEmoji, @nameLocal, @nameChinese, @isFeatured, @dietaryTags, @imageUrl, @optionGroups, @createdAt, @updatedAt)`
+    `INSERT INTO menu_items (id, name, description, price, categoryId, isAvailable, sortOrder, signatureEmoji, nameLocal, nameChinese, isFeatured, dietaryTags, imageUrl, optionGroups, allergens, isSweet, isGlutenFree, quantity, createdAt, updatedAt)
+     VALUES (@id, @name, @description, @price, @categoryId, @isAvailable, @sortOrder, @signatureEmoji, @nameLocal, @nameChinese, @isFeatured, @dietaryTags, @imageUrl, @optionGroups, @allergens, @isSweet, @isGlutenFree, @quantity, @createdAt, @updatedAt)`
   );
-  for (const it of items) itemStmt.run({ ...it, nameChinese: it.nameChinese ?? null, optionGroups: it.optionGroups ?? null, createdAt: now, updatedAt: now });
+  for (const it of items) itemStmt.run({ ...it, nameChinese: it.nameChinese ?? null, dietaryTags: it.dietaryTags ?? null, optionGroups: it.optionGroups ?? null, allergens: it.allergens ?? null, isSweet: it.isSweet ?? 0, isGlutenFree: it.isGlutenFree ?? 0, quantity: it.quantity ?? null, createdAt: now, updatedAt: now });
 
-  // --- gallery seed --------------------------------------------------------
+  // --- gallery seed (featured items from live menu) -------------------------
   const galleryImages = [
-    { id: "g-1", title: "Har Gow", category: "food", url: "/food/0684_MQ.webp", sortOrder: 1 },
-    { id: "g-2", title: "Siu Mai", category: "food", url: "/food/0625_MQ.webp", sortOrder: 2 },
-    { id: "g-3", title: "Pork Dumplings", category: "food", url: "/food/0560_MQ.webp", sortOrder: 3 },
-    { id: "g-4", title: "Beef Noodle Soup", category: "food", url: "/food/0659_MQ.webp", sortOrder: 4 },
-    { id: "g-5", title: "Dan Dan Noodles", category: "food", url: "/food/0723_MQ.webp", sortOrder: 5 },
-    { id: "g-6", title: "Spring Rolls", category: "food", url: "/food/0704_MQ.webp", sortOrder: 6 },
-    { id: "g-7", title: "Dining Room", category: "interior", url: "/food/0579_MQ.webp", sortOrder: 7 },
-    { id: "g-8", title: "Open Kitchen", category: "interior", url: "/food/0622_MQ.webp", sortOrder: 8 },
-    { id: "g-9", title: "The Team", category: "team", url: "/food/0642_MQ.webp", sortOrder: 9 },
-    { id: "g-10", title: "Bubble Tea", category: "drinks", url: "/food/0795_MQ.webp", sortOrder: 10 },
-    { id: "g-11", title: "Thai Iced Tea", category: "drinks", url: "/food/0779_MQ.webp", sortOrder: 11 },
-    { id: "g-12", title: "Gua Bao", category: "food", url: "/food/0697_MQ.webp", sortOrder: 12 },
+    { id: "g-1", title: "Shrimp Har Gow", category: "food", url: IMG["kg225xv0rvfxrsqy67hq2h2nr588vekg"], sortOrder: 1 },
+    { id: "g-2", title: "Pork & Cabbage Dumplings", category: "food", url: IMG["kg28mw3jh58twq18r6kfn2dgk988tads"], sortOrder: 2 },
+    { id: "g-3", title: "Beef & Onion Dumplings", category: "food", url: IMG["kg2d29y0t9n3epmvh6572n4jxn88vx4z"], sortOrder: 3 },
+    { id: "g-4", title: "Chicken Dumplings", category: "food", url: IMG["kg2fz83g24dm7wnf9j2k6f4k4n88v54j"], sortOrder: 4 },
+    { id: "g-5", title: "Beef Brisket Noodles", category: "food", url: IMG["kg26r4yy41ptmx2vs6x6c85gm589aghw"], sortOrder: 5 },
+    { id: "g-6", title: "Wangza Noodles", category: "food", url: IMG["kg21fbb5rczayqdx8ppwptm7m988kf6j"], sortOrder: 6 },
+    { id: "g-7", title: "Minced Pork Noodles", category: "food", url: IMG["kg20fmzsn9fhmd6a94bhz2m2bn88tpcy"], sortOrder: 7 },
+    { id: "g-8", title: "Chicken Pepper Noodles", category: "food", url: IMG["kg252k00kxf58182kftdf2qa5d88txxh"], sortOrder: 8 },
+    { id: "g-9", title: "Eggplant Noodles", category: "food", url: IMG["kg2adn79299anmphffbqcjcndx88v9gv"], sortOrder: 9 },
+    { id: "g-10", title: "Herbal Tea", category: "drinks", url: IMG["kg27k88zjhchq3tx1f0f5p03jd89bq8q"], sortOrder: 10 },
+    { id: "g-11", title: "House Lemonade", category: "drinks", url: IMG["kg2cz9049qg6d59f2p1asvhazh89baqs"], sortOrder: 11 },
+    { id: "g-12", title: "Coffee", category: "drinks", url: IMG["kg239v8qfvbzrzrf7ketbwwczd89bn2a"], sortOrder: 12 },
+    { id: "g-13", title: "Tsingtao Beer", category: "drinks", url: IMG["kg293nzqq3hg9jb5235cm0n2nn89b9m6"], sortOrder: 13 },
+    { id: "g-14", title: "Sweet Bao Custard", category: "food", url: IMG["kg2b475791v8xt5n07n9qw02t188j7st"], sortOrder: 14 },
+    { id: "g-15", title: "Cantonese Wontons", category: "food", url: IMG["kg22wzmdwshp9kaxcnye5y0qmh88kzst"], sortOrder: 15 },
+    { id: "g-16", title: "Golden Milk Bao", category: "food", url: IMG["kg2bxn1y6nydynnyenem2cbyex88j9j0"], sortOrder: 16 },
   ];
   const galStmt = db.prepare(
     "INSERT INTO gallery_images (id, title, category, url, sortOrder, createdAt) VALUES (@id, @title, @category, @url, @sortOrder, @createdAt)"
@@ -139,9 +153,10 @@ export function seedCoreData(): void {
 
   // --- TV screens seed -----------------------------------------------------
   const tvScreens = [
-    { slug: "tv-dumplings", title: "Dumplings", subtitle: "Handmade daily", defaultCategory: "dumplings", isTvScreen: 1, archived: 0 },
-    { slug: "tv-noodles", title: "Noodles", subtitle: "Hand-pulled", defaultCategory: "noodles", isTvScreen: 1, archived: 0 },
-    { slug: "tv-info", title: "Specials", subtitle: "Today's picks", defaultCategory: "dim-sum", isTvScreen: 1, archived: 0 },
+    { slug: "tv-dumplings", title: "Steamed Dumplings", subtitle: "Předkrmy · Starters", defaultCategory: "steamed-dumplings", isTvScreen: 1, archived: 0 },
+    { slug: "tv-noodles", title: "Noodle Soups", subtitle: "Polévky s nudlemi", defaultCategory: "noodle-soups", isTvScreen: 1, archived: 0 },
+    { slug: "tv-drinks", title: "Drinks", subtitle: "Nápoje", defaultCategory: "drinks", isTvScreen: 1, archived: 0 },
+    { slug: "tv-baos", title: "Baos & Extras", subtitle: "Bao & přílohy", defaultCategory: "baos-buns", isTvScreen: 1, archived: 0 },
   ];
   const tvStmt = db.prepare(
     "INSERT INTO tv_screens (slug, title, subtitle, defaultCategory, isTvScreen, archived, createdAt) VALUES (@slug, @title, @subtitle, @defaultCategory, @isTvScreen, @archived, @createdAt)"
@@ -157,19 +172,21 @@ export function seedCoreData(): void {
       config: JSON.stringify({ type: "menu-category", title: s.title, category: s.defaultCategory }) });
   }
 
-  // --- canvas docs seed (one published live canvas for tv-noodles) --------
-  function seedCanvasSlug(): string {
+  // --- canvas docs seed (one published live canvas per screen) ------------
+  function buildCanvas(slug: string, categoryName: string, title: string): string {
     const t = TEMPLATES.find((x) => x.id === "list-menu") ?? TEMPLATES[0];
-    const doc = t.build("tv-noodles");
-    doc.slug = "tv-noodles";
-    doc.name = "Noodles — live canvas";
+    const doc = t.build(slug);
+    doc.slug = slug;
+    doc.name = title;
     const grid = doc.nodes.find((n) => n.type === "foodGrid");
-    if (grid && grid.type === "foodGrid") grid.categoryName = "noodles";
+    if (grid && grid.type === "foodGrid") grid.categoryName = categoryName;
     return JSON.stringify(doc);
   }
-  db.prepare(
+  const canvasStmt = db.prepare(
     "INSERT INTO canvas_docs (slug, doc, published, updatedAt) VALUES (@slug, @doc, @published, @updatedAt)"
-  ).run({ slug: "tv-noodles", doc: seedCanvasSlug(), published: 1, updatedAt: now });
+  );
+  canvasStmt.run({ slug: "tv-noodles", doc: buildCanvas("tv-noodles", "noodle-soups", "Noodle Soups — live canvas"), published: 1, updatedAt: now });
+  canvasStmt.run({ slug: "tv-dumplings", doc: buildCanvas("tv-dumplings", "steamed-dumplings", "Steamed Dumplings — live canvas"), published: 1, updatedAt: now });
 
   // --- floor plans + dining tables + QR codes seed -----------------------
   const floorStmt = db.prepare(

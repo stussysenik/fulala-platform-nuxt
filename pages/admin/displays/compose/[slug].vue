@@ -23,10 +23,10 @@ const { data: screenData } = await useFetch<Screen>(`/api/tv/${slug}`);
 const { data, refresh } = await useFetch<Section[]>(`/api/admin/displays/${slug}/sections`);
 const sections = computed(() => data.value ?? []);
 
-const CAT_OPTIONS = ["dim-sum", "dumplings", "noodles", "buns", "sides", "drinks"];
+const CAT_OPTIONS = ["steamed-dumplings", "noodle-soups", "extras", "drinks", "baos-buns", "rice", "wontons"];
 
 function addSection() {
-  const cfg = { type: "menu-category", title: "New section", category: "dumplings" };
+  const cfg = { type: "menu-category", title: "New section", category: "steamed-dumplings" };
   const newSec: Section = { id: crypto.randomUUID(), slug, sortOrder: sections.value.length + 1, config: cfg };
   save([...sections.value, newSec]);
 }

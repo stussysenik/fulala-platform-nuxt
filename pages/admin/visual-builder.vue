@@ -95,14 +95,14 @@ const newTitle = ref("");
 const newSubtitle = ref("");
 const newCategory = ref("");
 
-const categories = ["dim-sum", "dumplings", "noodles", "buns", "sides", "drinks"];
+const categories = ["steamed-dumplings", "noodle-soups", "extras", "drinks", "baos-buns", "rice", "wontons"];
 const slugValid = computed(() => /^tv-[a-z0-9-]+$/.test(newSlug.value));
 
 async function createScreen() {
   if (!slugValid.value || !newTitle.value.trim()) return;
   await $fetch("/api/admin/displays", {
     method: "POST",
-    body: { slug: newSlug.value, title: newTitle.value.trim(), subtitle: newSubtitle.value.trim() || null, defaultCategory: newCategory.value || "dumplings" },
+    body: { slug: newSlug.value, title: newTitle.value.trim(), subtitle: newSubtitle.value.trim() || null, defaultCategory: newCategory.value || "steamed-dumplings" },
   });
   showNewScreen.value = false;
   newSlug.value = ""; newTitle.value = ""; newSubtitle.value = ""; newCategory.value = "";
