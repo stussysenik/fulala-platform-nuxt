@@ -28,7 +28,29 @@ export function getDb(): DatabaseSync {
   _db.exec("PRAGMA journal_mode = WAL");
   _db.exec("PRAGMA foreign_keys = ON");
   _db.exec(SCHEMA);
+  migrateColumns(_db);
   return _db;
+}
+
+/**
+ * Add columns that are missing from tables created by an older schema.
+ * `CREATE TABLE IF NOT EXISTS` won't alter existing tables, so every new
+ * column added since launch must be reconciled here. Safe to run repeatedly.
+ */
+function migrateColumns(db: DatabaseSync): void {
+  const ensureColumn = (table: string, column: string, definition: string): void => {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+    if (!cols.some((c) => c.name === column)) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    }
+  };
+
+  // menu_items — columns added incrementally after launch
+  ensureColumn("menu_items", "nameGerman", "TEXT");
+  ensureColumn("menu_items", "portionGrams", "INTEGER");
+  ensureColumn("menu_items", "servingSize", "TEXT");
+  ensureColumn("menu_items", "priceTiers", "TEXT");
+  ensureColumn("menu_items", "itemCode", "TEXT");
 }
 
 export function closeDb(): void {
