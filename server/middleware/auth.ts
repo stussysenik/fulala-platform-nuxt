@@ -15,8 +15,17 @@ const GUARDS: { prefix: string; minRole: Role }[] = [
 ];
 
 function parseToken(event: { node?: { req?: { headers: Record<string, unknown> } } }): string | null {
+  // 1. Check Authorization header (client-side fetch with Bearer token)
   const auth = event.node?.req?.headers?.authorization;
   if (typeof auth === "string" && auth.startsWith("Bearer ")) return auth.slice(7);
+
+  // 2. Check cookie (SSR / initial page load — token stored in cookie by login)
+  const cookie = event.node?.req?.headers?.cookie;
+  if (typeof cookie === "string") {
+    const match = cookie.match(/(?:^|;\s*)fulala_token=([^;]+)/);
+    if (match) return decodeURIComponent(match[1]);
+  }
+
   return null;
 }
 
