@@ -4,6 +4,21 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 
 ---
 
+## 2025-11-22 — qr-scan-to-menu
+**Branch:** `feature/qr-scan-to-menu` → `main` (fast-forward)
+**What:** QR scan should go directly to the menu — no intermediate tap
+**Done:**
+- Removed the "tap to order" landing card — scanning now auto-redirects to `/order`
+- Loading spinner shows during API call, then immediate redirect to menu
+- Invalid/inactive codes still show an error page
+- Offline scans (table info encoded in URL) also redirect to menu even without a session
+- Cleaned up dead CSS (`.mark-ok`, `.table-label`, `.cta`)
+- Build passes clean
+**Status:** merged
+**Deploy:** pending
+
+---
+
 ## 2025-08-31 — tv-routing + qr-offline + vercel-deploy
 **Branch:** `feature/active-development` → `main` (fast-forward)
 **What:** Fix broken TV pages, make QR codes work offline, deploy to Vercel
@@ -35,6 +50,19 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 - Build passes clean
 **Status:** merged (on main)
 **Deploy:** not deployed
+
+---
+
+## 2025-07-14 — catering-page
+**Branch:** `feature/catering-page` → `main` (fast-forward)
+**What:** Add a B2B catering page with i18n, nav wiring, and DB migration helper
+**Done:**
+- `refactor: add migrateColumns helper` — safe incremental schema migrations
+- `feat(i18n): add catering translations` — en/cs/zh/de for all catering strings
+- `feat: add catering / B2B page` — hero, 3 tiers, how-it-works, CTA
+- `feat: add catering link to nav + footer, enlarge header`
+**Status:** merged
+**Deploy:** pending
 
 ---
 
