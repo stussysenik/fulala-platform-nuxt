@@ -55,6 +55,7 @@ const en: Dict = {
   // Nav + footer
   "nav.home": "Home",
   "nav.menu": "Menu",
+  "nav.catering": "Catering",
   "nav.reservations": "Reservations",
   "nav.story": "Our Story",
   "nav.contact": "Contact",
@@ -705,6 +706,33 @@ const en: Dict = {
   "admin.orderSubtitle": "Add items and send your order to the kitchen.",
 
   "reserve.done": "Done",
+
+  // Catering page
+  "catering.eyebrow": "B2B & Enterprise",
+  "catering.title": "Catering for Teams & Events",
+  "catering.subtitle": "From boardroom lunches to company celebrations — fresh, handmade Chinese catering delivered to your office or venue in Prague.",
+  "catering.tierCorporateTitle": "Corporate Events",
+  "catering.tierCorporateDesc": "Galas, conferences, product launches. Full-service catering with staffed stations.",
+  "catering.tierCorporateFeatures": "20–200 guests · Custom menus · On-site serving · Dietary accommodations",
+  "catering.tierEventTitle": "Private Functions",
+  "catering.tierEventDesc": "Birthdays, anniversaries, team parties. Curated menus for an unforgettable gathering.",
+  "catering.tierEventFeatures": "10–80 guests · Buffet or plated · Drinks packages · Setup & cleanup",
+  "catering.tierOfficeTitle": "Office & Regular",
+  "catering.tierOfficeDesc": "Weekly team lunches, standing orders, and recurring catering for your workplace.",
+  "catering.tierOfficeFeatures": "Flexible scheduling · Volume pricing · Dedicated account manager · Net-30 invoicing",
+  "catering.howTitle": "How it works",
+  "catering.step1Title": "Tell us",
+  "catering.step1Desc": "Share your date, headcount, and occasion.",
+  "catering.step2Title": "We plan",
+  "catering.step2Desc": "A tailored menu and quote within 24 hours.",
+  "catering.step3Title": "We cook",
+  "catering.step3Desc": "Fresh, handmade — the day of your event.",
+  "catering.step4Title": "We deliver",
+  "catering.step4Desc": "On time, set up, and ready to serve.",
+  "catering.ctaTitle": "Ready to cater your next event?",
+  "catering.ctaDesc": "Get a custom quote — no minimum for first-time partners. We'll respond within one business day.",
+  "catering.ctaEmail": "Request a quote",
+  "catering.ctaContact": "Contact us",
 };
 
 const cs: Dict = {
@@ -756,6 +784,7 @@ const cs: Dict = {
   // Nav + footer
   "nav.home": "Domů",
   "nav.menu": "Menu",
+  "nav.catering": "Catering",
   "nav.reservations": "Rezervace",
   "nav.story": "Náš příběh",
   "nav.contact": "Kontakt",
@@ -1406,6 +1435,33 @@ const cs: Dict = {
   "admin.orderSubtitle": "Přidejte položky a odešlete objednávku do kuchyně.",
 
   "reserve.done": "Hotovo",
+
+  // Catering page
+  "catering.eyebrow": "B2B & Firemní",
+  "catering.title": "Catering pro týmy a akce",
+  "catering.subtitle": "Od obědů pro představenstvo firemních oslav — čerstvý, ručně dělaný čínský catering dodaný do vaší kanceláře nebo na místo konání v Praze.",
+  "catering.tierCorporateTitle": "Firemní akce",
+  "catering.tierCorporateDesc": "Galy, konference, produktové launchy. Plnohodnotný catering s obsluhou.",
+  "catering.tierCorporateFeatures": "20–200 hostů · Nabídka na míru · Obsluha na místě · Bez alergenů",
+  "catering.tierEventTitle": "Soukromé akce",
+  "catering.tierEventDesc": "Narozeniny, výročí, týmové večírky. Promyšlené menu pro nezapomenutelnou událost.",
+  "catering.tierEventFeatures": "10–80 hostů · Bufet nebo porce · Pitné balíčky · Úklid",
+  "catering.tierOfficeTitle": "Kancelář a pravidelný",
+  "catering.tierOfficeDesc": "Týdenní týmové obědy, stálá objednávky a pravidelný catering pro vaše pracoviště.",
+  "catering.tierOfficeFeatures": "Flexibilní plánování · Objemové ceny · Vyhrazený manažer · Faktura net-30",
+  "catering.howTitle": "Jak to funguje",
+  "catering.step1Title": "Řekněte nám",
+  "catering.step1Desc": "Sdělte datum, počet hostů a příležitost.",
+  "catering.step2Title": "Plánujeme",
+  "catering.step2Desc": "Nabídka a cenová kalkulace do 24 hodin.",
+  "catering.step3Title": "Vaříme",
+  "catering.step3Desc": "Čerstvé, ručně dělané — ve vašeho dne.",
+  "catering.step4Title": "Dodáváme",
+  "catering.step4Desc": "Včas, připravené k podání.",
+  "catering.ctaTitle": "Připraveni pro váš další catering?",
+  "catering.ctaDesc": "Získejte nabídku na míru — žádné minimum pro první partnery. Ozváme se do jednoho pracovního dne.",
+  "catering.ctaEmail": "Vyžádat nabídku",
+  "catering.ctaContact": "Kontaktujte nás",
 };
 
 const zh: Dict = {
@@ -1457,6 +1513,7 @@ const zh: Dict = {
   // Nav + footer
   "nav.home": "首页",
   "nav.menu": "菜单",
+  "nav.catering": "餐饮",
   "nav.reservations": "预订",
   "nav.story": "我们的故事",
   "nav.contact": "联系",
@@ -2106,6 +2163,33 @@ const zh: Dict = {
   "admin.orderSubtitle": "添加菜品并发送订单到厨房。",
 
   "reserve.done": "完成",
+
+  // Catering page
+  "catering.eyebrow": "B2B 与企业",
+  "catering.title": "团队与活动餐饮",
+  "catering.subtitle": "从公司午餐到企业庆典 — 新鲜手工中餐配送至您在布拉格的办公室或活动场地。",
+  "catering.tierCorporateTitle": "企业活动",
+  "catering.tierCorporateDesc": "晚宴、会议、产品发布。全方位餐饮服务站。",
+  "catering.tierCorporateFeatures": "20–200位宾客 · 定制菜单 · 现场服务 · 饮食调整",
+  "catering.tierEventTitle": "私人聚会",
+  "catering.tierEventDesc": "生日、周年、团队派对。精心策划的菜单。",
+  "catering.tierEventFeatures": "10–80位宾客 · 自助或分餐 · 饮品套餐 · 布置与清理",
+  "catering.tierOfficeTitle": "办公与定期",
+  "catering.tierOfficeDesc": "每周团队午餐、定期订单、长期餐饮合作。",
+  "catering.tierOfficeFeatures": "灵活排期 · 量大优惠 · 专属客户经理 · 30天账期",
+  "catering.howTitle": "流程",
+  "catering.step1Title": "告诉我们",
+  "catering.step1Desc": "分享日期、人数和场合。",
+  "catering.step2Title": "我们策划",
+  "catering.step2Desc": "24小时内提供定制菜单与报价。",
+  "catering.step3Title": "我们烹饪",
+  "catering.step3Desc": "活动当天新鲜手工制作。",
+  "catering.step4Title": "我们配送",
+  "catering.step4Desc": "准时送达、布置完毕、随时开餐。",
+  "catering.ctaTitle": "准备为您的活动预订餐饮？",
+  "catering.ctaDesc": "获取定制报价 — 首次合作无最低消费。一个工作日内回复。",
+  "catering.ctaEmail": "获取报价",
+  "catering.ctaContact": "联系我们",
 };
 
 const de: Dict = {
@@ -2155,6 +2239,7 @@ const de: Dict = {
   "home.featureLoveDesc": "Familienrezepte, authentischer Geschmack",
   "nav.home": "Start",
   "nav.menu": "Speisekarte",
+  "nav.catering": "Catering",
   "nav.reservations": "Reservierungen",
   "nav.story": "Unsere Geschichte",
   "nav.contact": "Kontakt",
@@ -2484,6 +2569,33 @@ const de: Dict = {
   "reserve.errorBody": "Bitte erneut versuchen oder anderen Slot wählen.",
   "reserve.retry": "Erneut versuchen",
   "reserve.done": "Fertig",
+
+  // Catering page
+  "catering.eyebrow": "B2B & Unternehmen",
+  "catering.title": "Catering für Teams & Events",
+  "catering.subtitle": "Von Business-Lunch bis Firmenfeier — frisches, handgemachtes chinesisches Catering geliefert an Ihren Bürostandort oder Veranstaltungsort in Prag.",
+  "catering.tierCorporateTitle": "Firmenevents",
+  "catering.tierCorporateDesc": "Galas, Konferenzen, Produktlaunches. Full-Service-Catering mit Stationservice.",
+  "catering.tierCorporateFeatures": "20–200 Gäste · Menüs nach Maß · Service vor Ort · Allergieanpassung",
+  "catering.tierEventTitle": "Private Feiern",
+  "catering.tierEventDesc": "Geburtstage, Jubiläen, Teampartys. Kuratierte Menüs für unvergessliche Anlässe.",
+  "catering.tierEventFeatures": "10–80 Gäste · Buffet oder plated · Getränkepakete · Auf- & Abbau",
+  "catering.tierOfficeTitle": "Büro & Regelmäßig",
+  "catering.tierOfficeDesc": "Wöchentliche Team-Mittagsessen, Daueraufträge und wiederkehrendes Catering.",
+  "catering.tierOfficeFeatures": "Flexible Planung · Mengenrabatte · Fokuspunkt-Rechnung · Netto-30",
+  "catering.howTitle": "So funktioniert's",
+  "catering.step1Title": "Sagen Sie uns",
+  "catering.step1Desc": "Datum, Teilnehmerzahl und Anlass mitteilen.",
+  "catering.step2Title": "Wir planen",
+  "catering.step2Desc": "Maßgeschneidertes Menü und Angebot innerhalb von 24 Stunden.",
+  "catering.step3Title": "Wir kochen",
+  "catering.step3Desc": "Frisch, handgemacht — am Tag Ihres Events.",
+  "catering.step4Title": "Wir liefern",
+  "catering.step4Desc": "Pünktlich, aufgebaut und servierbereit.",
+  "catering.ctaTitle": "Bereit für Ihr nächstes Event?",
+  "catering.ctaDesc": "Individuelles Angebot — kein Mindestwert für Erstpartner. Antwort innerhalb eines Werktags.",
+  "catering.ctaEmail": "Angebot anfordern",
+  "catering.ctaContact": "Kontakt",
 };
 
 const DICTS: Record<Locale, Dict> = { en, cs, zh, de };
