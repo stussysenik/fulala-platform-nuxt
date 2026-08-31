@@ -4,6 +4,7 @@
 import { useAuth } from "~/composables/useAuth.ts";
 import { useLocale } from "~/composables/useLocale.ts";
 import { useNavCustomization } from "~/composables/useNavCustomization.ts";
+import PaperBreadcrumb from "~/components/PaperBreadcrumb.vue";
 import { PhSignOut } from "@phosphor-icons/vue";
 
 const auth = useAuth();
@@ -75,7 +76,10 @@ async function handleLogout() {
       <div class="paper-page">
         <div class="paper-corner-fold" />
         <div class="paper-content">
-          <slot />
+          <PaperBreadcrumb />
+          <div class="paper-content-scroll">
+            <slot />
+          </div>
         </div>
       </div>
     </main>
@@ -271,12 +275,19 @@ async function handleLogout() {
   height: 3rem;
 }
 
-/* Inner content scroll */
+/* Inner content — flex column: breadcrumb + scrollable area */
 .paper-content {
   position: absolute;
   inset: 0;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   padding: 0;
+}
+.paper-content-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 /* ── Unfold animation ── */

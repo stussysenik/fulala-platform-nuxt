@@ -75,7 +75,7 @@ const displayActive = computed(() => data.value?.displayActive ?? true);
 
       <main class="tv-content">
         <template v-for="section in data?.sections ?? []" :key="section.id">
-          <div v-if="section.config.type === 'menu-category'" class="tv-section">
+          <div v-if="section.config.type === 'menu-category' && section.items.length > 0" class="tv-section">
             <h2 class="tv-section-title">{{ section.config.title }}</h2>
             <p v-if="section.config.category" class="tv-section-subtitle">{{ data?.screen.subtitle }}</p>
             <div class="tv-items">
@@ -87,9 +87,9 @@ const displayActive = computed(() => data.value?.displayActive ?? true);
                 <span class="tv-item-price">{{ locale.money(item.price) }}</span>
               </div>
             </div>
-            <p v-if="section.items.length === 0" class="tv-empty">No items</p>
           </div>
         </template>
+        <p v-if="(data?.sections ?? []).filter(s => s.config.type === 'menu-category' && s.items.length > 0).length === 0" class="tv-empty">No items to display</p>
       </main>
 
       <footer class="tv-footer">

@@ -113,6 +113,7 @@ async function toggleArchive(s: Screen) {
         </div>
         <div class="flex flex-wrap gap-2 pt-3 border-t" style="border-color: #F0F0EC;">
           <a :href="`/${s.slug}`" target="_blank" class="text-xs font-medium no-underline" style="color: #2563eb;">Open ↗</a>
+          <NuxtLink :to="`/admin/tv-preview/${s.slug}`" class="text-xs font-medium no-underline" style="color: #2563eb;">Preview</NuxtLink>
           <a :href="`/admin/displays/compose/${s.slug}`" class="text-xs font-medium no-underline" style="color: #2563eb;">Compose</a>
           <button class="text-xs font-medium border-none bg-transparent cursor-pointer ml-auto" style="color: #9ca3af;" @click="toggleArchive(s)">Archive</button>
         </div>
