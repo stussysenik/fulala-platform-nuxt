@@ -3,6 +3,10 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-01-01',
   devtools: { enabled: true },
 
+  experimental: {
+    appManifest: false,
+  },
+
   // Hybrid rendering: SSG for public pages, SSR for admin/dynamic
   routeRules: {
     '/': { static: true },
@@ -12,6 +16,8 @@ export default defineNuxtConfig({
 
   css: [
     '~/assets/css/tokens.css',
+    '~/assets/css/ruler-grid.css',
+    '~/assets/css/fluid-scroll.css',
     '@fontsource/poppins/600.css',
     '@fontsource/outfit/400.css',
     '@fontsource/outfit/500.css',
