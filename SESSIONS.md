@@ -4,6 +4,19 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 
 ---
 
+## 2026-09-02 — qr-area-dashboard
+**Branch:** `feature/qr-area-dashboard` → `main` (fast-forward)
+**What:** Redesign QR admin page — area-first selector with live order analytics
+**Done:**
+- New API endpoint `GET /api/admin/qr/dashboard` — returns floors with tables, QR codes, and active/past orders joined via `tableToken`, all grouped by floor with stats (revenue, counts, seats)
+- Redesigned `pages/admin/qr.vue` — area selector buttons at top (Garden/Downstairs/Upstairs), then two-panel split: QR codes on left, order analytics on right
+- QR panel: per-table cards with QR image, generate/rotate/deactivate/download actions
+- Orders panel: revenue bar, active orders with status/completed today list
+- Seed updated: test orders now use real QR tokens so they link to tables and floors on the dashboard
+- Build passes clean, API verified with real data
+**Status:** merged
+**Deploy:** not deployed
+
 ## 2025-11-22 — qr-scan-to-menu
 **Branch:** `feature/qr-scan-to-menu` → `main` (fast-forward)
 **What:** QR scan should go directly to the menu — no intermediate tap
