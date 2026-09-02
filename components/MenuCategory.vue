@@ -39,7 +39,7 @@ onMounted(() => {
         }
       }
     },
-    { rootMargin: "20px", threshold: 0.1 },
+    { rootMargin: "20px", threshold: 0.05 },
   );
   observer.observe(sectionEl.value);
 });
@@ -73,9 +73,10 @@ onUnmounted(() => observer?.disconnect());
 
 <style scoped>
 .dish-section {
+  padding: 2rem 0 1rem;
   opacity: 0;
-  transform: translateY(12px);
-  transition: opacity 0.5s ease, transform 0.5s ease;
+  transform: translateY(16px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
 }
 .dish-section-visible {
   opacity: 1;
@@ -83,26 +84,32 @@ onUnmounted(() => observer?.disconnect());
 }
 
 .dish-section-header {
-  margin-bottom: 1.25rem;
-  padding-bottom: 0.6rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.75rem;
   border-bottom: 3px solid var(--color-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
 }
 .dish-section-title {
-  font-size: 1.35rem;
-  font-weight: 700;
+  font-size: 1.25rem;
+  font-weight: 800;
   color: var(--color-text);
   margin: 0;
   line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
 }
 .dish-section-subtitle {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   color: var(--color-text-muted);
-  margin: 0.2rem 0 0;
+  margin: 0;
+  font-weight: 500;
 }
 
 .dish-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 1.25rem;
 }
 
@@ -111,16 +118,26 @@ onUnmounted(() => observer?.disconnect());
     grid-template-columns: 1fr;
     gap: 1rem;
   }
+  .dish-section {
+    padding: 1.5rem 0 0.5rem;
+  }
+  .dish-section-header {
+    margin-bottom: 1rem;
+  }
+  .dish-section-title {
+    font-size: 1.1rem;
+  }
 }
 @media (min-width: 768px) {
   .dish-grid {
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 1.5rem;
   }
 }
 @media (min-width: 1100px) {
   .dish-grid {
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.75rem;
   }
 }
 

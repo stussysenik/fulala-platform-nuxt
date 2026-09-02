@@ -1,36 +1,44 @@
-// POST /api/payments/webhook — receive Stripe (or stub) payment webhooks.
-// When STRIPE_WEBHOOK_SECRET is set, verifies the signature. Records the
-// outcome into the order ledger regardless of provider.
-import { resolveProvider } from "../../utils/payments/provider.ts";
-import { getOrder, appendLedger, getLedgerHead, setLedgerHead } from "../../utils/db.ts";
-import { appendEvent, GENESIS_HASH } from "../../utils/domain.ts";
+// POST /api/payments/webhook — Stripe webhook handler.
+// Verifies the signature and updates the order payment status.
+import { readRawBody } from "h3";
+import { getDb } from "../../utils/db.ts";
 import { handle } from "../../utils/handle.ts";
 
 export default defineEventHandler(handle(async (event) => {
-  const body = await readBody(event);
-  const provider = resolveProvider();
+  const sig = getRequestHeader(event, "stripe-signature");
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
-  // In a real Stripe integration we'd verify the signature header here:
-  //   const sig = getRequestHeader(event, "stripe-signature");
-  //   stripe.webhooks.constructEvent(rawBody, sig, process.env.STRIPE_WEBHOOK_SECRET)
-  // The stub provider emits a minimal event shape for local testing.
-
-  const intentId = body?.data?.object?.id ?? body?.intentId ?? "unknown";
-  const success = body?.type === "payment_intent.succeeded" || body?.success === true;
-  const orderId = body?.data?.object?.metadata?.orderId ?? body?.orderId;
-
-  if (orderId) {
-    const order = getOrder(orderId);
-    if (order) {
-      const head = getLedgerHead(orderId);
-      const ev = await appendEvent({
-        orderId, type: "payment_added", tender: success ? "stripe" : "cash",
-        amount: order.total, actor: "waiter", at: Date.now(), prevHash: head,
-      });
-      appendLedger(ev);
-      setLedgerHead(orderId, ev.hash);
-    }
+  if (!sig || !webhookSecret) {
+    throw createError({ statusCode: 400, message: "Missing signature or webhook secret" });
   }
 
-  return { received: true, provider: provider.name };
+  const rawBody = await readRawBody(event);
+  if (!rawBody) throw createError({ statusCode: 400, message: "Missing body" });
+
+  // Verify signature via Stripe SDK
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) throw createError({ statusCode: 500, message: "Stripe not configured" });
+
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const Stripe = require("stripe");
+    const stripe = new Stripe(key, { apiVersion: "2025-02-24.acacia" });
+    const stripeEvent = stripe.webhooks.constructEvent(rawBody, sig, webhookSecret);
+
+    if (stripeEvent.type === "payment_intent.succeeded") {
+      const intent = stripeEvent.data.object;
+      const orderId = intent.metadata?.orderId;
+      if (orderId) {
+        const db = getDb();
+        db.prepare("UPDATE payments SET status = 'captured', externalRef = ? WHERE orderId = ? AND status = 'pending'")
+          .run(intent.id, orderId);
+        db.prepare("UPDATE orders SET status = 'confirmed' WHERE id = ? AND status = 'pending'")
+          .run(orderId);
+      }
+    }
+
+    return { received: true };
+  } catch (e: any) {
+    throw createError({ statusCode: 400, message: `Webhook error: ${e.message}` });
+  }
 }));

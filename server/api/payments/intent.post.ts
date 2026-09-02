@@ -1,23 +1,32 @@
-// POST /api/payments/intent — create a payment intent for an order.
-// Body: { orderId, tender, amount? } — amount defaults to the order total.
+// POST /api/payments/intent — create a Stripe PaymentIntent for an order.
+// Body: { orderId: string }
+// Returns: { clientSecret: string, publicKey: string } for Stripe Elements.
 import { resolveProvider } from "../../utils/payments/provider.ts";
 import { getOrder } from "../../utils/db.ts";
 import { handle } from "../../utils/handle.ts";
-import type { Tender } from "~/utils/types.ts";
 
 export default defineEventHandler(handle(async (event) => {
   const body = await readBody(event);
   const orderId = body?.orderId as string | undefined;
-  const tender = (body?.tender as Tender) ?? "stripe";
-  if (!orderId) throw new Error("orderId is required");
+  if (!orderId) throw createError({ statusCode: 400, message: "orderId required" });
 
   const order = getOrder(orderId);
   if (!order) throw createError({ statusCode: 404, message: "order not found" });
 
-  const amount = typeof body?.amount === "number" ? body.amount : order.total;
   const provider = resolveProvider();
-  const result = await provider.createIntent({ tender, amount, orderId, metadata: { customerName: order.customerName ?? "" } });
+  const result = await provider.createIntent({
+    tender: "stripe",
+    amount: order.total,
+    orderId: order.id,
+    metadata: { dailyNumber: String(order.dailyNumber ?? "") },
+  });
 
-  if (!result.ok) throw createError({ statusCode: 402, message: result.error });
-  return { intent: result.value, provider: provider.name };
+  if (!result.ok) throw createError({ statusCode: 500, message: result.error });
+
+  return {
+    clientSecret: result.value.clientSecret,
+    paymentIntentId: result.value.id,
+    amount: result.value.amount,
+    provider: provider.name,
+  };
 }));

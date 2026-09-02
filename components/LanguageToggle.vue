@@ -1,25 +1,58 @@
 <script setup lang="ts">
-// ============================================================================
-// LanguageToggle — CZ/EN switch. Faithful port of the reference
-// LanguageToggle.svelte. The port supports a third locale (zh) via the
-// layout; this in-page toggle mirrors the reference's two-language behavior.
-// ============================================================================
+// LanguageToggle — CZ/EN/ZH/DE pill switch. Clean, accessible.
 import { useLocale } from "~/composables/useLocale.ts";
+import type { Locale } from "~/utils/types.ts";
 
 const locale = useLocale();
-const other = locale.locale.value === "cs" ? "English" : "Czech";
+
+const LANGS: { code: Locale; label: string }[] = [
+  { code: "cs", label: "CZ" },
+  { code: "en", label: "EN" },
+  { code: "zh", label: "中" },
+];
 </script>
 
 <template>
-  <button
-    class="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full border cursor-pointer text-xs font-semibold tracking-wide transition-colors"
-    style="border-color: var(--color-border); background: var(--color-surface); font-family: var(--font-body);"
-    :aria-label="`Switch language to ${other}`"
-    :title="locale.locale.value === 'cs' ? 'Switch to English' : 'Přepnout do češtiny'"
-    @click="locale.setLocale(locale.locale.value === 'cs' ? 'en' : 'cs')"
-  >
-    <span :style="{ color: locale.locale.value === 'cs' ? 'var(--color-accent)' : 'var(--color-text-muted)' }">CZ</span>
-    <span style="color: var(--color-border); font-weight: 400;">/</span>
-    <span :style="{ color: locale.locale.value === 'en' ? 'var(--color-accent)' : 'var(--color-text-muted)' }">EN</span>
-  </button>
+  <div class="lang-toggle" role="group" aria-label="Language">
+    <button
+      v-for="l in LANGS"
+      :key="l.code"
+      class="lang-btn"
+      :class="{ active: locale.locale.value === l.code }"
+      :aria-label="`Switch to ${l.label}`"
+      @click="locale.setLocale(l.code)"
+    >
+      {{ l.label }}
+    </button>
+  </div>
 </template>
+
+<style scoped>
+.lang-toggle {
+  display: inline-flex;
+  background: rgba(0, 0, 0, 0.04);
+  border-radius: 999px;
+  padding: 0.15rem;
+  gap: 0.1rem;
+}
+.lang-btn {
+  padding: 0.3rem 0.6rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  letter-spacing: 0.03em;
+}
+.lang-btn:hover {
+  color: var(--color-text);
+}
+.lang-btn.active {
+  background: var(--color-surface);
+  color: var(--color-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+</style>
