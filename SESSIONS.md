@@ -4,6 +4,37 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 
 ---
 
+## 2025-01-22 — menu-builder-drag-drop
+**Branch:** `feature/menu-sidebar-fix`
+**What:** Replace old menu page with drag-and-drop lego-block builder + live TV preview. Fix empty sidebar on mobile.
+**Done:**
+- Rewrote `pages/admin/menu.vue` as two-pane builder (drag items between categories, reorder, hide/show, quick-add, edit modals)
+- Added live TV preview pane using `LayoutRenderer` with real-time data
+- Added backend: `reorderCategories`, `setCategoryActive`, `?all=1` on `/api/menu`, `/api/menu/categories/all`
+- Refactored `LayoutRenderer` to accept `menu-data` prop (no fetch when data provided)
+- Fixed `useNavCustomization` eager-load for client-side hydration
+**Status:** merged
+**Deploy:** https://fulala-platform-nuxt.vercel.app
+
+---
+
+## 2026-09-02 — visual-builder-dashboard
+**Branch:** `feature/visual-builder-dashboard`
+**What:** Build a Prismic-like visual builder dashboard — all TV screens on one page, grouped by season, live previews, one-click on/off toggles, real-time updates
+**Done:**
+- New `season` column on `tv_screens` (migration + interface + CRUD functions)
+- 2 new screens: `tv-info` (welcome/info board) + `tv-valentines` (seasonal campaign)
+- New canvas docs: welcome canvas (trilingual) + valentines canvas (pink theme, heart banner)
+- Complete `visual-builder.vue` rewrite: dashboard view with season groups, live CanvasRenderer thumbnails, ON/OFF toggles, LIVE badges, stats bar
+- Editor view: embedded full CanvasEditor with template picker, back navigation
+- New API: `GET /api/admin/displays/states` (bulk screen state), `POST /api/admin/displays/toggle` (on/off)
+- Real-time TV: `pollingInterval: 5000` on `pages/[slug].vue` so changes land in seconds
+- Display management functions: `setDisplayActive`, `isDisplayActive`, `getDisplayStates`
+- Seed: 6 TV screens (was 4), all with correct seasons, 4 with published canvases
+- Build passes clean, seed verified with real data
+**Status:** WIP (not merged — pre-existing working-tree changes need to be separated)
+**Deploy:** not deployed
+
 ## 2026-09-02 — qr-area-dashboard
 **Branch:** `feature/qr-area-dashboard` → `main` (fast-forward)
 **What:** Redesign QR admin page — area-first selector with live order analytics
