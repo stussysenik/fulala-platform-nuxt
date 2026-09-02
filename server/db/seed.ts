@@ -224,26 +224,34 @@ export function seedCoreData(): void {
 
   // --- test orders (blackbox testing: kitchen board, dashboard stats) ----
   const orderStmt = db.prepare(
-    `INSERT INTO orders (id, orderType, fulfilment, status, channel, tableToken, customerName, subtotal, tax, total, note, createdBy, createdAt, dueAt)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO orders (id, orderType, fulfilment, status, channel, tableToken, dayKey, dailyNumber, customerName, subtotal, tax, total, note, createdBy, createdAt, dueAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
   const lineStmt = db.prepare(
     `INSERT INTO order_lines (id, orderId, menuItemId, name, unitPrice, quantity, options, note, sortOrder)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
+  // Look up real QR tokens per table so the area dashboard can link orders → tables → floors.
+  const tokensByTable = db.prepare("SELECT tableId, token FROM qr_codes WHERE isActive = 1").all() as { tableId: string; token: string }[];
+  const tokenFor = (tableId: string) => tokensByTable.find((r) => r.tableId === tableId)?.token ?? null;
   const testOrders = [
-    { id: "ord-1", type: "dine_in", fulfilment: "eat_in", status: "confirmed", customer: "Tereza N.", lines: [{ id: "l-1a", itemId: "item-1", name: "Shrimp Har Gow Dumplings", price: 189, qty: 2 }, { id: "l-1b", itemId: "item-22", name: "House-crafted cocktails", price: 89, qty: 1 }], note: "Allergy: shellfish" },
-    { id: "ord-2", type: "dine_in", fulfilment: "eat_in", status: "preparing", customer: "Max M.", lines: [{ id: "l-2a", itemId: "item-7", name: "Fresh Noodles with Braised Beef Brisket", price: 319, qty: 1 }, { id: "l-2b", itemId: "item-3", name: "Beef & Onion Dumplings", price: 209, qty: 1 }] },
-    { id: "ord-3", type: "dine_in", fulfilment: "eat_in", status: "ready", customer: "Anna K.", lines: [{ id: "l-3a", itemId: "item-9", name: "Fresh Noodles with Minced Pork", price: 289, qty: 2 }] },
-    { id: "ord-4", type: "preorder", fulfilment: "takeaway", status: "pending", customer: "Petr S.", lines: [{ id: "l-4a", itemId: "item-4", name: "Chicken Chinese Dumplings", price: 199, qty: 1 }, { id: "l-4b", itemId: "item-24", name: "Coffee", price: 65, qty: 2 }], note: "Pickup at 12:30" },
-    { id: "ord-5", type: "dine_in", fulfilment: "eat_in", status: "served", customer: "Klára V.", lines: [{ id: "l-5a", itemId: "item-11", name: "Diced Chicken with Red & Green Peppers Noodles", price: 279, qty: 1 }, { id: "l-5b", itemId: "item-20", name: "Herbal Tea", price: 85, qty: 1 }] },
+    { id: "ord-1", type: "dine_in", fulfilment: "eat_in", status: "confirmed", tableId: "table-1", customer: "Tereza N.", lines: [{ id: "l-1a", itemId: "item-1", name: "Shrimp Har Gow Dumplings", price: 189, qty: 2 }, { id: "l-1b", itemId: "item-22", name: "House-crafted cocktails", price: 89, qty: 1 }], note: "Allergy: shellfish" },
+    { id: "ord-2", type: "dine_in", fulfilment: "eat_in", status: "preparing", tableId: "table-2", customer: "Max M.", lines: [{ id: "l-2a", itemId: "item-7", name: "Fresh Noodles with Braised Beef Brisket", price: 319, qty: 1 }, { id: "l-2b", itemId: "item-3", name: "Beef & Onion Dumplings", price: 209, qty: 1 }] },
+    { id: "ord-3", type: "dine_in", fulfilment: "eat_in", status: "ready", tableId: "table-3", customer: "Anna K.", lines: [{ id: "l-3a", itemId: "item-9", name: "Fresh Noodles with Minced Pork", price: 289, qty: 2 }] },
+    { id: "ord-4", type: "preorder", fulfilment: "takeaway", status: "pending", tableId: null, customer: "Petr S.", lines: [{ id: "l-4a", itemId: "item-4", name: "Chicken Chinese Dumplings", price: 199, qty: 1 }, { id: "l-4b", itemId: "item-24", name: "Coffee", price: 65, qty: 2 }], note: "Pickup at 12:30" },
+    { id: "ord-5", type: "dine_in", fulfilment: "eat_in", status: "served", tableId: "table-4", customer: "Klára V.", lines: [{ id: "l-5a", itemId: "item-11", name: "Diced Chicken with Red & Green Peppers Noodles", price: 279, qty: 1 }, { id: "l-5b", itemId: "item-20", name: "Herbal Tea", price: 85, qty: 1 }] },
+    { id: "ord-6", type: "dine_in", fulfilment: "eat_in", status: "collected", tableId: "table-1", customer: "Lukáš P.", lines: [{ id: "l-6a", itemId: "item-8", name: "Chongqing Wanza Noodles", price: 309, qty: 1 }, { id: "l-6b", itemId: "item-21", name: "Soft Drink", price: 69, qty: 2 }] },
+    { id: "ord-7", type: "dine_in", fulfilment: "eat_in", status: "served", tableId: "table-2", customer: "Martina K.", lines: [{ id: "l-7a", itemId: "item-2", name: "Chinese Cabbage Pork Dumplings", price: 179, qty: 2 }, { id: "l-7b", itemId: "item-25", name: "Golden Milk", price: 89, qty: 1 }] },
   ];
   for (const o of testOrders) {
     const subtotal = o.lines.reduce((s, l) => s + l.price * l.qty, 0);
     const tax = Math.round(subtotal * 0.15);
     const total = subtotal + tax;
     const created = now - Math.floor(Math.random() * 3600000);
-    orderStmt.run(o.id, o.type, o.fulfilment, o.status, "main", null, o.customer, subtotal, tax, total, o.note ?? null, "waiter", created, created + 1800000);
+    const tableToken = o.tableId ? tokenFor(o.tableId) : null;
+    const dayKey = new Date(created).toISOString().slice(0, 10);
+    const dailyNum = testOrders.indexOf(o) + 1;
+    orderStmt.run(o.id, o.type, o.fulfilment, o.status, "main", tableToken, dayKey, dailyNum, o.customer, subtotal, tax, total, o.note ?? null, "waiter", created, created + 1800000);
     o.lines.forEach((l, i) => lineStmt.run(l.id, o.id, l.itemId, l.name, l.price, l.qty, "[]", null, i));
   }
 
