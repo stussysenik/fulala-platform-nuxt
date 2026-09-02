@@ -51,6 +51,7 @@ function migrateColumns(db: DatabaseSync): void {
   ensureColumn("menu_items", "servingSize", "TEXT");
   ensureColumn("menu_items", "priceTiers", "TEXT");
   ensureColumn("menu_items", "itemCode", "TEXT");
+  ensureColumn("tv_screens", "season", "TEXT");
 }
 
 export function closeDb(): void {
@@ -301,9 +302,9 @@ export function getMenuItem(id: string): MenuItem | undefined {
   return row ? rowToMenuItem(row) : undefined;
 }
 
-export function listMenuByCategory(): { category: Category; items: MenuItem[] }[] {
+export function listMenuByCategory(includeUnavailable = false): { category: Category; items: MenuItem[] }[] {
   const categories = listCategories();
-  const items = listMenuItems();
+  const items = listMenuItems(!includeUnavailable);
   const byCat = new Map<string, MenuItem[]>();
   for (const it of items) {
     const arr = byCat.get(it.categoryId) ?? [];
@@ -391,6 +392,15 @@ export function listCategoriesIncludingInactive(): Category[] {
 export function reorderItems(orderedIds: string[]): void {
   const stmt = getDb().prepare("UPDATE menu_items SET sortOrder = ? WHERE id = ?");
   for (let i = 0; i < orderedIds.length; i++) stmt.run(i, orderedIds[i]);
+}
+
+export function reorderCategories(orderedIds: string[]): void {
+  const stmt = getDb().prepare("UPDATE categories SET sortOrder = ? WHERE id = ?");
+  for (let i = 0; i < orderedIds.length; i++) stmt.run(i, orderedIds[i]);
+}
+
+export function setCategoryActive(id: string, isActive: boolean): void {
+  getDb().prepare("UPDATE categories SET isActive = ? WHERE id = ?").run(isActive ? 1 : 0, id);
 }
 
 // --- orders repo ----------------------------------------------------------
@@ -970,14 +980,14 @@ export function insertGalleryImage(img: GalleryImage): void {
 
 // --- TV display repo -----------------------------------------------------
 
-export interface TvScreen { slug: string; title: string; subtitle: string | null; defaultCategory: string | null; isTvScreen: boolean; archived: boolean; createdAt: number }
+export interface TvScreen { slug: string; title: string; subtitle: string | null; defaultCategory: string | null; isTvScreen: boolean; archived: boolean; season: string | null; createdAt: number }
 export interface DisplaySection { id: string; slug: string; sortOrder: number; config: Record<string, unknown> }
 
 export function listTvScreens(): TvScreen[] {
   return getDb().prepare("SELECT * FROM tv_screens ORDER BY createdAt").all().map((r) => ({
     slug: r.slug as string, title: r.title as string, subtitle: r.subtitle as string | null,
     defaultCategory: r.defaultCategory as string | null, isTvScreen: Boolean(r.isTvScreen),
-    archived: Boolean(r.archived), createdAt: r.createdAt as number,
+    archived: Boolean(r.archived), season: r.season as string | null, createdAt: r.createdAt as number,
   }));
 }
 
@@ -986,16 +996,16 @@ export function getTvScreen(slug: string): TvScreen | undefined {
   if (!row) return undefined;
   return { slug: row.slug as string, title: row.title as string, subtitle: row.subtitle as string | null,
     defaultCategory: row.defaultCategory as string | null, isTvScreen: Boolean(row.isTvScreen),
-    archived: Boolean(row.archived), createdAt: row.createdAt as number };
+    archived: Boolean(row.archived), season: row.season as string | null, createdAt: row.createdAt as number };
 }
 
 export function upsertTvScreen(s: TvScreen): void {
   getDb().prepare(
-    `INSERT INTO tv_screens (slug, title, subtitle, defaultCategory, isTvScreen, archived, createdAt)
-     VALUES ($slug, $title, $subtitle, $defaultCategory, $isTvScreen, $archived, $createdAt)
-     ON CONFLICT(slug) DO UPDATE SET title=$title, subtitle=$subtitle, defaultCategory=$defaultCategory, isTvScreen=$isTvScreen, archived=$archived`
+    `INSERT INTO tv_screens (slug, title, subtitle, defaultCategory, isTvScreen, archived, season, createdAt)
+     VALUES ($slug, $title, $subtitle, $defaultCategory, $isTvScreen, $archived, $season, $createdAt)
+     ON CONFLICT(slug) DO UPDATE SET title=$title, subtitle=$subtitle, defaultCategory=$defaultCategory, isTvScreen=$isTvScreen, archived=$archived, season=$season`
   ).run({ $slug: s.slug, $title: s.title, $subtitle: s.subtitle ?? null, $defaultCategory: s.defaultCategory ?? null,
-    $isTvScreen: s.isTvScreen ? 1 : 0, $archived: s.archived ? 1 : 0, $createdAt: s.createdAt } as never);
+    $isTvScreen: s.isTvScreen ? 1 : 0, $archived: s.archived ? 1 : 0, $season: s.season ?? null, $createdAt: s.createdAt } as never);
 }
 
 export function getDisplaySections(slug: string): DisplaySection[] {
@@ -1041,6 +1051,25 @@ export function publishCanvasDoc(slug: string, published: boolean): void {
     `INSERT INTO canvas_docs (slug, doc, published, updatedAt) VALUES ($slug, $doc, $published, $updatedAt)
      ON CONFLICT(slug) DO UPDATE SET published=$published, updatedAt=$updatedAt`
   ).run({ $slug: slug, $doc: existing ? existing.doc : "{}", $published: published ? 1 : 0, $updatedAt: Date.now() } as never);
+}
+
+/* --- display management (toggle on/off, seasons) ----------------------- */
+
+/** Set the display-active flag for a screen (standby mode). */
+export function setDisplayActive(slug: string, active: boolean): void {
+  setSetting(`display.active.${slug}`, active ? "1" : "0");
+}
+
+/** Get display-active flag for a screen (defaults to true). */
+export function isDisplayActive(slug: string): boolean {
+  return (getSetting(`display.active.${slug}`) ?? "1") !== "0";
+}
+
+/** Bulk read: which screens are currently active. */
+export function getDisplayStates(slugs: string[]): Record<string, boolean> {
+  const states: Record<string, boolean> = {};
+  for (const slug of slugs) states[slug] = isDisplayActive(slug);
+  return states;
 }
 
 /* --- settings repo (key-value) ------------------------------------------- */
@@ -1091,6 +1120,32 @@ export function updateMenuSchedule(s: MenuSchedule): void {
 }
 
 // --- customer info (settings-backed, used by print + menu banner) ----------
+// --- white-label / brand settings ----------------------------------------
+
+export interface WhiteLabelSettings {
+  logoUrl: string;
+  logoAlt: string;
+  logoSize: number;
+  faviconUrl: string;
+  primaryColor: string;
+}
+
+const WHITE_LABEL_DEFAULT: WhiteLabelSettings = {
+  logoUrl: "/logo-round.jpg",
+  logoAlt: "FULALA",
+  logoSize: 56,
+  faviconUrl: "/logo-round.jpg",
+  primaryColor: "#E83636",
+};
+
+export function getWhiteLabelSettings(): WhiteLabelSettings {
+  return getJsonSetting<WhiteLabelSettings>("white_label", WHITE_LABEL_DEFAULT);
+}
+
+export function updateWhiteLabelSettings(s: WhiteLabelSettings): void {
+  setJsonSetting("white_label", s);
+}
+
 
 export interface CustomerInfo {
   name: string;

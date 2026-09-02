@@ -1,30 +1,46 @@
 // ============================================================================
-// Admin nav customization — order, visibility, icons. Persisted to localStorage.
+// Admin nav customization — order, visibility, icons, sections. Persisted to localStorage.
 // Each staff member can tailor their sidebar independently.
 // ============================================================================
+
+export interface NavSection {
+  id: string;
+  label: string;
+  sortOrder: number;
+}
 
 export interface NavItem {
   id: string;
   to: string;
   labelKey: string;
-  icon: string; // Phosphor icon name (e.g. "PhHouse")
+  customLabel?: string;
+  icon: string;
+  sectionId: string;
   visible: boolean;
   sortOrder: number;
 }
 
+// Section definitions — the vertical IA backbone
+const DEFAULT_SECTIONS: NavSection[] = [
+  { id: "overview", label: "Overview", sortOrder: 0 },
+  { id: "operations", label: "Operations", sortOrder: 1 },
+  { id: "content", label: "Content", sortOrder: 2 },
+  { id: "insights", label: "Insights", sortOrder: 3 },
+];
+
 // Default nav config — Phosphor icons mapped to each admin section
 const DEFAULT_NAV: NavItem[] = [
-  { id: "dashboard", to: "/admin", labelKey: "admin.dashboard", icon: "PhHouse", visible: true, sortOrder: 0 },
-  { id: "menu", to: "/admin/menu", labelKey: "admin.menuEditor", icon: "PhKnife", visible: true, sortOrder: 1 },
-  { id: "board", to: "/admin/board", labelKey: "admin.board", icon: "PhKanban", visible: true, sortOrder: 2 },
-  { id: "walk-in", to: "/admin/walk-in", labelKey: "admin.walkIn", icon: "PhUserPlus", visible: true, sortOrder: 3 },
-  { id: "displays", to: "/admin/displays", labelKey: "admin.displays", icon: "PhMonitor", visible: true, sortOrder: 4 },
-  { id: "visual-builder", to: "/admin/visual-builder", labelKey: "admin.visualBuilder", icon: "PhPaintBrushBroad", visible: true, sortOrder: 5 },
-  { id: "qr", to: "/admin/qr", labelKey: "admin.qrCodes", icon: "PhQrCode", visible: true, sortOrder: 6 },
-  { id: "seating", to: "/admin/seating", labelKey: "admin.seating", icon: "PhChair", visible: true, sortOrder: 7 },
-  { id: "reservations", to: "/admin/reservations", labelKey: "admin.reservations", icon: "PhCalendarCheck", visible: true, sortOrder: 8 },
-  { id: "analytics", to: "/admin/analytics", labelKey: "admin.analytics", icon: "PhChartLineUp", visible: true, sortOrder: 9 },
-  { id: "history", to: "/admin/history", labelKey: "admin.historyTitle", icon: "PhClockCounterClockwise", visible: true, sortOrder: 10 },
+  { id: "dashboard", to: "/admin", labelKey: "admin.dashboard", icon: "PhHouse", sectionId: "overview", visible: true, sortOrder: 0 },
+  { id: "menu", to: "/admin/menu", labelKey: "admin.menuEditor", icon: "PhKnife", sectionId: "operations", visible: true, sortOrder: 1 },
+  { id: "board", to: "/admin/board", labelKey: "admin.board", icon: "PhKanban", sectionId: "operations", visible: true, sortOrder: 2 },
+  { id: "walk-in", to: "/admin/walk-in", labelKey: "admin.walkIn", icon: "PhUserPlus", sectionId: "operations", visible: true, sortOrder: 3 },
+  { id: "seating", to: "/admin/seating", labelKey: "admin.seating", icon: "PhChair", sectionId: "operations", visible: true, sortOrder: 4 },
+  { id: "reservations", to: "/admin/reservations", labelKey: "admin.reservations", icon: "PhCalendarCheck", sectionId: "operations", visible: true, sortOrder: 5 },
+  { id: "displays", to: "/admin/displays", labelKey: "admin.displays", icon: "PhMonitor", sectionId: "content", visible: true, sortOrder: 6 },
+  { id: "visual-builder", to: "/admin/visual-builder", labelKey: "admin.visualBuilder", icon: "PhPaintBrushBroad", sectionId: "content", visible: true, sortOrder: 7 },
+  { id: "qr", to: "/admin/qr", labelKey: "admin.qrCodes", icon: "PhQrCode", sectionId: "content", visible: true, sortOrder: 8 },
+  { id: "analytics", to: "/admin/analytics", labelKey: "admin.analytics", icon: "PhChartLineUp", sectionId: "insights", visible: true, sortOrder: 9 },
+  { id: "history", to: "/admin/history", labelKey: "admin.historyTitle", icon: "PhClockCounterClockwise", sectionId: "insights", visible: true, sortOrder: 10 },
 ];
 
 const STORAGE_KEY = "fulala:admin-nav";
@@ -76,10 +92,14 @@ function persist() {
 }
 
 export function useNavCustomization() {
-  // Lazy-load on first use
+  // Eagerly load on first client-side use. SSR gets defaults immediately.
   if (!loaded.value) {
     items.value = loadFromStorage();
     loaded.value = true;
+  }
+  // Client-side: re-read localStorage in case it changed since SSR
+  if (process.client && loaded.value && items.value.length === 0) {
+    items.value = loadFromStorage();
   }
 
   // Sorted visible items for the sidebar
@@ -93,6 +113,23 @@ export function useNavCustomization() {
   const allItems = computed(() =>
     [...items.value].sort((a, b) => a.sortOrder - b.sortOrder),
   );
+
+  // Sections in order (for grouped sidebar rendering)
+  const sections = computed(() =>
+    [...DEFAULT_SECTIONS].sort((a, b) => a.sortOrder - b.sortOrder),
+  );
+
+  // Items grouped by section — returns [{ section, items }] in section order
+  const groupedItems = computed(() => {
+    const sortedSections = sections.value;
+    const visible = visibleItems.value;
+    return sortedSections
+      .map((section) => ({
+        section,
+        items: visible.filter((i) => i.sectionId === section.id),
+      }))
+      .filter((group) => group.items.length > 0);
+  });
 
   // Move item up or down in the order
   function move(id: string, direction: -1 | 1) {
@@ -122,6 +159,14 @@ export function useNavCustomization() {
     const item = items.value.find((i) => i.id === id);
     if (!item) return;
     item.icon = icon;
+    persist();
+  }
+
+  // Set custom label (overrides locale key)
+  function setLabel(id: string, label: string | undefined) {
+    const item = items.value.find((i) => i.id === id);
+    if (!item) return;
+    item.customLabel = label?.trim() || undefined;
     persist();
   }
 
@@ -156,12 +201,16 @@ export function useNavCustomization() {
   return {
     items: allItems,
     visibleItems,
+    groupedItems,
+    sections,
     move,
     toggleVisible,
     setIcon,
+    setLabel,
     reset,
     reorder,
     availableIcons: AVAILABLE_ICONS,
     defaults: DEFAULT_NAV,
+    defaultSections: DEFAULT_SECTIONS,
   };
 }

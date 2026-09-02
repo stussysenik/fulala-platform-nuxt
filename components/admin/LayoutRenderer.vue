@@ -25,6 +25,10 @@ const props = defineProps<{
   layoutOverride?: "standard-list" | "dim-sum-grid" | "card-grid" | "traditional-chinese" | null;
   /** When true, item cards are tappable and emit `select` (staff order entry). */
   interactive?: boolean;
+  /** Optional: provide menu data directly (e.g. for live preview). Skips fetch. */
+  menuData?: { category: Category; items: MenuItem[] }[];
+  /** Optional: provide layout config directly. Skips fetch. */
+  layoutConfig?: LayoutConfig | null;
 }>();
 
 const emit = defineEmits<{ select: [item: MenuItem] }>();
@@ -38,16 +42,19 @@ function handleSelect(item: MenuItem) {
 interface ActiveLayoutRow { id: string; pageType: string; layoutType: string; config: LayoutConfig; isActive: boolean; createdAt: number; }
 interface LayoutsResp { layouts: ActiveLayoutRow[]; activeDisplay?: ActiveLayoutRow; activeOrder?: ActiveLayoutRow; }
 
-const { data: layoutResp } = await useFetch<LayoutsResp>("/api/admin/layouts", { server: false });
-const { data: menuData } = await useFetch<{ category: Category; items: MenuItem[] }[]>("/api/menu", { server: false });
+const { data: layoutResp } = await useFetch<LayoutsResp>("/api/admin/layouts", { server: false, immediate: !props.menuData });
+const { data: fetchedMenuData } = await useFetch<{ category: Category; items: MenuItem[] }[]>("/api/menu", { server: false, immediate: !props.menuData });
+
+const menuItems = computed(() => props.menuData ?? fetchedMenuData.value ?? []);
 
 const activeLayout = computed(() => {
+  if (props.layoutConfig) return { layoutType: (props.layoutOverride ?? "standard-list"), config: props.layoutConfig };
   const rows = layoutResp.value?.layouts ?? [];
   const forType = rows.filter((l) => l.pageType === pageType.value);
   return forType.find((l) => l.isActive) ?? forType[0];
 });
 
-const resolvedLayout = computed(() => props.layoutOverride ?? activeLayout.value?.layoutType ?? "standard-list");
+const resolvedLayout = computed(() => props.layoutOverride ?? (activeLayout.value as any)?.layoutType ?? "standard-list");
 
 // Order surfaces must be tap-to-add; upgrade a display-only standard list to the card grid.
 const layoutType = computed(() => {
@@ -55,9 +62,14 @@ const layoutType = computed(() => {
   return resolvedLayout.value;
 });
 
-const baseConfig = computed(() => activeLayout.value?.config ?? {
+const defaultConfig: LayoutConfig = {
   columnsPerRow: 1, showCheckboxes: false, showItemNumbers: false,
-  showImages: true, categoryStyle: "header" as const, showQuantityInput: false, colorScheme: "classic-red" as const,
+  showImages: true, categoryStyle: "header", showQuantityInput: false, colorScheme: "classic-red",
+};
+
+const baseConfig = computed<LayoutConfig>(() => {
+  if (props.layoutConfig) return { ...defaultConfig, ...props.layoutConfig };
+  return { ...defaultConfig, ...((activeLayout.value as any)?.config ?? {}) };
 });
 
 const effectiveConfig = computed(() => {
@@ -67,7 +79,7 @@ const effectiveConfig = computed(() => {
   return baseConfig.value;
 });
 
-const categories = computed(() => menuData.value ?? []);
+const categories = computed(() => menuItems.value);
 </script>
 
 <template>
