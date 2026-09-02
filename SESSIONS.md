@@ -4,6 +4,40 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 
 ---
 
+## 2026-09-02 — pro-qr-ordering
+**Branch:** `feature/pro-qr-ordering` → `main` (fast-forward)
+**What:** Make QR ordering flow professional — Qerko-grade visual menu, cart, checkout
+**Done:**
+- Redesigned `pages/order.vue`: sticky header with search button, category nav pills, FAB cart button
+- Upgraded `MenuItemCard.vue`: larger 3:2 images, better typography, smooth add animation with ✓ feedback
+- Upgraded `MenuCategory.vue`: refined section headers, responsive grid
+- Rebuilt `CartDrawer.vue`: premium slide-up panel (mobile) / centered modal (desktop), loading dots animation, error states, success animation
+- Polished `order/[id].vue` tracker: cleaner progress rail, refined hero, better typography
+- Cleaned up `t/[token].vue` QR landing: minimal loading/error states
+- New `MenuSearch.vue`: overlay search with instant local results, debounced input
+- New `server/api/menu/search.get.ts`: full-text local search + Brave Search API fallback
+- New `server/api/payments/config.get.ts`: Stripe publishable key endpoint
+- Updated `server/api/payments/intent.post.ts`: cleaner PaymentIntent creation
+- New `server/api/payments/webhook.post.ts`: Stripe webhook handler with signature verification
+- Language toggle expanded to CZ/EN/ZH pill-style switcher
+- Build passes clean
+**Status:** merged
+**Deploy:** pending
+
+## 2025-01-22 — sidebar-nav-items-visible
+**Branch:** `feature/sidebar-nav-items-visible`
+**What:** Sidebar nav items invisible as distinct clickable objects — just transparent text on a semi-transparent background.
+**Done:**
+- Added card-style treatment to `.paper-nav-item`: white background, `border: 1px solid #E8E8E4`, subtle shadow
+- Enhanced hover: red border, elevated shadow, `translateY(-1px)` instead of horizontal shift
+- Active state: red tinted background + red border + shadow (clearly distinct)
+- Bumped section labels from `0.62rem/#999` to `0.68rem/#777` for readability
+- Increased section gap from `0.1rem` to `0.35rem` so each card breathes
+**Status:** merged
+**Deploy:** not deployed (awaiting dashboard redesign)
+
+---
+
 ## 2025-01-22 — menu-builder-drag-drop
 **Branch:** `feature/menu-sidebar-fix`
 **What:** Replace old menu page with drag-and-drop lego-block builder + live TV preview. Fix empty sidebar on mobile.
