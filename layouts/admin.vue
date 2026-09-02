@@ -263,7 +263,7 @@ async function handleLogout() {
 .paper-nav-section {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.06rem;
   padding-top: 0.75rem;
 }
 .paper-nav-section:first-child {
@@ -286,30 +286,24 @@ async function handleLogout() {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.65rem 0.85rem;
+  padding: 0.6rem 0.85rem;
   border-radius: 0.5rem;
   text-decoration: none;
   color: #525252;
   font-size: 0.85rem;
   font-weight: 500;
-  transition: all 0.2s ease;
-  position: relative;
-  background: #fff;
-  border: 1px solid #E8E8E4;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  transition: all 0.15s ease;
+  border-left: 3px solid transparent;
 }
 .paper-nav-item:hover {
-  border-color: #E83636;
-  box-shadow: 0 2px 8px rgba(232, 54, 54, 0.1);
+  background: rgba(232, 54, 54, 0.06);
   color: #2C2C2C;
-  transform: translateY(-1px);
 }
 .paper-nav-active {
-  background: rgba(232, 54, 54, 0.06) !important;
-  border-color: #E83636 !important;
+  background: rgba(232, 54, 54, 0.08) !important;
+  border-left-color: #E83636 !important;
   color: #E83636 !important;
   font-weight: 600;
-  box-shadow: 0 2px 8px rgba(232, 54, 54, 0.12) !important;
 }
 .paper-nav-icon {
   width: 1.2rem;
