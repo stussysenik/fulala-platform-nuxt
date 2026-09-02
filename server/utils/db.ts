@@ -52,6 +52,16 @@ function migrateColumns(db: DatabaseSync): void {
   ensureColumn("menu_items", "priceTiers", "TEXT");
   ensureColumn("menu_items", "itemCode", "TEXT");
   ensureColumn("tv_screens", "season", "TEXT");
+  // multi-store: every entity belongs to a store
+  ensureColumn("categories", "storeId", "TEXT REFERENCES stores(id)");
+  ensureColumn("menu_items", "storeId", "TEXT REFERENCES stores(id)");
+  ensureColumn("orders", "storeId", "TEXT REFERENCES stores(id)");
+  ensureColumn("floor_plans", "storeId", "TEXT REFERENCES stores(id)");
+  ensureColumn("dining_tables", "storeId", "TEXT REFERENCES stores(id)");
+  ensureColumn("reservations", "storeId", "TEXT REFERENCES stores(id)");
+  ensureColumn("tv_screens", "storeId", "TEXT REFERENCES stores(id)");
+  ensureColumn("canvas_docs", "storeId", "TEXT REFERENCES stores(id)");
+  ensureColumn("users", "storeId", "TEXT REFERENCES stores(id)");
 }
 
 export function closeDb(): void {
@@ -61,6 +71,41 @@ export function closeDb(): void {
 // --- schema --------------------------------------------------------------
 
 const SCHEMA = `
+CREATE TABLE IF NOT EXISTS stores (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE,
+  address TEXT, phone TEXT, timezone TEXT NOT NULL DEFAULT 'Europe/Prague',
+  currency TEXT NOT NULL DEFAULT 'CZK', isActive INTEGER NOT NULL DEFAULT 1,
+  settings TEXT NOT NULL DEFAULT '{}', createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL
+);
+
+/* --- Membership card system (NFC tap → identity → gamified ordering) --- */
+CREATE TABLE IF NOT EXISTS members (
+  id TEXT PRIMARY KEY, cardUid TEXT NOT NULL UNIQUE, storeId TEXT REFERENCES stores(id),
+  name TEXT, email TEXT, phone TEXT, avatarEmoji TEXT DEFAULT '🥟',
+  points INTEGER NOT NULL DEFAULT 0, lifetimePoints INTEGER NOT NULL DEFAULT 0,
+  tier TEXT NOT NULL DEFAULT 'dough', visits INTEGER NOT NULL DEFAULT 0,
+  streak INTEGER NOT NULL DEFAULT 0, lastVisit INTEGER,
+  achievements TEXT NOT NULL DEFAULT '[]', preferences TEXT NOT NULL DEFAULT '{}',
+  paymentMethodId TEXT, nfcToken TEXT, isActive INTEGER NOT NULL DEFAULT 1,
+  createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_members_card ON members(cardUid);
+CREATE INDEX IF NOT EXISTS idx_members_store ON members(storeId);
+CREATE TABLE IF NOT EXISTS member_transactions (
+  id TEXT PRIMARY KEY, memberId TEXT NOT NULL REFERENCES members(id),
+  storeId TEXT REFERENCES stores(id), type TEXT NOT NULL,
+  pointsDelta INTEGER NOT NULL DEFAULT 0, amount INTEGER, orderId TEXT,
+  description TEXT, actor TEXT NOT NULL, at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_tx_member ON member_transactions(memberId);
+CREATE INDEX IF NOT EXISTS idx_tx_at ON member_transactions(at);
+CREATE TABLE IF NOT EXISTS achievements (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT,
+  icon TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'ordering',
+  threshold INTEGER NOT NULL, metric TEXT NOT NULL,
+  pointsReward INTEGER NOT NULL DEFAULT 0, isActive INTEGER NOT NULL DEFAULT 1
+);
+
 CREATE TABLE IF NOT EXISTS categories (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, displayName TEXT NOT NULL,
   displayNameLocal TEXT, subtitle TEXT, sortOrder INTEGER NOT NULL DEFAULT 0,
@@ -1367,4 +1412,160 @@ export function initializeDefaultLayouts(pageType: LayoutPageType): { created: n
 export function migrateLayoutsToPageType(): { updated: number } {
   const res = getDb().prepare("UPDATE layouts SET pageType = 'display' WHERE pageType IS NULL OR pageType = ''").run();
   return { updated: res.changes };
+}
+
+// --- members repo (NFC card + gamification) ------------------------------
+
+export interface MemberRow {
+  id: string; cardUid: string; storeId: string | null; name: string | null;
+  email: string | null; phone: string | null; avatarEmoji: string;
+  points: number; lifetimePoints: number; tier: string;
+  visits: number; streak: number; lastVisit: number | null;
+  achievements: string; preferences: string; paymentMethodId: string | null;
+  nfcToken: string | null; isActive: boolean; createdAt: number; updatedAt: number;
+}
+
+function rowToMember(r: Record<string, unknown>): MemberRow {
+  return {
+    id: r.id as string, cardUid: r.cardUid as string, storeId: r.storeId as string | null,
+    name: r.name as string | null, email: r.email as string | null, phone: r.phone as string | null,
+    avatarEmoji: r.avatarEmoji as string, points: r.points as number, lifetimePoints: r.lifetimePoints as number,
+    tier: r.tier as string, visits: r.visits as number, streak: r.streak as number,
+    lastVisit: r.lastVisit as number | null, achievements: r.achievements as string,
+    preferences: r.preferences as string, paymentMethodId: r.paymentMethodId as string | null,
+    nfcToken: r.nfcToken as string | null, isActive: Boolean(r.isActive),
+    createdAt: r.createdAt as number, updatedAt: r.updatedAt as number,
+  };
+}
+
+export function getMemberByCard(cardUid: string): MemberRow | undefined {
+  const row = getDb().prepare("SELECT * FROM members WHERE cardUid = ? AND isActive = 1").get(cardUid);
+  return row ? rowToMember(row) : undefined;
+}
+
+export function getMember(id: string): MemberRow | undefined {
+  const row = getDb().prepare("SELECT * FROM members WHERE id = ?").get(id);
+  return row ? rowToMember(row) : undefined;
+}
+
+export function createMember(cardUid: string, storeId: string, opts: { name?: string; email?: string; phone?: string; avatarEmoji?: string } = {}): MemberRow {
+  const now = Date.now();
+  const m: MemberRow = {
+    id: `mbr-${crypto.randomUUID().slice(0, 8)}`, cardUid, storeId,
+    name: opts.name ?? null, email: opts.email ?? null, phone: opts.phone ?? null,
+    avatarEmoji: opts.avatarEmoji ?? '🥟', points: 0, lifetimePoints: 0, tier: 'dough',
+    visits: 0, streak: 0, lastVisit: null, achievements: '[]', preferences: '{}',
+    paymentMethodId: null, nfcToken: null, isActive: true, createdAt: now, updatedAt: now,
+  };
+  getDb().prepare(
+    `INSERT INTO members (id, cardUid, storeId, name, email, phone, avatarEmoji, points, lifetimePoints, tier, visits, streak, lastVisit, achievements, preferences, paymentMethodId, nfcToken, isActive, createdAt, updatedAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(m.id, m.cardUid, m.storeId, m.name, m.email, m.phone, m.avatarEmoji, m.points, m.lifetimePoints, m.tier, m.visits, m.streak, m.lastVisit, m.achievements, m.preferences, m.paymentMethodId, m.nfcToken, 1, m.createdAt, m.updatedAt);
+  return m;
+}
+
+export function awardPoints(memberId: string, delta: number, type: string, actor: string, orderId?: string): void {
+  const now = Date.now();
+  getDb().prepare(
+    `UPDATE members SET points = points + ?, lifetimePoints = lifetimePoints + ?, updatedAt = ? WHERE id = ?`
+  ).run(delta, Math.max(0, delta), now, memberId);
+  // Record transaction
+  getDb().prepare(
+    `INSERT INTO member_transactions (id, memberId, type, pointsDelta, orderId, description, actor, at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(`tx-${crypto.randomUUID().slice(0, 8)}`, memberId, type, delta, orderId ?? null, `${type}: ${delta} pts`, actor, now);
+}
+
+export function recordVisit(memberId: string): void {
+  const now = Date.now();
+  const member = getMember(memberId);
+  if (!member) return;
+  // Streak: if last visit was yesterday, increment. Otherwise reset to 1.
+  const lastDay = member.lastVisit ? new Date(member.lastVisit).toISOString().slice(0, 10) : null;
+  const today = new Date(now).toISOString().slice(0, 10);
+  const yesterday = new Date(now - 86400000).toISOString().slice(0, 10);
+  const newStreak = lastDay === yesterday ? member.streak + 1 : 1;
+  getDb().prepare(
+    `UPDATE members SET visits = visits + 1, streak = ?, lastVisit = ?, updatedAt = ? WHERE id = ?`
+  ).run(member.visits + 1, newStreak, now, now, memberId);
+}
+
+export function getMemberTransactions(memberId: string, limit = 20): Array<{ id: string; type: string; pointsDelta: number; description: string; at: number }> {
+  const rows = getDb().prepare(
+    "SELECT id, type, pointsDelta, description, at FROM member_transactions WHERE memberId = ? ORDER BY at DESC LIMIT ?"
+  ).all(memberId, limit) as Record<string, unknown>[];
+  return rows.map((r) => ({ id: r.id as string, type: r.type as string, pointsDelta: r.pointsDelta as number, description: r.description as string, at: r.at as number }));
+}
+
+/** Tier thresholds — points needed for each tier. */
+export const TIERS = [
+  { id: 'dough', label: 'Dough', minPoints: 0, color: '#D4A574', perks: ['Earn 1pt per 10 Kč'] },
+  { id: 'dumpling', label: 'Dumpling', minPoints: 500, color: '#E83636', perks: ['Earn 1.5pt per 10 Kč', 'Free drink on birthday'] },
+  { id: 'noodle', label: 'Noodle', minPoints: 1500, color: '#D97706', perks: ['Earn 2pt per 10 Kč', 'Priority seating', 'Free appetizer monthly'] },
+  { id: 'dragon', label: 'Dragon', minPoints: 5000, color: '#7C3AED', perks: ['Earn 3pt per 10 Kč', 'VIP events', 'Personal menu', 'Free meal monthly'] },
+];
+
+export function getTierForPoints(points: string | number): typeof TIERS[number] {
+  const p = typeof points === 'string' ? parseInt(points) : points;
+  let tier = TIERS[0];
+  for (const t of TIERS) { if (p >= t.minPoints) tier = t; }
+  return tier;
+}
+
+// --- stores repo (multi-store) -------------------------------------------
+
+export interface StoreRow {
+  id: string; name: string; slug: string; address: string | null; phone: string | null;
+  timezone: string; currency: string; isActive: boolean; settings: string;
+  createdAt: number; updatedAt: number;
+}
+
+function rowToStore(r: Record<string, unknown>): StoreRow {
+  return {
+    id: r.id as string, name: r.name as string, slug: r.slug as string,
+    address: r.address as string | null, phone: r.phone as string | null,
+    timezone: r.timezone as string, currency: r.currency as string,
+    isActive: Boolean(r.isActive), settings: r.settings as string,
+    createdAt: r.createdAt as number, updatedAt: r.updatedAt as number,
+  };
+}
+
+export function listStores(activeOnly = true): StoreRow[] {
+  const where = activeOnly ? "WHERE isActive = 1" : "";
+  return getDb().prepare(`SELECT * FROM stores ${where} ORDER BY createdAt`).all().map(rowToStore);
+}
+
+export function getStore(id: string): StoreRow | undefined {
+  const row = getDb().prepare("SELECT * FROM stores WHERE id = ?").get(id);
+  return row ? rowToStore(row) : undefined;
+}
+
+export function getStoreBySlug(slug: string): StoreRow | undefined {
+  const row = getDb().prepare("SELECT * FROM stores WHERE slug = ?").get(slug);
+  return row ? rowToStore(row) : undefined;
+}
+
+export function createStore(name: string, slug: string, opts: { address?: string; phone?: string; timezone?: string; currency?: string } = {}): StoreRow {
+  const now = Date.now();
+  const store: StoreRow = {
+    id: `store-${crypto.randomUUID().slice(0, 8)}`, name, slug,
+    address: opts.address ?? null, phone: opts.phone ?? null,
+    timezone: opts.timezone ?? "Europe/Prague", currency: opts.currency ?? "CZK",
+    isActive: true, settings: "{}", createdAt: now, updatedAt: now,
+  };
+  getDb().prepare(
+    `INSERT INTO stores (id, name, slug, address, phone, timezone, currency, isActive, settings, createdAt, updatedAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(store.id, store.name, store.slug, store.address, store.phone, store.timezone, store.currency, 1, store.settings, store.createdAt, store.updatedAt);
+  return store;
+}
+
+/** Ensure a default store exists — call on startup. Returns the default store. */
+export function ensureDefaultStore(): StoreRow {
+  const existing = listStores();
+  if (existing.length > 0) return existing[0];
+  return createStore("FULALA — Staré Město", "main", {
+    address: "Kostečná 121/3, Staré Město, Prague",
+    phone: "+420 123 456 789",
+  });
 }

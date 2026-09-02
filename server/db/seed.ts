@@ -6,9 +6,13 @@
 import { getDb, closeDb } from "../utils/db.ts";
 import { hashPassword } from "../utils/auth.ts";
 import { TEMPLATES } from "~/utils/canvas/templates.ts";
+import { defaultDoc, createNode } from "~/utils/canvas/document.ts";
 
 export function seedCoreData(): void {
   const now = Date.now();
+
+  // ── Default store (multi-store foundation) ──────────────────────────────
+  ensureDefaultStore();
 
   // ── Categories (from live menu.fulala.cz) ──────────────────────────────
   const categories = [
@@ -152,14 +156,18 @@ export function seedCoreData(): void {
   for (const g of galleryImages) galStmt.run({ ...g, createdAt: now });
 
   // --- TV screens seed -----------------------------------------------------
+  // Seasons group screens so the visual builder shows clear separation:
+  // evergreen = always-relevant, seasonal = time-limited campaigns.
   const tvScreens = [
-    { slug: "tv-dumplings", title: "Steamed Dumplings", subtitle: "Předkrmy · Starters", defaultCategory: "steamed-dumplings", isTvScreen: 1, archived: 0 },
-    { slug: "tv-noodles", title: "Noodle Soups", subtitle: "Polévky s nudlemi", defaultCategory: "noodle-soups", isTvScreen: 1, archived: 0 },
-    { slug: "tv-drinks", title: "Drinks", subtitle: "Nápoje", defaultCategory: "drinks", isTvScreen: 1, archived: 0 },
-    { slug: "tv-baos", title: "Baos & Extras", subtitle: "Bao & přílohy", defaultCategory: "baos-buns", isTvScreen: 1, archived: 0 },
+    { slug: "tv-info", title: "Welcome · FULALA", subtitle: "Info board · always on", defaultCategory: null, isTvScreen: 1, archived: 0, season: "evergreen" },
+    { slug: "tv-dumplings", title: "Steamed Dumplings", subtitle: "Předkrmy · Starters", defaultCategory: "steamed-dumplings", isTvScreen: 1, archived: 0, season: "evergreen" },
+    { slug: "tv-noodles", title: "Noodle Soups", subtitle: "Polévky s nudlemi", defaultCategory: "noodle-soups", isTvScreen: 1, archived: 0, season: "evergreen" },
+    { slug: "tv-drinks", title: "Drinks", subtitle: "Nápoje", defaultCategory: "drinks", isTvScreen: 1, archived: 0, season: "evergreen" },
+    { slug: "tv-baos", title: "Baos & Extras", subtitle: "Bao & přílohy", defaultCategory: "baos-buns", isTvScreen: 1, archived: 0, season: "evergreen" },
+    { slug: "tv-valentines", title: "Valentine's Special", subtitle: "Den sv. Valentýna", defaultCategory: "steamed-dumplings", isTvScreen: 1, archived: 0, season: "valentines" },
   ];
   const tvStmt = db.prepare(
-    "INSERT INTO tv_screens (slug, title, subtitle, defaultCategory, isTvScreen, archived, createdAt) VALUES (@slug, @title, @subtitle, @defaultCategory, @isTvScreen, @archived, @createdAt)"
+    "INSERT INTO tv_screens (slug, title, subtitle, defaultCategory, isTvScreen, archived, season, createdAt) VALUES (@slug, @title, @subtitle, @defaultCategory, @isTvScreen, @archived, @season, @createdAt)"
   );
   for (const s of tvScreens) tvStmt.run({ ...s, createdAt: now });
 
@@ -185,8 +193,35 @@ export function seedCoreData(): void {
   const canvasStmt = db.prepare(
     "INSERT INTO canvas_docs (slug, doc, published, updatedAt) VALUES (@slug, @doc, @published, @updatedAt)"
   );
+  function buildInfoCanvas(slug: string): string {
+    const doc = defaultDoc(slug, "tv-portrait");
+    doc.name = "Welcome";
+    const brand = createNode("text", { id: "brand", h: 160 });
+    if (brand.type === "text") { brand.text = "FULALA.CZ"; brand.role = "display"; }
+    const welcome = createNode("text", { id: "welcome", h: 120 });
+    if (welcome.type === "text") { welcome.text = "Welcome · Vítejte · 欢迎"; welcome.role = "headline"; }
+    const sub = createNode("text", { id: "sub", h: 80 });
+    if (sub.type === "text") { sub.text = "Scan your table QR to order"; sub.role = "subhead"; }
+    doc.nodes = [brand, welcome, sub];
+    return JSON.stringify(doc);
+  }
+  function buildValentinesCanvas(slug: string): string {
+    const doc = defaultDoc(slug, "tv-portrait");
+    doc.name = "Valentine's";
+    doc.theme = { accent: "#e8366d", paper: "#fff0f5" };
+    const banner = createNode("banner", { id: "banner", h: 160 });
+    if (banner.type === "banner") { banner.text = "♥ Valentine's Day ♥"; banner.variant = "accent"; }
+    const title = createNode("text", { id: "title", h: 120 });
+    if (title.type === "text") { title.text = "Special Menu"; title.role = "display"; }
+    const grid = createNode("foodGrid", { id: "grid", h: 600 });
+    if (grid.type === "foodGrid") { grid.categoryName = "steamed-dumplings"; grid.showPhotos = true; grid.showPrices = true; }
+    doc.nodes = [banner, title, grid];
+    return JSON.stringify(doc);
+  }
   canvasStmt.run({ slug: "tv-noodles", doc: buildCanvas("tv-noodles", "noodle-soups", "Noodle Soups — live canvas"), published: 1, updatedAt: now });
   canvasStmt.run({ slug: "tv-dumplings", doc: buildCanvas("tv-dumplings", "steamed-dumplings", "Steamed Dumplings — live canvas"), published: 1, updatedAt: now });
+  canvasStmt.run({ slug: "tv-info", doc: buildInfoCanvas("tv-info"), published: 1, updatedAt: now });
+  canvasStmt.run({ slug: "tv-valentines", doc: buildValentinesCanvas("tv-valentines"), published: 1, updatedAt: now });
 
   // --- floor plans + dining tables + QR codes seed -----------------------
   const floorStmt = db.prepare(

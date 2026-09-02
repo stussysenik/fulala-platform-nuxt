@@ -19,12 +19,14 @@ const route = useRoute();
 const locale = useLocale();
 const slug = route.params.slug as string;
 
+// Poll every 5s so visual-builder changes (publish, toggle, canvas edit)
+// land on the TV in near-real-time — no refresh, no deployment.
 const { data } = await useFetch<{
   screen: { title: string; subtitle: string };
   sections: { id: string; config: Record<string, unknown>; items: any[] }[];
   liveDoc: CanvasDoc | null;
   displayActive: boolean;
-}>(`/api/tv/${slug}`);
+}>(`/api/tv/${slug}`, { pollingInterval: 5000 });
 
 useHead({ title: `${data.value?.screen.title ?? slug} | FULALA` });
 

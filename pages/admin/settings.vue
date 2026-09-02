@@ -1,11 +1,33 @@
-// Admin settings — customize sidebar navigation: reorder, show/hide, pick icons.
+// Admin settings — customize sidebar navigation + white-label branding.
 <script setup lang="ts">
 import { useNavCustomization } from "~/composables/useNavCustomization.ts";
 import { useLocale } from "~/composables/useLocale.ts";
+import { useWhiteLabel } from "~/composables/useWhiteLabel.ts";
 import PhIcon from "~/components/PhIcon.vue";
 
 const nav = useNavCustomization();
 const locale = useLocale();
+const brand = useWhiteLabel();
+
+// Local editable copies for the branding form
+const brandForm = ref({ ...brand.settings.value });
+const brandSaved = ref(false);
+
+function saveBrand() {
+  brand.updateSettings(brandForm.value);
+  brandSaved.value = true;
+  setTimeout(() => { brandSaved.value = false; }, 2000);
+}
+
+function resetBrand() {
+  brandForm.value = { ...brand.defaults };
+  brand.updateSettings(brandForm.value);
+}
+
+// Sync form when settings load from API
+watch(brand.settings, (val) => {
+  brandForm.value = { ...val };
+}, { deep: true });
 
 // Drag state
 const dragId = ref<string | null>(null);
@@ -58,6 +80,30 @@ function toggleIconPicker(id: string) {
   iconPickerId.value = iconPickerId.value === id ? null : id;
 }
 
+// Inline label editing
+const editingLabelId = ref<string | null>(null);
+const editLabelInput = ref("");
+
+function startEditLabel(id: string, currentLabel: string) {
+  editingLabelId.value = id;
+  editLabelInput.value = currentLabel;
+}
+
+function saveLabel(id: string) {
+  if (editLabelInput.value.trim()) {
+    nav.setLabel(id, editLabelInput.value.trim());
+  }
+  editingLabelId.value = null;
+}
+
+function cancelEditLabel() {
+  editingLabelId.value = null;
+}
+
+function resetLabel(id: string) {
+  nav.setLabel(id, undefined);
+}
+
 function pickIcon(id: string, icon: string) {
   nav.setIcon(id, icon);
   iconPickerId.value = null;
@@ -67,10 +113,71 @@ function pickIcon(id: string, icon: string) {
 function closePicker() {
   iconPickerId.value = null;
 }
+
+// Auto-focus directive for the label input
+const vFocus = {
+  mounted: (el: HTMLElement) => el.focus(),
+};
 </script>
 
 <template>
   <div class="nav-settings" @click="closePicker">
+    <!-- ── White-label branding ── -->
+    <div class="branding-section">
+      <div class="nav-settings-header">
+        <h2>Branding</h2>
+        <p class="nav-settings-subtitle">
+          White-label your admin — logo, brand name, and accent color.
+        </p>
+      </div>
+      <div class="branding-form">
+        <div class="branding-preview">
+          <img
+            :src="brandForm.logoUrl"
+            :alt="brandForm.logoAlt"
+            class="branding-preview-logo"
+            :style="{ width: brandForm.logoSize + 'px', height: brandForm.logoSize + 'px' }"
+          />
+          <span class="branding-preview-name">{{ brandForm.logoAlt }}</span>
+        </div>
+        <div class="branding-fields">
+          <label class="branding-field">
+            <span class="branding-field-label">Logo URL</span>
+            <input v-model="brandForm.logoUrl" class="branding-input" placeholder="/logo-round.jpg" />
+          </label>
+          <label class="branding-field">
+            <span class="branding-field-label">Brand Name</span>
+            <input v-model="brandForm.logoAlt" class="branding-input" placeholder="FULALA" />
+          </label>
+          <label class="branding-field">
+            <span class="branding-field-label">Logo Size (px)</span>
+            <input v-model.number="brandForm.logoSize" type="number" min="32" max="120" class="branding-input branding-input-sm" />
+          </label>
+          <label class="branding-field">
+            <span class="branding-field-label">Accent Color</span>
+            <input v-model="brandForm.primaryColor" type="color" class="branding-input branding-input-color" />
+          </label>
+          <label class="branding-field">
+            <span class="branding-field-label">Favicon URL</span>
+            <input v-model="brandForm.faviconUrl" class="branding-input" placeholder="/logo-round.jpg" />
+          </label>
+        </div>
+        <div class="branding-actions">
+          <button class="branding-save-btn" @click="saveBrand">
+            <PhIcon name="PhFloppyDisk" :size="14" />
+            {{ brandSaved ? 'Saved!' : 'Save Branding' }}
+          </button>
+          <button class="branding-reset-btn" @click="resetBrand">
+            <PhIcon name="PhArrowCounterClockwise" :size="14" />
+            Reset
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-settings-divider" />
+
+    <!-- ── Sidebar navigation ── -->
     <div class="nav-settings-header">
       <h2>Sidebar Navigation</h2>
       <p class="nav-settings-subtitle">
@@ -116,8 +223,33 @@ function closePicker() {
           <PhIcon :name="item.icon" :size="18" />
         </button>
 
-        <!-- Label -->
-        <span class="nav-item-label">{{ locale.t(item.labelKey) }}</span>
+        <!-- Label (editable) -->
+        <span
+          v-if="editingLabelId !== item.id"
+          class="nav-item-label"
+          @click.stop="startEditLabel(item.id, item.customLabel || locale.t(item.labelKey))"
+          title="Click to rename"
+        >
+          {{ item.customLabel || locale.t(item.labelKey) }}
+        </span>
+        <input
+          v-else
+          v-model="editLabelInput"
+          class="nav-item-label-input"
+          @click.stop
+          @keydown.enter="saveLabel(item.id)"
+          @keydown.escape="cancelEditLabel"
+          @blur="saveLabel(item.id)"
+          v-focus
+        />
+        <button
+          v-if="item.customLabel"
+          class="nav-ctrl-btn nav-reset-label-btn"
+          @click.stop="resetLabel(item.id)"
+          title="Reset to default name"
+        >
+          <PhIcon name="PhArrowCounterClockwise" :size="12" />
+        </button>
 
         <!-- Controls -->
         <div class="nav-item-controls">
@@ -205,6 +337,129 @@ function closePicker() {
   color: #E83636;
 }
 
+/* ── Branding section ── */
+.branding-section {
+  margin-bottom: 1.5rem;
+}
+.branding-form {
+  background: #fff;
+  border: 1px solid #E8E8E4;
+  border-radius: 0.6rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.branding-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: #fafaf8;
+  border-radius: 0.5rem;
+  border: 1px solid #E8E8E4;
+}
+.branding-preview-logo {
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  flex-shrink: 0;
+}
+.branding-preview-name {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #2C2C2C;
+  letter-spacing: 0.04em;
+}
+.branding-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.branding-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.branding-field-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #6B6B6B;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.branding-input {
+  width: 100%;
+  font-size: 0.78rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid #E8E8E4;
+  border-radius: 0.35rem;
+  background: #fff;
+  color: #2C2C2C;
+  outline: none;
+  transition: border-color 0.15s ease;
+  box-sizing: border-box;
+}
+.branding-input:focus {
+  border-color: #E83636;
+}
+.branding-input-sm {
+  width: 5rem;
+}
+.branding-input-color {
+  height: 2rem;
+  padding: 0.2rem;
+  cursor: pointer;
+}
+.branding-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.branding-save-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #E83636;
+  color: #fff;
+  border: none;
+  border-radius: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.branding-save-btn:hover {
+  background: #d42d2d;
+}
+.branding-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: none;
+  color: #6B6B6B;
+  border: 1px solid #E8E8E4;
+  border-radius: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.branding-reset-btn:hover {
+  border-color: #E83636;
+  color: #E83636;
+}
+.nav-settings-divider {
+  height: 1px;
+  background: #eee;
+  margin: 1.5rem 0;
+}
+@media (max-width: 480px) {
+  .branding-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ── Settings list ── */
 .nav-settings-list {
   display: flex;
@@ -288,6 +543,30 @@ function closePicker() {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  cursor: text;
+  border-radius: 0.25rem;
+  padding: 0.1rem 0.25rem;
+  margin: -0.1rem -0.25rem;
+  transition: background 0.1s ease;
+}
+.nav-item-label:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+.nav-item-label-input {
+  flex: 1;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #2C2C2C;
+  border: 1px solid #E83636;
+  border-radius: 0.3rem;
+  padding: 0.1rem 0.35rem;
+  margin: -0.15rem 0;
+  background: #fff;
+  outline: none;
+  min-width: 0;
+}
+.nav-reset-label-btn {
+  flex-shrink: 0;
 }
 
 /* Controls */

@@ -45,16 +45,21 @@ function bool(v: unknown, field: string): boolean {
 
 const ORDER_TYPES = ["dine_in", "preorder", "delivery", "retail"];
 const FULFILMENTS = ["eat_in", "takeaway"];
+const CHANNELS = ["qr", "preorder", "walkin"];
 const TENDERS = ["stripe", "qerko", "cash"];
 
-export interface OrderLineInput { menuItemId: string; quantity: number; options?: { groupKey: string; value: string }[] }
+export interface OrderLineInput { menuItemId: string; quantity: number; options?: { groupKey: string; value: string }[]; note?: string }
 export interface OrderInput {
   orderType: OrderType;
   fulfilment?: Fulfilment;
+  channel: OrderChannel;
   lines: OrderLineInput[];
   customerName?: string;
   tableToken?: string;
+  note?: string;
 }
+
+type OrderChannel = "qr" | "preorder" | "walkin";
 
 export function parseOrderInput(body: unknown): OrderInput {
   if (typeof body !== "object" || body == null) throw new ValidationError("body must be an object");
@@ -62,6 +67,9 @@ export function parseOrderInput(body: unknown): OrderInput {
 
   const orderType = str(b.orderType, "orderType");
   if (!ORDER_TYPES.includes(orderType as OrderType)) throw new ValidationError(`orderType must be one of ${ORDER_TYPES.join(", ")}`);
+
+  const channel = str(b.channel, "channel") as OrderChannel;
+  if (!CHANNELS.includes(channel)) throw new ValidationError(`channel must be one of ${CHANNELS.join(", ")}`);
 
   let fulfilment: Fulfilment | undefined;
   if (b.fulfilment != null) {
@@ -86,13 +94,15 @@ export function parseOrderInput(body: unknown): OrderInput {
         return { groupKey: str(opt.groupKey, `lines[${i}].options[${j}].groupKey`, 64), value: str(opt.value, `lines[${i}].options[${j}].value`, 64) };
       });
     }
-    return { menuItemId, quantity, options };
+    const note = line.note != null ? str(line.note, `lines[${i}].note`, 200) : undefined;
+    return { menuItemId, quantity, options, note };
   });
 
   const customerName = b.customerName != null ? str(b.customerName, "customerName", 120) : undefined;
   const tableToken = b.tableToken != null ? str(b.tableToken, "tableToken", 64) : undefined;
+  const note = b.note != null ? str(b.note, "note", 500) : undefined;
 
-  return { orderType: orderType as OrderType, fulfilment, lines, customerName, tableToken };
+  return { orderType: orderType as OrderType, fulfilment, channel, lines, customerName, tableToken, note };
 }
 
 // --- auth input -----------------------------------------------------------

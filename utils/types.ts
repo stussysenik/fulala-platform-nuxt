@@ -53,7 +53,7 @@ export interface Payment {
 }
 export interface Order {
   id: string; orderType: OrderType; fulfilment?: Fulfilment; status: OrderStatus;
-  channel: "main" | "special"; tableToken?: string; customerName?: string;
+  channel: "qr" | "preorder" | "walkin"; tableToken?: string; customerName?: string;
   customerPhone?: string; deliveryAddress?: string; fulfilAt?: number;
   lines: OrderLine[]; payments: Payment[];
   subtotal: number; tax: number; total: number; note?: string;

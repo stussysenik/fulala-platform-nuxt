@@ -4,19 +4,35 @@
 import { useAuth } from "~/composables/useAuth.ts";
 import { useLocale } from "~/composables/useLocale.ts";
 import { useNavCustomization } from "~/composables/useNavCustomization.ts";
+import { useWhiteLabel } from "~/composables/useWhiteLabel.ts";
+import { useActor } from "~/composables/useActor.ts";
 import PaperBreadcrumb from "~/components/PaperBreadcrumb.vue";
+import StoreSwitcher from "~/components/admin/StoreSwitcher.vue";
 import { PhSignOut, PhSpinner } from "@phosphor-icons/vue";
 
 const auth = useAuth();
 const locale = useLocale();
 const nav = useNavCustomization();
+const brand = useWhiteLabel();
+const actor = useActor();
 const router = useRouter();
 const route = useRoute();
 const authReady = ref(false);
+
 onMounted(async () => {
   await auth.fetchMe();
   if (!auth.isAuthenticated.value && route.path !== "/admin/login") {
     router.push("/admin/login");
+    return;
+  }
+  // Set actor from authenticated user
+  if (auth.user.value) {
+    actor.setActor(auth.user.value.role, auth.user.value.name, 'store-main');
+  }
+  // Verify actor can access current route
+  const required = route.meta.capability as string | undefined;
+  if (required && !actor.can(required as any)) {
+    router.push("/admin");
     return;
   }
   authReady.value = true;
@@ -27,7 +43,7 @@ const pageTitle = computed(() => {
   const match = nav.visibleItems.value.find(
     (n) => route.path === n.to || route.path.startsWith(n.to + "/"),
   );
-  return match ? locale.t(match.labelKey) : "FULALA";
+  return match ? (match.customLabel || locale.t(match.labelKey)) : brand.settings.value.logoAlt;
 });
 
 async function handleLogout() {
@@ -51,30 +67,55 @@ async function handleLogout() {
       <div class="crease crease-4" />
     </div>
 
-    <!-- Sidebar — the "folded edge" -->
+    <!-- Sidebar — the "folded edge" with grouped IA + white-label brand -->
     <aside class="paper-sidebar">
+      <!-- Store switcher (multi-store) -->
+      <StoreSwitcher />
+
+      <!-- Actor presence: who's operating right now -->
+      <div v-if="actor.actor.value" class="paper-actor">
+        <span class="paper-actor-dot" :class="`paper-actor-dot--${actor.role.value}`" />
+        <div class="paper-actor-info">
+          <span class="paper-actor-name">{{ actor.actor.value.name }}</span>
+          <span class="paper-actor-role">{{ actor.role.value }}</span>
+        </div>
+      </div>
+
       <div class="paper-sidebar-brand">
-        <img src="/logo-round.jpg" alt="FULALA" class="paper-logo" />
+        <img
+          :src="brand.settings.value.logoUrl"
+          :alt="brand.settings.value.logoAlt"
+          class="paper-logo"
+          :style="{ width: brand.settings.value.logoSize + 'px', height: brand.settings.value.logoSize + 'px' }"
+        />
+        <span class="paper-brand-name">{{ brand.settings.value.logoAlt }}</span>
       </div>
       <nav class="paper-nav">
-        <NuxtLink
-          v-for="item in nav.visibleItems.value"
-          :key="item.id"
-          :to="item.to"
-          class="paper-nav-item"
-          active-class="paper-nav-active"
-        >
-          <PhIcon :name="item.icon" :size="17" class="paper-nav-icon" />
-          <span class="paper-nav-label">{{ locale.t(item.labelKey) }}</span>
-        </NuxtLink>
-        <NuxtLink
-          to="/admin/settings"
-          class="paper-nav-item paper-nav-settings"
-          active-class="paper-nav-active"
-        >
-          <PhIcon name="PhGear" :size="17" class="paper-nav-icon" />
-          <span class="paper-nav-label">Settings</span>
-        </NuxtLink>
+        <template v-for="group in nav.groupedItems.value" :key="group.section.id">
+          <div class="paper-nav-section">
+            <span class="paper-nav-section-label">{{ group.section.label }}</span>
+            <NuxtLink
+              v-for="item in group.items"
+              :key="item.id"
+              :to="item.to"
+              class="paper-nav-item"
+              active-class="paper-nav-active"
+            >
+              <PhIcon :name="item.icon" :size="17" class="paper-nav-icon" />
+              <span class="paper-nav-label">{{ item.customLabel || locale.t(item.labelKey) }}</span>
+            </NuxtLink>
+          </div>
+        </template>
+        <div class="paper-nav-section paper-nav-section-settings">
+          <NuxtLink
+            to="/admin/settings"
+            class="paper-nav-item"
+            active-class="paper-nav-active"
+          >
+            <PhIcon name="PhGear" :size="17" class="paper-nav-icon" />
+            <span class="paper-nav-label">Settings</span>
+          </NuxtLink>
+        </div>
       </nav>
       <div class="paper-sidebar-footer">
         <NuxtLink to="/" class="paper-back-link">← Customer view</NuxtLink>
@@ -125,14 +166,55 @@ async function handleLogout() {
   position: absolute;
   background: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.03) 50%, transparent 100%);
 }
-.crease-1 { top: 0; bottom: 0; left: 12rem; width: 1px; }
+.crease-1 { top: 0; bottom: 0; left: 14rem; width: 1px; }
 .crease-2 { top: 0; bottom: 0; left: 50%; width: 1px; opacity: 0.5; }
 .crease-3 { left: 0; right: 0; top: 4rem; height: 1px; }
 .crease-4 { left: 0; right: 0; bottom: 3rem; height: 1px; opacity: 0.5; }
 
+/* ── Actor presence ── */
+.paper-actor {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  background: rgba(255, 255, 255, 0.5);
+}
+.paper-actor-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.paper-actor-dot--owner { background: var(--color-fulala-red); }
+.paper-actor-dot--manager { background: #d97706; }
+.paper-actor-dot--kitchen { background: #16a34a; }
+.paper-actor-dot--waiter { background: #2563eb; }
+.paper-actor-dot--guest { background: #7c3aed; }
+.paper-actor-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+}
+.paper-actor-name {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #2C2C2C;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.paper-actor-role {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #9ca3af;
+}
+
 /* ── Sidebar ── */
 .paper-sidebar {
-  width: 13rem;
+  width: 14rem;
   flex-shrink: 0;
   background: rgba(255, 255, 255, 0.75);
   backdrop-filter: blur(8px);
@@ -144,30 +226,61 @@ async function handleLogout() {
   box-shadow: 2px 0 12px -4px rgba(0, 0, 0, 0.04);
 }
 .paper-sidebar-brand {
-  padding: 1.25rem 1rem;
+  padding: 1.5rem 1rem 1.25rem;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
   border-bottom: 1px solid rgba(0, 0, 0, 0.05);
 }
 .paper-logo {
-  width: 2.5rem;
-  height: 2.5rem;
   border-radius: 50%;
   object-fit: cover;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
   transition: transform 0.3s ease;
 }
 .paper-logo:hover {
   transform: scale(1.08) rotate(3deg);
 }
+.paper-brand-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2C2C2C;
+}
 
 .paper-nav {
   flex: 1;
-  padding: 0.75rem 0.6rem;
+  padding: 0.5rem 0.6rem 0.75rem;
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.1rem;
   overflow-y: auto;
+}
+
+/* ── Nav sections (grouped IA) ── */
+.paper-nav-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding-top: 0.6rem;
+}
+.paper-nav-section:first-child {
+  padding-top: 0.25rem;
+}
+.paper-nav-section-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #999;
+  padding: 0.3rem 0.75rem 0.2rem;
+}
+.paper-nav-section-settings {
+  margin-top: auto;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  padding-top: 0.5rem;
 }
 .paper-nav-item {
   display: flex;
@@ -242,11 +355,6 @@ async function handleLogout() {
 .paper-logout:hover {
   border-color: #E83636;
   color: #E83636;
-}
-.paper-nav-settings {
-  margin-top: 0.5rem;
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
-  padding-top: 0.65rem;
 }
 
 /* ── Main content area (the unfolded paper) ── */
@@ -338,11 +446,15 @@ async function handleLogout() {
   .paper-sidebar {
     width: 3.5rem;
   }
-  .paper-nav-label { display: none; }
+  .paper-nav-label,
+  .paper-nav-section-label,
+  .paper-brand-name { display: none; }
   .paper-nav-item { justify-content: center; padding: 0.6rem; }
   .paper-sidebar-brand { padding: 0.75rem 0.5rem; }
-  .paper-logo { width: 2rem; height: 2rem; }
+  .paper-logo { width: 2.25rem !important; height: 2.25rem !important; }
   .paper-back-link, .paper-logout { font-size: 0.65rem; padding: 0.3rem 0.4rem; }
+  .paper-nav-section { padding-top: 0.25rem; }
+  .paper-nav-section-settings { padding-top: 0.25rem; }
 }
 
 /* Auth loading gate */

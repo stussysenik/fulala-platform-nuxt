@@ -1,0 +1,192 @@
+/* ===========================================================================
+   Grid & Spacing System — Thumb-Zone Ruler
+   ---------------------------------------------------------------------------
+   Spacing and placement derived from thumb-reach zones per device size.
+   The grid is not arbitrary — it's based on how hands actually hold devices.
+
+   ZONES (thumb reach from bottom-corner, where the hand grips):
+     • Comfort zone  — bottom 25%: primary actions (CTA, add-to-cart, send)
+     • Stretch zone  — middle 50%: secondary actions (navigate, scroll, browse)
+     • Reach zone    — top 25%: tertiary (branding, titles, close buttons)
+
+   TOUCH TARGETS:
+     • Minimum 44×44px (Apple HIG) / 48×48dp (Material) — we use 48px floor
+     • Spacing between targets ≥ 8px to prevent mis-taps
+
+   SCALES:
+     • Mobile  (< 640px):  4-column grid, 16px gutter, 16px safe-area
+     • Tablet  (640-1024): 8-column grid, 20px gutter, 24px safe-area
+     • Desktop (> 1024px): 12-column grid, 24px gutter, 32px safe-area
+
+   SPACING TOKENRY — 4px base unit, scaled per breakpoint:
+     space-1 = 4px   · space-2 = 8px   · space-3 = 12px  · space-4 = 16px
+     space-5 = 24px  · space-6 = 32px  · space-7 = 48px  · space-8 = 64px
+     space-9 = 96px  · space-10 = 128px
+   =========================================================================== */
+
+:root {
+  /* ── Base unit ── */
+  --unit: 4px;
+
+  /* ── Spacing scale (4px rhythm) ── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --space-10: 128px;
+
+  /* ── Touch targets ── */
+  /* 48px = comfortable thumb tap. 44px = absolute min. 56px = primary CTA. */
+  --touch-min: 48px;
+  --touch-comfortable: 56px;
+  --touch-spacing: var(--space-2);
+
+  /* ── Grid (mobile-first: 4 columns) ── */
+  --grid-columns: 4;
+  --grid-gutter: var(--space-4);
+  --grid-margin: var(--space-4);
+
+  /* ── Thumb zones (percentage of viewport height) ── */
+  /* These define where content lands relative to grip. */
+  --zone-comfort-top: 75%;    /* Bottom 25% = comfort */
+  --zone-stretch-top: 25%;    /* Middle 50% = stretch */
+  /* Above 25% = reach (two-handed or shift-grip) */
+
+  /* ── Safe areas (notches, home indicators, rounded corners) ── */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* ── Tablet: 8 columns ── */
+@media (min-width: 640px) {
+  :root {
+    --grid-columns: 8;
+    --grid-gutter: var(--space-5);
+    --grid-margin: var(--space-6);
+  }
+}
+
+/* ── Desktop: 12 columns ── */
+@media (min-width: 1024px) {
+  :root {
+    --grid-columns: 12;
+    --grid-gutter: var(--space-6);
+    --grid-margin: var(--space-8);
+  }
+}
+
+/* ===========================================================================
+   Layout primitives — the building blocks that ALL components compose from.
+   =========================================================================== */
+
+/* Page wrapper: applies grid margin + safe areas */
+.ruler-page {
+  padding: var(--grid-margin);
+  padding-top: calc(var(--grid-margin) + var(--safe-top));
+  padding-bottom: calc(var(--grid-margin) + var(--safe-bottom));
+  padding-left: calc(var(--grid-margin) + var(--safe-left));
+  padding-right: calc(var(--grid-margin) + var(--safe-right));
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Grid container: the column system */
+.ruler-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), 1fr);
+  gap: var(--grid-gutter);
+}
+
+/* Stack: vertical rhythm with consistent gap */
+.ruler-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ruler-stack--tight { gap: var(--space-2); }
+.ruler-stack--loose { gap: var(--space-6); }
+
+/* Cluster: horizontal wrap with consistent gap */
+.ruler-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+/* Row: no-wrap horizontal */
+.ruler-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* ── Thumb-zone placement helpers ── */
+
+/* Comfort zone: anchor to bottom — primary actions */
+.zone-comfort {
+  position: sticky;
+  bottom: var(--safe-bottom);
+  z-index: 50;
+}
+
+/* Stretch zone: middle of viewport — browsing content */
+.zone-stretch {
+  /* Default flow — content naturally sits here */
+}
+
+/* Reach zone: top — branding, titles, dismiss */
+.zone-reach {
+  position: sticky;
+  top: var(--safe-top);
+  z-index: 50;
+}
+
+/* ── Touch-target enforcement ── */
+.touch {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.touch--primary {
+  min-height: var(--touch-comfortable);
+}
+.touch--compact {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+}
+
+/* ===========================================================================
+   Actor presence indicator — shows who's "in" the current view.
+   =========================================================================== */
+.actor-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.actor-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.actor-dot--guest { background: #2563eb; }
+.actor-dot--staff { background: #d97706; }
+.actor-dot--kitchen { background: #16a34a; }
+.actor-dot--manager { background: var(--color-fulala-red); }

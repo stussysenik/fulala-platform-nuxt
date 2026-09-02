@@ -21,9 +21,9 @@ onMounted(async () => {
 
 const { data: board, refresh } = await useFetch("/api/board");
 
-// Poll every 15s for live updates
+// Poll every 5s for live updates
 let timer: ReturnType<typeof setInterval> | null = null;
-onMounted(() => { timer = setInterval(refresh, 15000); });
+onMounted(() => { timer = setInterval(refresh, 5000); });
 onUnmounted(() => { if (timer) clearInterval(timer); });
 
 type Stage = "confirmed" | "preparing" | "ready" | "served";
@@ -75,15 +75,20 @@ async function advance(orderId: string, to: string) {
             :class="{ warn: mins(o.createdAt) >= 8 && col.key !== 'served', late: mins(o.createdAt) >= 15 && col.key !== 'served' }"
           >
             <div class="ticket-top">
-              <span class="num">{{ orderNum(o) }}</span>
+              <span class="num">#{{ orderNum(o) }}</span>
               <span class="table">{{ o.customerName ?? o.orderType }}</span>
+              <span v-if="o.channel === 'qr'" class="channel-badge channel-qr">QR</span>
+              <span v-else-if="o.channel === 'preorder'" class="channel-badge channel-pre">PRE</span>
+              <span v-else-if="o.channel === 'walkin'" class="channel-badge channel-walk">WALK</span>
               <span class="age">{{ mins(o.createdAt) }}m</span>
             </div>
             <ul class="lines">
               <li v-for="line in o.lines" :key="line.id">
                 <span class="qty">{{ line.quantity }}×</span> {{ line.name }}
+                <span v-if="line.note" class="line-note"> · {{ line.note }}</span>
               </li>
             </ul>
+            <div v-if="o.note" class="order-note">📝 {{ o.note }}</div>
             <div class="ticket-actions">
               <button
                 v-if="col.key === 'confirmed'"
@@ -130,6 +135,12 @@ async function advance(orderId: string, to: string) {
 .age { font-size: 0.75rem; color: #525252; font-variant-numeric: tabular-nums; }
 .lines { margin: 0 0 0.6rem; font-size: 0.875rem; display: flex; flex-direction: column; gap: 0.15rem; padding-left: 0; list-style: none; }
 .qty { font-weight: 600; color: #1a1a1a; }
+.line-note { color: var(--color-fulala-red, #dc2626); font-style: italic; font-size: 0.8rem; }
+.channel-badge { font-size: 0.6rem; font-weight: 700; padding: 0.1rem 0.35rem; border-radius: 0.25rem; letter-spacing: 0.03em; }
+.channel-qr { background: #2563eb; color: #fff; }
+.channel-pre { background: #7c3aed; color: #fff; }
+.channel-walk { background: #16a34a; color: #fff; }
+.order-note { font-size: 0.75rem; color: #525252; background: #FFF7ED; border-left: 3px solid #d97706; padding: 0.25rem 0.5rem; margin-bottom: 0.5rem; border-radius: 0.25rem; }
 .btn { width: 100%; padding: 0.4rem 0.6rem; border: 1px solid #E5E5E5; border-radius: 0.5rem; background: #1a1a1a; color: #fff; font-size: 0.875rem; font-weight: 500; cursor: pointer; }
 .btn-done { background: var(--color-available, #16a34a); }
 .empty { text-align: center; padding: 1rem 0; color: #6B6B6B; font-size: 0.875rem; }

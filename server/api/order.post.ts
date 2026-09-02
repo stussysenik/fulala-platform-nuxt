@@ -1,13 +1,15 @@
 // POST /api/order — place an order (server-authoritative pricing + ledger).
-// Now session-aware (tableToken -> tableSession) and payment-aware.
+// Session-aware, payment-aware, channel-aware (qr/preorder/walkin).
+// Uses the order state machine for initial status + transitions.
 import type { Order, OrderLine } from "~/utils/types.ts";
-import { computeTotals, lineUnitPrice, assertTransition, appendEvent } from "../utils/domain.ts";
+import { computeTotals, lineUnitPrice, appendEvent } from "../utils/domain.ts";
 import { levelForXp } from "~/utils/game.ts";
 import { parseOrderInput } from "../utils/validate.ts";
 import { handle } from "../utils/handle.ts";
 import { getMenuItem, insertOrder, updateOrderStatus, appendLedger, getLedgerHead, setLedgerHead, getGameProfile, upsertGameProfile, getTableSession, dayKeyNow, nextOrderNumber } from "../utils/db.ts";
 import { resolveProvider } from "../utils/payments/provider.ts";
 import { resolveUser } from "../utils/auth.ts";
+import { getInitialStatus, canTransition, getTransition } from "../utils/orderStateMachine.ts";
 
 export default defineEventHandler(handle(async (event) => {
   const input = parseOrderInput(await readBody(event));
@@ -21,6 +23,7 @@ export default defineEventHandler(handle(async (event) => {
     return {
       id: crypto.randomUUID(), menuItemId: item.id, name: item.name,
       unitPrice: lineUnitPrice(item, l.quantity), quantity: l.quantity, options: l.options ?? [],
+      note: l.note,
     };
   });
 
@@ -40,37 +43,45 @@ export default defineEventHandler(handle(async (event) => {
     dailyNumber = nextOrderNumber(dayKey, "main");
   }
 
+  // 3. Determine initial status from the state machine based on channel.
+  //    QR orders start as "pending" (awaiting staff confirmation).
+    //    Walk-in and pre-order start as "confirmed" (staff already verified).
+  const initialStatus = getInitialStatus(input.channel);
+
   const order: Order = {
     id: crypto.randomUUID(), orderType: input.orderType, fulfilment: input.fulfilment,
-    status: "pending", channel: "main",
+    status: initialStatus, channel: input.channel,
     tableToken: input.tableToken, tableSessionId, dayKey, dailyNumber,
     customerName: input.customerName, lines: orderLines, payments: [],
-    ...totals, createdBy: "waiter", createdAt: now, dueAt: now,
+    note: input.note,
+    ...totals, createdBy: input.channel === "qr" ? "waiter" : input.channel === "walkin" ? "waiter" : "waiter",
+    createdAt: now, dueAt: now,
   };
 
-  // 3. Persist order
+  // 4. Persist order
   insertOrder(order);
 
-  // 4. Append genesis ledger event
+  // 5. Append genesis ledger event
   const head = getLedgerHead(order.id);
   const ev = await appendEvent({ orderId: order.id, type: "order_created", actor: "waiter", at: now, prevHash: head });
   appendLedger(ev);
   setLedgerHead(order.id, ev.hash);
 
-  // 5. Auto-confirm + ledger the transition
-  assertTransition(order.status, "confirmed");
-  updateOrderStatus(order.id, "confirmed");
-  const head2 = getLedgerHead(order.id);
-  const ev2 = await appendEvent({ orderId: order.id, type: "status_changed", status: "confirmed", actor: "waiter", at: now + 1, prevHash: head2 });
-  appendLedger(ev2);
-  setLedgerHead(order.id, ev2.hash);
+  // 6. Auto-confirm for walk-in and pre-order (staff already verified).
+  //    QR orders stay pending until staff confirms.
+  if (initialStatus === "confirmed") {
+    const head2 = getLedgerHead(order.id);
+    const ev2 = await appendEvent({ orderId: order.id, type: "status_changed", status: "confirmed", actor: "waiter", at: now + 1, prevHash: head2 });
+    appendLedger(ev2);
+    setLedgerHead(order.id, ev2.hash);
+  }
 
-  // 6. Create a payment intent (stub by default, Stripe when configured)
+  // 7. Create a payment intent (stub by default, Stripe when configured)
   const provider = resolveProvider();
   const intentResult = await provider.createIntent({ tender: "stripe", amount: totals.total, orderId: order.id });
   const payment = intentResult.ok ? { id: intentResult.value.id, tender: intentResult.value.tender, amount: intentResult.value.amount, status: "pending", createdAt: now } : undefined;
 
-  // 7. Award game XP — per-user when authenticated, guest_anon otherwise
+  // 8. Award game XP — per-user when authenticated, guest_anon otherwise
   const authHeader = event.node?.req?.headers?.authorization;
   const token = typeof authHeader === "string" && authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
   const user = token ? resolveUser(token) : null;

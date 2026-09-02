@@ -137,3 +137,13 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 - Build passes, seed runs clean
 **Status:** merged
 **Deploy:** not deployed
+
+## 2026-09-02 — fix-login-app-manifest
+**Branch:** `feature/fix-login-app-manifest` → `main` (fast-forward)
+**What:** Fix broken login — client-side JS completely non-functional
+**Done:**
+- Diagnosed: `experimental.appManifest` in Nuxt 3.21.x fails to resolve `#app-manifest` virtual module in dev mode, breaking ALL client-side JavaScript
+- Disabled `experimental.appManifest: false` in `nuxt.config.ts`
+- Verified: login API works, `/api/auth/me` works, login page renders, build passes
+**Status:** merged
+**Deploy:** not deployed

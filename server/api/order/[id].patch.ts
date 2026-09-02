@@ -1,10 +1,12 @@
 // PATCH /api/order/:id — advance an order's status (kitchen/waiter action).
-// Enforces the per-type state machine, records the transition on the hash-chained
-// ledger, and (for cancellations) requires a reason. Staff-only.
+// Uses the order state machine: enforces valid transitions per channel + actor.
+// Records every transition on the hash-chained ledger.
 import { getOrder, updateOrderStatus, appendLedger, getLedgerHead, setLedgerHead } from "../../utils/db.ts";
 import { parseTransitionInput } from "../../utils/validate.ts";
 import { handle } from "../../utils/handle.ts";
-import { assertTransitionForType, transitionRequiresNote, appendEvent } from "../../utils/domain.ts";
+import { appendEvent } from "../../utils/domain.ts";
+import { canTransition, getTransition } from "../../utils/orderStateMachine.ts";
+import type { OrderActor } from "../../utils/orderStateMachine.ts";
 
 export default defineEventHandler(handle(async (event) => {
   const id = getRouterParam(event, "id") ?? "";
@@ -13,23 +15,48 @@ export default defineEventHandler(handle(async (event) => {
 
   const input = parseTransitionInput(await readBody(event));
   const from = order.status;
+  const to = input.status;
 
-  // Cancellations need a reason — the ledger must be able to explain why.
-  if (transitionRequiresNote(input.status) && !input.reason) {
+  // Resolve actor from request (staff role or customer via token).
+  const actor = resolveActor(event, order);
+
+  // Validate transition via state machine.
+  if (!canTransition(from, to, order.channel, actor)) {
+    throw createError({
+      statusCode: 409,
+      message: `Illegal transition: ${from} → ${to} for ${order.channel} order as ${actor}`,
+    });
+  }
+
+  // Cancellations need a reason.
+  if (to === "cancelled" && !input.reason) {
     throw createError({ statusCode: 422, message: "a reason is required when cancelling" });
   }
-  // Type-aware gate: e.g. retail skips `preparing`, terminal statuses are stuck.
-  assertTransitionForType(order.orderType, from, input.status);
 
-  updateOrderStatus(id, input.status);
+  // Apply transition.
+  updateOrderStatus(id, to);
 
+  // Record on ledger.
   const head = getLedgerHead(id);
   const ev = await appendEvent({
-    orderId: id, type: input.status === "cancelled" ? "cancelled" : "status_changed",
-    status: input.status, note: input.reason, actor: order.createdBy, at: Date.now(), prevHash: head,
+    orderId: id, type: to === "cancelled" ? "cancelled" : "status_changed",
+    status: to, note: input.reason, actor: order.createdBy, at: Date.now(), prevHash: head,
   });
   appendLedger(ev);
   setLedgerHead(id, ev.hash);
 
-  return { id, status: input.status, hash: ev.hash };
+  // Return the transition's side effects so the caller can trigger them.
+  const transition = getTransition(from, to);
+
+  return { id, status: to, hash: ev.hash, effects: transition?.effect ?? "none" };
 }));
+
+/**
+ * Resolve who is making this request: staff (from session) or customer (from order token).
+ * For now, all API callers are staff. Customer-facing transitions go through a separate endpoint.
+ */
+function resolveActor(event: any, order: any): OrderActor {
+  // TODO: distinguish customer vs staff via auth token vs session
+  // For now, default to "staff" — kitchen/waiter/manager all use this endpoint.
+  return "staff";
+}

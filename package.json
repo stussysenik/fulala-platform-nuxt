@@ -14,9 +14,11 @@
     "db:reset": "tsx server/db/reset.ts"
   },
   "dependencies": {
+    "@ark-ui/vue": "^5.39.1",
     "@fontsource/outfit": "^5.3.0",
     "@fontsource/poppins": "^5.3.0",
     "@phosphor-icons/vue": "^2.2.1",
+    "@zag-js/vue": "^1.43.3",
     "nuxt": "^3.17.0",
     "qrcode": "^1.5.4",
     "vue": "^3.5.0"
