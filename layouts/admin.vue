@@ -263,19 +263,19 @@ async function handleLogout() {
 .paper-nav-section {
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
-  padding-top: 0.6rem;
+  gap: 0.35rem;
+  padding-top: 0.75rem;
 }
 .paper-nav-section:first-child {
   padding-top: 0.25rem;
 }
 .paper-nav-section-label {
-  font-size: 0.62rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #999;
-  padding: 0.3rem 0.75rem 0.2rem;
+  color: #777;
+  padding: 0.4rem 0.85rem 0.25rem;
 }
 .paper-nav-section-settings {
   margin-top: auto;
@@ -286,24 +286,30 @@ async function handleLogout() {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.55rem 0.75rem;
+  padding: 0.65rem 0.85rem;
   border-radius: 0.5rem;
   text-decoration: none;
   color: #525252;
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   font-weight: 500;
   transition: all 0.2s ease;
   position: relative;
+  background: #fff;
+  border: 1px solid #E8E8E4;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 .paper-nav-item:hover {
-  background: rgba(232, 54, 54, 0.06);
+  border-color: #E83636;
+  box-shadow: 0 2px 8px rgba(232, 54, 54, 0.1);
   color: #2C2C2C;
-  transform: translateX(2px);
+  transform: translateY(-1px);
 }
 .paper-nav-active {
-  background: rgba(232, 54, 54, 0.1) !important;
+  background: rgba(232, 54, 54, 0.06) !important;
+  border-color: #E83636 !important;
   color: #E83636 !important;
   font-weight: 600;
+  box-shadow: 0 2px 8px rgba(232, 54, 54, 0.12) !important;
 }
 .paper-nav-icon {
   width: 1.2rem;
