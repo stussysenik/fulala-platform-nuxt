@@ -6,6 +6,5 @@ export default defineEventHandler(handle(async (event) => {
   const body = await readBody(event);
   const tableId = body?.tableId as string | undefined;
   if (!tableId) throw new Error("tableId is required");
-  const baseUrl = getRequestURL(event).origin;
-  return { qr: provisionQr(tableId, baseUrl) };
+  return { qr: provisionQr(tableId, useRuntimeConfig(event).public.siteUrl) };
 }));

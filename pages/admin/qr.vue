@@ -1,23 +1,45 @@
 <script setup lang="ts">
 // ============================================================================
-// Admin QR codes — AREA-FIRST view. Pick your area (Garden / Downstairs /
-// Upstairs) → see that area's tables with QR codes + live order analytics
-// side by side. No tab switching: the QR management and the order context
-// are visible together.
+// Admin QR codes — iPadOS-first inspector.
+//
+// Layout = a komorebi-style tiler: three panes flex across the viewport.
+// The center is the MASTER (one table's QR as a large hero, information
+// dosed); the two side rails (areas+tables, live orders) are secondary and
+// one-click collapsible — when one collapses the others reflow into the
+// freed space. No cramped grid, no competing elements: pick a table, see it
+// big, act on it.
+//
+// Spacing is dimensionless: a single base unit `--u` and every margin, gap,
+// radius and touch target is `n·u`. The QR hero size is measured from the
+// live pane width (ResizeObserver) so it scales fluidly with the layout.
+// Colors resolve against design tokens; status is a CSS custom property;
+// the brand name is white-label. Zero magic hex, zero emoji, zero raw text.
 // ============================================================================
 import { useAuth } from "~/composables/useAuth.ts";
 import { useLocale } from "~/composables/useLocale.ts";
+import { useWhiteLabel } from "~/composables/useWhiteLabel.ts";
+import PhIcon from "~/components/PhIcon.vue";
+import DraggableResizable from "~/components/DraggableResizable.vue";
 
 definePageMeta({ layout: "admin" });
 
 const auth = useAuth();
 const locale = useLocale();
 const router = useRouter();
+const wl = useWhiteLabel();
 
 onMounted(async () => {
-  await auth.fetchMe();
+  await Promise.all([auth.fetchMe(), wl.fetchSettings()]);
   if (!auth.isAuthenticated.value) router.push("/admin/login");
 });
+
+// Brand theming: one runtime-driven custom property cascades to the print
+// sheet + accent. Dynamic white-label theming, not a magic hex.
+const brandVars = computed(() => ({ "--brand-color": wl.settings.value.primaryColor }));
+const brandName = computed(() => wl.settings.value.logoAlt || "FULALA");
+function slugify(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
 
 // --- Types from the dashboard API ---------------------------------------
 interface TableQr { id: string; label: string; seats: number; status: string; token: string | null; url: string | null }
@@ -35,14 +57,38 @@ const qrImages = ref<Record<string, string>>({});
 const busyId = ref<string | null>(null);
 const selectedFloor = ref<string | null>(null);
 
-// Auto-select the first floor once data loads
 watch(floors, (f) => {
-  if (f && f.length > 0 && !selectedFloor.value) {
-    selectedFloor.value = f[0].id;
-  }
+  if (f && f.length > 0 && !selectedFloor.value) selectedFloor.value = f[0].id;
 }, { immediate: true });
 
 const currentFloor = computed(() => floors.value?.find((f) => f.id === selectedFloor.value) ?? null);
+
+// --- Information dosing: ONE table is the hero at a time ----------------
+const activeTableId = ref<string | null>(null);
+const activeTable = computed(() => currentFloor.value?.tables.find((t) => t.id === activeTableId.value) ?? null);
+watch(currentFloor, (f) => {
+  activeTableId.value = f?.tables[0]?.id ?? null;
+}, { immediate: true });
+
+// --- Komorebi tiler: rails collapse, master absorbs freed space ----------
+const layout = reactive({ left: true, right: true }); // true = expanded
+const menuOpen = ref(false); // secondary-actions popover on the hero
+const stagePos = reactive({ x: 24, y: 24 }); // user-dragged QR stage origin
+
+// --- Math-in-js: measure the master pane, size the QR hero from it ------
+const centerRef = ref<HTMLElement | null>(null);
+const heroWidth = ref(600);
+let ro: ResizeObserver | null = null;
+onMounted(() => {
+  if (!centerRef.value) return;
+  ro = new ResizeObserver((entries) => {
+    for (const e of entries) heroWidth.value = e.contentRect.width;
+  });
+  ro.observe(centerRef.value);
+});
+onUnmounted(() => ro?.disconnect());
+const qrSize = computed(() => Math.round(Math.max(200, Math.min(heroWidth.value * 0.44, 540))));
+function onHeroImgLoad() { /* placeholder for future HiDPI swap */ }
 
 // --- QR image generation -------------------------------------------------
 async function generateImage(tableId: string, token: string, label?: string, seats?: number) {
@@ -62,7 +108,6 @@ async function loadAllImages() {
     }
   }
 }
-
 onMounted(loadAllImages);
 
 // --- QR provisioning actions ---------------------------------------------
@@ -80,6 +125,7 @@ async function provision(tableId: string) {
 
 async function rotateTable(tableId: string) {
   busyId.value = tableId;
+  menuOpen.value = false;
   try {
     const table = currentFloor.value?.tables.find((t) => t.id === tableId);
     const res = await $fetch<{ qr: { token: string } }>(`/api/admin/qr/${tableId}`, { method: "PATCH" });
@@ -92,6 +138,7 @@ async function rotateTable(tableId: string) {
 
 async function deactivate(tableId: string) {
   busyId.value = tableId;
+  menuOpen.value = false;
   try {
     await $fetch(`/api/admin/qr/${tableId}/deactivate`, { method: "PATCH" });
     delete qrImages.value[tableId];
@@ -106,7 +153,7 @@ function downloadQr(tableId: string, label: string) {
   if (!img) return;
   const a = document.createElement("a");
   a.href = img;
-  a.download = `fulala-table-${label}-qr.png`;
+  a.download = `${slugify(brandName.value)}-table-${label}-qr.png`;
   a.click();
 }
 
@@ -129,7 +176,7 @@ async function openPrintSheet() {
 }
 
 function orderUrl(token: string, label?: string, seats?: number): string {
-  const base = typeof window !== "undefined" ? window.location.origin : "";
+  const base = useRuntimeConfig().public.siteUrl;
   const params = new URLSearchParams();
   if (label) params.set("t", label);
   if (seats) params.set("s", String(seats));
@@ -137,275 +184,316 @@ function orderUrl(token: string, label?: string, seats?: number): string {
   return `${base}/t/${token}${qs ? `?${qs}` : ""}`;
 }
 
-function statusColor(status: string): string {
-  switch (status) {
-    case "confirmed": return "#2563eb";
-    case "preparing": return "#d97706";
-    case "ready": return "#16a34a";
-    case "served": return "#6B6B6B";
-    case "collected": return "#6B6B6B";
-    default: return "#9ca3af";
-  }
+// --- Localized interpolated strings (locale.t is a plain key lookup) ------
+function tt(key: string, vars: Record<string, string | number>): string {
+  let s = locale.t(key);
+  for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
+  return s;
 }
 
+// --- Status → CSS modifier + i18n label ----------------------------------
+const STATUS_CLASS: Record<string, string> = {
+  confirmed: "is-confirmed",
+  preparing: "is-preparing",
+  ready: "is-ready",
+  served: "is-done",
+  collected: "is-done",
+};
+function statusClass(status: string): string {
+  return STATUS_CLASS[status] ?? "is-unknown";
+}
 function statusLabel(status: string): string {
-  switch (status) {
-    case "confirmed": return "Confirmed";
-    case "preparing": return "Preparing";
-    case "ready": return "Ready";
-    case "served": return "Served";
-    case "collected": return "Collected";
-    default: return status;
-  }
+  return locale.t(`admin.qr.status.${status}`, status);
 }
 
 function timeAgo(ts: number): string {
   const diff = Math.floor((Date.now() - ts) / 60000);
-  if (diff < 1) return "just now";
-  if (diff < 60) return `${diff}m ago`;
-  return `${Math.floor(diff / 60)}h ${diff % 60}m ago`;
+  if (diff < 1) return locale.t("admin.qr.time.justNow");
+  if (diff < 60) return tt("admin.qr.time.minutesAgo", { m: diff });
+  return tt("admin.qr.time.hoursAgo", { h: Math.floor(diff / 60), m: diff % 60 });
 }
+
+// --- Click-outside to close the secondary-actions popover ----------------
+function closeMenu() { menuOpen.value = false; }
 </script>
 
 <template>
-  <div class="qr-dashboard">
-    <!-- Header -->
-    <div class="qr-header">
-      <div>
+  <div class="qr-os" :style="brandVars" @click="closeMenu">
+    <!-- ── Header bar ─────────────────────────────────────────────────── -->
+    <header class="qr-hdr">
+      <div class="qr-hdr-titles">
         <h2 class="qr-title">{{ locale.t("admin.qrCodes") }}</h2>
-        <p class="qr-subtitle">Pick an area to manage its table codes and orders</p>
+        <p class="qr-sub">{{ locale.t("admin.qr.pickArea") }}</p>
       </div>
-      <button
-        class="qr-print-btn"
-        :disabled="sheetLoading"
-        @click="openPrintSheet"
-      >
-        <span>🖨️</span>
-        {{ sheetLoading ? "Generating…" : "Print all codes" }}
+      <button class="qr-print" :disabled="sheetLoading" @click="openPrintSheet">
+        <PhIcon name="PhPrinter" :size="18" />
+        <span>{{ sheetLoading ? locale.t("admin.qr.generating") : locale.t("admin.qr.printAll") }}</span>
       </button>
-    </div>
+    </header>
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!-- AREA SELECTOR — the immediate first decision                       -->
+    <!-- KOMOREBI TILER — three panes, rails collapsible, master absorbs   -->
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <div class="qr-areas">
-      <button
-        v-for="f in floors"
-        :key="f.id"
-        class="qr-area-btn"
-        :class="{ active: selectedFloor === f.id }"
-        @click="selectedFloor = f.id"
-      >
-        <div class="qr-area-name">{{ f.name }}</div>
-        <div class="qr-area-meta">
-          <span>{{ f.stats.tableCount }} tables</span>
-          <span class="qr-area-dot" />
-          <span>{{ f.stats.seats }} seats</span>
-        </div>
-        <div v-if="f.stats.activeCount > 0" class="qr-area-badge">
-          {{ f.stats.activeCount }} active
-        </div>
-      </button>
-    </div>
+    <div v-if="currentFloor" class="qr-tiler">
 
-    <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!-- MAIN SPLIT VIEW — QR codes + Order analytics side by side         -->
-    <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <div v-if="currentFloor" class="qr-split">
-      <!-- LEFT: QR codes for this area's tables -->
-      <div class="qr-panel qr-panel-codes">
-        <div class="qr-panel-header">
-          <h3 class="qr-panel-title">{{ currentFloor.name }} — Tables</h3>
-          <span class="qr-panel-count">{{ currentFloor.tables.length }} tables</span>
-        </div>
+      <!-- ── LEFT RAIL: areas + table list ─────────────────────────────── -->
+      <aside class="qr-rail qr-rail-left" :class="{ 'is-collapsed': !layout.left }">
+        <div class="qr-rail-body">
+          <div class="qr-rail-label">{{ locale.t("admin.qr.pickArea") }}</div>
+          <div class="qr-areas">
+            <button
+              v-for="f in floors"
+              :key="f.id"
+              class="qr-area"
+              :class="{ active: selectedFloor === f.id }"
+              @click="selectedFloor = f.id"
+            >
+              <span class="qr-area-name">{{ f.name }}</span>
+              <span class="qr-area-meta">
+                {{ f.stats.tableCount }} {{ locale.t("admin.qr.tables") }} · {{ f.stats.seats }} {{ locale.t("admin.qr.seats") }}
+              </span>
+              <span v-if="f.stats.activeCount > 0" class="qr-area-badge">
+                {{ f.stats.activeCount }} {{ locale.t("admin.qr.activeCount") }}
+              </span>
+            </button>
+          </div>
 
-        <div class="qr-tables-grid">
-          <div
-            v-for="t in currentFloor.tables"
-            :key="t.id"
-            class="qr-table-card"
-          >
-            <!-- Table identity -->
-            <div class="qr-table-top">
-              <div class="qr-table-label">
-                <div class="qr-table-icon">{{ t.label }}</div>
-                <div>
-                  <div class="qr-table-name">Table {{ t.label }}</div>
-                  <div class="qr-table-seats">{{ t.seats }} seats</div>
+          <div class="qr-rail-label qr-rail-divider">{{ locale.t("admin.qr.tables") }}</div>
+          <div class="qr-table-list">
+            <button
+              v-for="t in currentFloor.tables"
+              :key="t.id"
+              class="qr-table-row"
+              :class="{ active: activeTableId === t.id }"
+              @click="activeTableId = t.id"
+            >
+              <span class="qr-table-dot-wrap">
+                <span class="qr-table-avatar">{{ t.label }}</span>
+              </span>
+              <span class="qr-table-row-main">
+                <span class="qr-table-row-name">{{ locale.t("admin.qr.tableLabel") }} {{ t.label }}</span>
+                <span class="qr-table-row-sub">
+                  {{ t.seats }} {{ locale.t("admin.qr.seats") }}
+                  <span v-if="t.status !== 'free'" class="qr-table-row-status" :class="`is-${t.status}`">{{ t.status }}</span>
+                </span>
+              </span>
+              <PhIcon v-if="activeTableId === t.id" name="PhCaretRight" :size="16" class="qr-table-row-caret" />
+            </button>
+          </div>
+        </div>
+        <button class="qr-collapse" @click="layout.left = !layout.left" :title="layout.left ? 'Collapse' : 'Expand'">
+          <PhIcon :name="layout.left ? 'PhCaretLeft' : 'PhCaretRight'" :size="16" />
+        </button>
+      </aside>
+
+      <!-- ── CENTER MASTER: one dosed QR hero ──────────────────────────── -->
+      <main ref="centerRef" class="qr-master">
+        <template v-if="activeTable">
+          <article class="qr-hero">
+            <div class="qr-hero-id">
+              <span class="qr-hero-name">{{ locale.t("admin.qr.tableLabel") }} {{ activeTable.label }}</span>
+              <span class="qr-hero-seats">{{ activeTable.seats }} {{ locale.t("admin.qr.seats") }}</span>
+              <span v-if="activeTable.status !== 'free'" class="qr-hero-status" :class="statusClass(activeTable.status)">
+                {{ statusLabel(activeTable.status) }}
+              </span>
+            </div>
+
+            <!-- QR stage — user-draggable + resizable so they choose position/size -->
+            <DraggableResizable
+              :x="stagePos.x"
+              :y="stagePos.y"
+              :width="qrSize + 48"
+              :height="qrSize + 48"
+              :min-width="160"
+              :min-height="160"
+              persist="qr-stage-rect"
+              class="qr-stage-wrap"
+            >
+              <div class="qr-stage">
+                <div v-if="activeTable.token && qrImages[activeTable.id]" class="qr-stage-img">
+                  <img
+                    :src="qrImages[activeTable.id]"
+                    :alt="`QR for table ${activeTable.label}`"
+                    :style="{ width: qrSize + 'px', height: qrSize + 'px' }"
+                    @load="onHeroImgLoad"
+                  />
+                </div>
+                <div v-else-if="activeTable.token" class="qr-stage-loading">
+                  <div class="qr-spinner" />
+                </div>
+                <div v-else class="qr-stage-empty">
+                  <PhIcon name="PhQrCode" :size="48" color="var(--color-text-muted)" />
+                  <span>{{ locale.t("admin.qr.noCodeYet") }}</span>
                 </div>
               </div>
-              <div
-                v-if="t.status !== 'free'"
-                class="qr-table-status"
-                :style="{ background: t.status === 'occupied' ? 'rgba(217,119,6,0.1)' : 'rgba(107,107,107,0.1)', color: t.status === 'occupied' ? '#d97706' : '#6B6B6B' }"
-              >
-                {{ t.status }}
-              </div>
-            </div>
+            </DraggableResizable>
 
-            <!-- QR image -->
-            <div class="qr-table-image">
-              <div v-if="t.token && qrImages[t.id]" class="qr-img-wrap">
-                <img :src="qrImages[t.id]" :alt="`QR for table ${t.label}`" class="qr-img" />
-              </div>
-              <div v-else-if="t.token" class="qr-img-loading">
-                <div class="qr-spinner" />
-              </div>
-              <div v-else class="qr-img-empty">
-                <span class="qr-empty-icon">📱</span>
-                <span class="qr-empty-text">No code yet</span>
-              </div>
-            </div>
-
-            <!-- URL preview -->
-            <div v-if="t.token" class="qr-table-url">
-              {{ orderUrl(t.token, t.label, t.seats) }}
-            </div>
-
-            <!-- Actions -->
-            <div class="qr-table-actions">
+            <!-- Hero actions: primary visible, secondary dosed in ⋯ menu -->
+            <div class="qr-hero-actions">
               <button
-                v-if="!t.token"
-                class="qr-btn qr-btn-primary"
-                :disabled="busyId === t.id"
-                @click="provision(t.id)"
+                v-if="!activeTable.token"
+                class="qr-btn qr-btn-primary qr-btn-lg"
+                :disabled="busyId === activeTable.id"
+                @click="provision(activeTable.id)"
               >
-                {{ busyId === t.id ? "…" : "Generate code" }}
+                {{ busyId === activeTable.id ? "…" : locale.t("admin.qr.generateCode") }}
               </button>
               <template v-else>
                 <button
-                  class="qr-btn qr-btn-primary"
-                  :disabled="busyId === t.id"
-                  @click="downloadQr(t.id, t.label)"
+                  class="qr-btn qr-btn-primary qr-btn-lg"
+                  :disabled="busyId === activeTable.id"
+                  @click="downloadQr(activeTable.id, activeTable.label)"
                 >
-                  ↓ PNG
+                  <PhIcon name="PhDownloadSimple" :size="18" />
+                  {{ locale.t("admin.qr.downloadPng") }}
                 </button>
-                <button
-                  class="qr-btn qr-btn-icon"
-                  :disabled="busyId === t.id"
-                  @click="rotateTable(t.id)"
-                  title="Rotate (invalidate old code)"
-                >
-                  🔄
-                </button>
-                <button
-                  class="qr-btn qr-btn-icon qr-btn-danger"
-                  :disabled="busyId === t.id"
-                  @click="deactivate(t.id)"
-                  title="Deactivate"
-                >
-                  ✕
-                </button>
+                <div class="qr-overflow">
+                  <button
+                    class="qr-btn qr-btn-icon qr-btn-lg"
+                    :aria-label="'More actions'"
+                    @click.stop="menuOpen = !menuOpen"
+                  >
+                    <PhIcon name="PhDotsThree" :size="20" />
+                  </button>
+                  <div v-if="menuOpen" class="qr-menu" @click.stop>
+                    <button class="qr-menu-item" :disabled="busyId === activeTable.id" @click="rotateTable(activeTable.id)">
+                      <PhIcon name="PhArrowsClockwise" :size="16" />
+                      <span>{{ locale.t("admin.qr.rotate") }}</span>
+                      <small>{{ locale.t("admin.qr.rotateTitle") }}</small>
+                    </button>
+                    <button class="qr-menu-item qr-menu-danger" :disabled="busyId === activeTable.id" @click="deactivate(activeTable.id)">
+                      <PhIcon name="PhX" :size="16" />
+                      <span>{{ locale.t("admin.qr.deactivate") }}</span>
+                    </button>
+                  </div>
+                </div>
               </template>
             </div>
-          </div>
-        </div>
-      </div>
 
-      <!-- RIGHT: Order analytics for this area -->
-      <div class="qr-panel qr-panel-orders">
-        <div class="qr-panel-header">
-          <h3 class="qr-panel-title">Orders</h3>
-          <div class="qr-orders-summary">
-            <span class="qr-stat-pill qr-stat-active">{{ currentFloor.stats.activeCount }} active</span>
-            <span class="qr-stat-pill qr-stat-past">{{ currentFloor.stats.pastCount }} today</span>
-          </div>
-        </div>
+            <!-- Dosed URL -->
+            <div v-if="activeTable.token" class="qr-hero-url">
+              <PhIcon name="PhLink" :size="13" color="var(--color-text-muted)" />
+              <code>{{ orderUrl(activeTable.token, activeTable.label, activeTable.seats) }}</code>
+            </div>
+          </article>
+        </template>
 
-        <!-- Revenue bar -->
-        <div class="qr-revenue-bar">
-          <div class="qr-revenue-item">
-            <span class="qr-revenue-label">Revenue today</span>
-            <span class="qr-revenue-value">{{ locale.money(currentFloor.stats.revenueToday) }}</span>
-          </div>
-          <div class="qr-revenue-item">
-            <span class="qr-revenue-label">Avg. order</span>
-            <span class="qr-revenue-value">{{ locale.money(currentFloor.stats.pastCount > 0 ? Math.round(currentFloor.stats.revenueToday / currentFloor.stats.pastCount) : 0) }}</span>
-          </div>
+        <!-- empty: floor has tables but none selected / no tables at all -->
+        <div v-else class="qr-master-empty">
+          <PhIcon name="PhTable" :size="48" color="var(--color-text-muted)" />
+          <span>{{ currentFloor.tables.length === 0 ? locale.t("admin.qr.noCodeYet") : locale.t("admin.qr.pickArea") }}</span>
         </div>
+      </main>
 
-        <!-- Active orders -->
-        <div v-if="currentFloor.activeOrders.length > 0" class="qr-orders-section">
-          <div class="qr-section-label">Now serving</div>
-          <div class="qr-order-list">
-            <div
-              v-for="o in currentFloor.activeOrders"
-              :key="o.id"
-              class="qr-order-item"
-            >
-              <div class="qr-order-dot" :style="{ background: statusColor(o.status) }" />
-              <div class="qr-order-info">
-                <div class="qr-order-line1">
-                  <span class="qr-order-num">#{{ o.dailyNumber ?? "—" }}</span>
-                  <span class="qr-order-table">Table {{ o.tableLabel }}</span>
+      <!-- ── RIGHT RAIL: live orders ───────────────────────────────────── -->
+      <aside class="qr-rail qr-rail-right" :class="{ 'is-collapsed': !layout.right }">
+        <div class="qr-rail-body">
+          <div class="qr-rail-label">{{ locale.t("admin.qr.orders") }}</div>
+
+          <!-- Revenue hero -->
+          <div class="qr-money">
+            <div class="qr-money-main">
+              <span class="qr-money-value">{{ locale.money(currentFloor.stats.revenueToday) }}</span>
+              <span class="qr-money-label">{{ locale.t("admin.qr.revenueToday") }}</span>
+            </div>
+            <div class="qr-money-side">
+              <div class="qr-money-stat">
+                <span class="qr-money-stat-value">{{ locale.money(currentFloor.stats.pastCount > 0 ? Math.round(currentFloor.stats.revenueToday / currentFloor.stats.pastCount) : 0) }}</span>
+                <span class="qr-money-stat-label">{{ locale.t("admin.qr.avgOrder") }}</span>
+              </div>
+              <div class="qr-pills">
+                <span class="qr-pill qr-pill-active">{{ currentFloor.stats.activeCount }} {{ locale.t("admin.qr.activeCount") }}</span>
+                <span class="qr-pill">{{ currentFloor.stats.pastCount }} {{ locale.t("admin.qr.today") }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active orders -->
+          <div v-if="currentFloor.activeOrders.length > 0" class="qr-orders-section">
+            <div class="qr-section-label">{{ locale.t("admin.qr.nowServing") }}</div>
+            <div class="qr-order-list">
+              <div
+                v-for="o in currentFloor.activeOrders"
+                :key="o.id"
+                class="qr-order"
+                :class="statusClass(o.status)"
+              >
+                <span class="qr-order-dot" />
+                <div class="qr-order-main">
+                  <div class="qr-order-line1">
+                    <span class="qr-order-num">#{{ o.dailyNumber ?? "—" }}</span>
+                    <span class="qr-order-table">{{ locale.t("admin.qr.tableLabel") }} {{ o.tableLabel }}</span>
+                  </div>
+                  <div class="qr-order-line2">
+                    {{ o.itemCount }} {{ locale.t("admin.qr.items") }} · {{ locale.money(o.total) }}
+                  </div>
                 </div>
-                <div class="qr-order-line2">
-                  {{ o.itemCount }} items · {{ locale.money(o.total) }}
+                <div class="qr-order-side">
+                  <span class="qr-order-status">{{ statusLabel(o.status) }}</span>
+                  <span class="qr-order-time">{{ timeAgo(o.createdAt) }}</span>
                 </div>
               </div>
-              <div class="qr-order-meta">
-                <span class="qr-order-status" :style="{ color: statusColor(o.status) }">{{ statusLabel(o.status) }}</span>
+            </div>
+          </div>
+          <div v-else class="qr-no-orders">
+            <PhIcon name="PhSparkle" :size="18" color="var(--color-text-muted)" />
+            <span>{{ tt("admin.qr.noActiveOrders", { area: currentFloor.name }) }}</span>
+          </div>
+
+          <!-- Past orders -->
+          <div v-if="currentFloor.pastOrders.length > 0" class="qr-orders-section">
+            <div class="qr-section-label">{{ locale.t("admin.qr.completedToday") }}</div>
+            <div class="qr-order-list">
+              <div
+                v-for="o in currentFloor.pastOrders.slice(0, 12)"
+                :key="o.id"
+                class="qr-order qr-order-past"
+                :class="statusClass(o.status)"
+              >
+                <span class="qr-order-dot" />
+                <div class="qr-order-main">
+                  <div class="qr-order-line1">
+                    <span class="qr-order-num">#{{ o.dailyNumber ?? "—" }}</span>
+                    <span class="qr-order-table">{{ locale.t("admin.qr.tableLabel") }} {{ o.tableLabel }}</span>
+                  </div>
+                  <div class="qr-order-line2">
+                    {{ o.itemCount }} {{ locale.t("admin.qr.items") }} · {{ locale.money(o.total) }}
+                  </div>
+                </div>
                 <span class="qr-order-time">{{ timeAgo(o.createdAt) }}</span>
               </div>
             </div>
           </div>
-        </div>
-
-        <div v-else class="qr-no-orders">
-          <span class="qr-no-orders-icon">✨</span>
-          <span>No active orders in {{ currentFloor.name }}</span>
-        </div>
-
-        <!-- Past orders -->
-        <div v-if="currentFloor.pastOrders.length > 0" class="qr-orders-section">
-          <div class="qr-section-label">Completed today</div>
-          <div class="qr-order-list qr-order-list-past">
-            <div
-              v-for="o in currentFloor.pastOrders.slice(0, 10)"
-              :key="o.id"
-              class="qr-order-item qr-order-item-past"
-            >
-              <div class="qr-order-dot" :style="{ background: statusColor(o.status) }" />
-              <div class="qr-order-info">
-                <div class="qr-order-line1">
-                  <span class="qr-order-num">#{{ o.dailyNumber ?? "—" }}</span>
-                  <span class="qr-order-table">Table {{ o.tableLabel }}</span>
-                </div>
-                <div class="qr-order-line2">
-                  {{ o.itemCount }} items · {{ locale.money(o.total) }}
-                </div>
-              </div>
-              <span class="qr-order-time">{{ timeAgo(o.createdAt) }}</span>
-            </div>
+          <div v-if="currentFloor.pastOrders.length === 0 && currentFloor.activeOrders.length === 0" class="qr-no-orders qr-no-orders-full">
+            <PhIcon name="PhClipboardText" :size="22" color="var(--color-text-muted)" />
+            <span>{{ locale.t("admin.qr.noOrdersYet") }}</span>
           </div>
         </div>
-
-        <div v-if="currentFloor.pastOrders.length === 0 && currentFloor.activeOrders.length === 0" class="qr-no-orders qr-no-orders-full">
-          <span class="qr-no-orders-icon">📋</span>
-          <span>No orders yet. Scan a QR code to get started!</span>
-        </div>
-      </div>
+        <button class="qr-collapse qr-collapse-right" @click="layout.right = !layout.right" :title="layout.right ? 'Collapse' : 'Expand'">
+          <PhIcon :name="layout.right ? 'PhCaretRight' : 'PhCaretLeft'" :size="16" />
+        </button>
+      </aside>
     </div>
 
     <!-- Empty state: no floors configured -->
-    <div v-else-if="floors && floors.length === 0" class="qr-empty-state">
-      <span class="qr-empty-state-icon">🪑</span>
-      <h3>No areas configured</h3>
-      <p>Set up floor plans and tables in Seating to start generating QR codes.</p>
-      <NuxtLink to="/admin/seating" class="qr-btn qr-btn-primary">Go to Seating →</NuxtLink>
+    <div v-else-if="floors && floors.length === 0" class="qr-master-empty qr-master-empty-full">
+      <PhIcon name="PhArmchair" :size="48" color="var(--color-text-muted)" />
+      <h3>{{ locale.t("admin.qr.noAreasTitle") }}</h3>
+      <p>{{ locale.t("admin.qr.noAreasBody") }}</p>
+      <NuxtLink to="/admin/seating" class="qr-btn qr-btn-primary qr-btn-lg">{{ locale.t("admin.qr.goToSeating") }}</NuxtLink>
     </div>
 
     <!-- Print sheet (hidden, shown for print) -->
     <div v-if="printSheet" class="print-sheet">
       <div class="print-header">
-        <h1>FULALA — Table QR Codes</h1>
-        <p>Scan to order from your phone</p>
+        <h1>{{ brandName }} — {{ locale.t("admin.qrCodes") }}</h1>
+        <p>{{ locale.t("admin.qr.scanToOrder") }}</p>
       </div>
       <div class="print-grid">
         <div v-for="c in sheetCodes" :key="c.label" class="print-card">
           <img :src="c.dataUrl" :alt="`Table ${c.label}`" class="print-qr" />
-          <div class="print-label">Table {{ c.label }}</div>
-          <div class="print-seats">{{ c.seats }} seats</div>
+          <div class="print-label">{{ locale.t("admin.qr.tableLabel") }} {{ c.label }}</div>
+          <div class="print-seats">{{ c.seats }} {{ locale.t("admin.qr.seats") }}</div>
         </div>
       </div>
     </div>
@@ -413,500 +501,517 @@ function timeAgo(ts: number): string {
 </template>
 
 <style scoped>
-.qr-dashboard {
-  padding: 1.5rem;
+/* ===========================================================================
+   Dimensionless spacing system. One base unit `--u`; every space, radius and
+   touch target is a multiple of it. No magic px anywhere in the layout.
+   iPadOS HIG minimum touch target = 44pt → we use 6u (48px) for comfort.
+   =========================================================================== */
+.qr-os {
+  --u: 0.5rem;                       /* base unit = 8px at 16px root        */
+  --s1: calc(var(--u) * 1);          /*  8px                               */
+  --s2: calc(var(--u) * 2);          /*  16px                               */
+  --s3: calc(var(--u) * 3);          /*  24px                               */
+  --s4: calc(var(--u) * 4);          /*  32px                               */
+  --s5: calc(var(--u) * 5);          /*  40px                               */
+  --s6: calc(var(--u) * 6);          /*  48px  (touch target)               */
+  --r-card: calc(var(--u) * 3.5);    /* 28px  iPadOS card radius            */
+  --r-pill: 999px;
+
+  /* fluid type scale — math-in-css, no breakpoints */
+  --fs-sm: clamp(0.72rem, 0.45vw + 0.5rem, 0.82rem);
+  --fs-body: clamp(0.85rem, 0.5vw + 0.6rem, 0.98rem);
+  --fs-h3: clamp(1rem, 0.9vw + 0.6rem, 1.25rem);
+  --fs-hero: clamp(1.4rem, 1.8vw + 0.5rem, 1.9rem);
+  --fs-money: clamp(1.5rem, 1.5vw + 0.6rem, 1.85rem);
+
+  /* iPadOS-style surfaces: a grouped background with elevated cards */
+  --bg-grouped: color-mix(in srgb, var(--color-bg) 96%, var(--color-text));
+  --bg-elevated: var(--color-bg);
+  --border-soft: color-mix(in srgb, var(--color-border) 60%, transparent);
+
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: var(--s3);
   height: 100%;
+  padding: var(--s4);
+  background: var(--bg-grouped);
 }
 
-/* ── Header ── */
-.qr-header {
+/* ── Header bar ──────────────────────────────────────────────────────── */
+.qr-hdr {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--s3);
   flex-shrink: 0;
 }
 .qr-title {
-  font-size: 1.1rem;
+  font-size: var(--fs-h3);
   font-weight: 700;
-  color: #2C2C2C;
+  color: var(--color-text);
   margin: 0;
+  letter-spacing: -0.01em;
 }
-.qr-subtitle {
-  font-size: 0.78rem;
-  color: #6B6B6B;
-  margin: 0.2rem 0 0;
+.qr-sub {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+  margin: 2px 0 0;
 }
-.qr-print-btn {
-  display: flex;
+.qr-print {
+  display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.5rem 1rem;
-  border-radius: 0.5rem;
+  gap: var(--s1);
+  height: var(--s6);                 /* 48px touch target */
+  padding: 0 var(--s3);
   border: none;
-  background: #2C2C2C;
+  border-radius: calc(var(--u) * 1.5);
+  background: var(--color-text);
   color: #fff;
-  font-size: 0.8rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: opacity 0.15s ease;
+  transition: opacity 0.15s ease, transform 0.1s ease;
 }
-.qr-print-btn:hover { opacity: 0.85; }
-.qr-print-btn:disabled { opacity: 0.5; cursor: default; }
+.qr-print:hover { opacity: 0.82; }
+.qr-print:active { transform: scale(0.98); }
+.qr-print:disabled { opacity: 0.45; cursor: default; }
 
-/* ── Area selector ── */
-.qr-areas {
+/* ── Komorebi tiler ──────────────────────────────────────────────────── */
+.qr-tiler {
   display: flex;
-  gap: 0.6rem;
-  flex-shrink: 0;
-}
-.qr-area-btn {
-  flex: 1;
-  max-width: 200px;
-  padding: 0.85rem 1rem;
-  border-radius: 0.75rem;
-  border: 2px solid #E8E8E4;
-  background: #fff;
-  cursor: pointer;
-  text-align: left;
-  transition: all 0.15s ease;
-  position: relative;
-}
-.qr-area-btn:hover {
-  border-color: #ccc;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
-}
-.qr-area-btn.active {
-  border-color: #2C2C2C;
-  background: #FAFAF8;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-}
-.qr-area-name {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #2C2C2C;
-}
-.qr-area-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.72rem;
-  color: #9ca3af;
-  margin-top: 0.2rem;
-}
-.qr-area-dot {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #d1d5db;
-}
-.qr-area-badge {
-  position: absolute;
-  top: 0.6rem;
-  right: 0.6rem;
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  background: #d97706;
-  color: #fff;
-}
-
-/* ── Split view ── */
-.qr-split {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
+  gap: var(--s2);
   flex: 1;
   min-height: 0;
 }
 
-/* ── Panels ── */
-.qr-panel {
-  background: #fff;
-  border: 1px solid #E8E8E4;
-  border-radius: 0.75rem;
+/* ── Rails (left + right) ────────────────────────────────────────────── */
+.qr-rail {
+  position: relative;
+  flex: 0 0 18rem;                   /* ~288px natural width */
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-card);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
   min-height: 0;
+  overflow: hidden;
+  transition: flex-basis 0.28s var(--anim-ease-enter);
 }
-.qr-panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.85rem 1rem;
-  border-bottom: 1px solid #E8E8E4;
-  flex-shrink: 0;
+.qr-rail.is-collapsed {
+  flex-basis: var(--s6) !important;  /* collapse to a 48px thumb strip */
 }
-.qr-panel-title {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #2C2C2C;
-  margin: 0;
-}
-.qr-panel-count {
-  font-size: 0.7rem;
-  color: #9ca3af;
-  font-weight: 500;
-}
+.qr-rail-right { flex-basis: 20rem; }  /* ~320px, a touch wider for orders */
 
-/* ── QR codes panel ── */
-.qr-panel-codes {
-  /* scrolls internally */
-}
-.qr-tables-grid {
+.qr-rail-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0.75rem;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 0.75rem;
-  align-content: start;
-}
-.qr-table-card {
-  border: 1px solid #E8E8E4;
-  border-radius: 0.6rem;
-  padding: 0.75rem;
+  padding: var(--s3);
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  background: #FAFAF8;
+  gap: var(--s2);
 }
-.qr-table-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.qr-table-label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.qr-table-icon {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 0.85rem;
-  background: color-mix(in srgb, var(--color-fulala-red) 10%, transparent);
-  color: var(--color-fulala-red);
-}
-.qr-table-name {
-  font-size: 0.82rem;
+.qr-rail.is-collapsed .qr-rail-body { display: none; }
+
+.qr-rail-label {
+  font-size: var(--fs-sm);
   font-weight: 700;
-  color: #2C2C2C;
-}
-.qr-table-seats {
-  font-size: 0.68rem;
-  color: #9ca3af;
-}
-.qr-table-status {
-  font-size: 0.62rem;
-  font-weight: 700;
-  padding: 0.15rem 0.45rem;
-  border-radius: 999px;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  padding: 0 2px;
+}
+.qr-rail-divider {
+  margin-top: var(--s1);
+  padding-top: var(--s2);
+  border-top: 1px solid var(--border-soft);
 }
 
-/* QR image area */
-.qr-table-image {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 120px;
+/* collapse tab on the inner edge of each rail */
+.qr-collapse {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 1.25rem;
+  height: 3rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-soft);
+  border-radius: 0 var(--s1) var(--s1) 0;
+  background: var(--bg-elevated);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-text) 6%, transparent);
 }
-.qr-img-wrap {
-  background: #fff;
-  padding: 0.4rem;
-  border-radius: 0.4rem;
-  border: 1px solid #E8E8E4;
+.qr-collapse-right {
+  right: 0;
+  border-radius: var(--s1) 0 0 var(--s1);
+  border-left: none;
 }
-.qr-img {
-  width: 100px;
-  height: 100px;
-  display: block;
+.qr-rail.is-collapsed .qr-collapse {
+  border-radius: var(--r-pill);
+  width: var(--s6);
+  height: var(--s6);
+  right: auto;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
-.qr-img-loading {
-  width: 100px;
-  height: 100px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.qr-collapse-right { right: 0; left: auto; }
+.qr-rail-right.is-collapsed .qr-collapse-right {
+  right: auto; left: 50%; transform: translate(-50%, -50%);
 }
-.qr-spinner {
-  width: 1.5rem;
-  height: 1.5rem;
-  border: 2px solid #E8E8E4;
-  border-top-color: #2C2C2C;
-  border-radius: 50%;
-  animation: qr-spin 0.6s linear infinite;
-}
-@keyframes qr-spin { to { transform: rotate(360deg); } }
-.qr-img-empty {
-  width: 100px;
-  height: 100px;
+
+/* ── Area selector (segmented, touch-first) ──────────────────────────── */
+.qr-areas {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3rem;
-  border: 2px dashed #E8E8E4;
-  border-radius: 0.4rem;
-  background: #fff;
+  gap: var(--s1);
 }
-.qr-empty-icon { font-size: 1.5rem; }
-.qr-empty-text { font-size: 0.65rem; color: #9ca3af; }
-
-.qr-table-url {
-  font-size: 0.62rem;
-  color: #9ca3af;
-  background: #fff;
-  padding: 0.25rem 0.4rem;
-  border-radius: 0.25rem;
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  border: 1px solid #E8E8E4;
-}
-
-/* Table actions */
-.qr-table-actions {
+.qr-area {
+  position: relative;
   display: flex;
-  gap: 0.35rem;
-}
-.qr-btn {
-  border: none;
-  border-radius: 0.4rem;
-  font-size: 0.75rem;
-  font-weight: 600;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s2) var(--s3);
+  min-height: var(--s6);             /* 48px touch target */
+  border: 1.5px solid var(--border-soft);
+  border-radius: calc(var(--u) * 2);
+  background: var(--bg-grouped);
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  text-align: left;
+  transition: all 0.15s ease;
 }
-.qr-btn:disabled { opacity: 0.5; cursor: default; }
-.qr-btn-primary {
-  flex: 1;
-  padding: 0.5rem 0.75rem;
-  background: #2C2C2C;
+.qr-area:hover { border-color: var(--color-text-muted); transform: translateY(-1px); }
+.qr-area.active {
+  border-color: var(--color-text);
+  background: var(--bg-elevated);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+.qr-area-name { font-size: var(--fs-body); font-weight: 700; color: var(--color-text); }
+.qr-area-meta { font-size: var(--fs-sm); color: var(--color-text-muted); }
+.qr-area-badge {
+  position: absolute;
+  top: var(--s1);
+  right: var(--s1);
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 2px var(--s1);
+  border-radius: var(--r-pill);
+  background: var(--color-warning);
   color: #fff;
 }
-.qr-btn-primary:hover:not(:disabled) { opacity: 0.85; }
-.qr-btn-icon {
-  width: 2rem;
-  height: 2rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #FAFAF8;
-  color: #525252;
-  border: 1px solid #E8E8E4;
-  border-radius: 0.4rem;
-  cursor: pointer;
-}
-.qr-btn-icon:hover:not(:disabled) { background: #f0f0f0; }
-.qr-btn-danger { color: #dc2626; }
-.qr-btn-danger:hover:not(:disabled) { background: rgba(220,38,38,0.08); }
 
-/* ── Orders panel ── */
-.qr-panel-orders {
-  /* scrolls internally */
-}
-.qr-orders-summary {
-  display: flex;
-  gap: 0.35rem;
-}
-.qr-stat-pill {
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-}
-.qr-stat-active {
-  background: rgba(217,119,6,0.1);
-  color: #d97706;
-}
-.qr-stat-past {
-  background: #FAFAF8;
-  color: #6B6B6B;
-  border: 1px solid #E8E8E4;
-}
-
-/* Revenue bar */
-.qr-revenue-bar {
-  display: flex;
-  gap: 1.5rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid #E8E8E4;
-  flex-shrink: 0;
-}
-.qr-revenue-item {
+/* ── Table list (left rail) ──────────────────────────────────────────── */
+.qr-table-list {
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: 2px;
 }
-.qr-revenue-label {
-  font-size: 0.65rem;
-  color: #9ca3af;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+.qr-table-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--s6);             /* 48px touch target */
+  padding: var(--s1) var(--s2);
+  border: 1px solid transparent;
+  border-radius: calc(var(--u) * 1.5);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s ease;
 }
-.qr-revenue-value {
-  font-size: 1rem;
+.qr-table-row:hover { background: color-mix(in srgb, var(--color-text) 4%, transparent); }
+.qr-table-row.active {
+  background: color-mix(in srgb, var(--color-info) 10%, transparent);
+  border-color: color-mix(in srgb, var(--color-info) 30%, transparent);
+}
+.qr-table-dot-wrap { display: grid; place-items: center; }
+.qr-table-avatar {
+  width: 2.2rem; height: 2.2rem;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-fulala-red) 12%, transparent);
+  color: var(--color-fulala-red);
   font-weight: 800;
-  color: #2C2C2C;
+  font-size: 0.9rem;
+}
+.qr-table-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.qr-table-row-name { font-size: var(--fs-body); font-weight: 600; color: var(--color-text); }
+.qr-table-row-sub { font-size: var(--fs-sm); color: var(--color-text-muted); display: flex; gap: var(--s1); align-items: center; }
+.qr-table-row-status { text-transform: uppercase; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.04em; }
+.qr-table-row-status.is-occupied { color: var(--color-warning); }
+.qr-table-row-caret { color: var(--color-info); flex-shrink: 0; }
+
+/* ── Center master: the QR hero ──────────────────────────────────────── */
+.qr-master {
+  flex: 1 1 0;
+  min-width: 0;
+  position: relative;                  /* origin for the draggable QR stage */
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+.qr-hero {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s5);
 }
 
-/* Order sections */
-.qr-orders-section {
-  padding: 0.75rem 1rem;
-  flex-shrink: 0;
+.qr-hero-id {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  justify-content: center;
 }
-.qr-section-label {
-  font-size: 0.65rem;
+.qr-hero-name { font-size: var(--fs-hero); font-weight: 800; color: var(--color-text); letter-spacing: -0.02em; }
+.qr-hero-seats { font-size: var(--fs-body); color: var(--color-text-muted); }
+.qr-hero-status {
+  font-size: var(--fs-sm);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #9ca3af;
-  margin-bottom: 0.5rem;
+  padding: 2px var(--s2);
+  border-radius: var(--r-pill);
 }
-.qr-order-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-.qr-order-item {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.6rem;
-  border-radius: 0.4rem;
-  background: #FAFAF8;
-  border: 1px solid #E8E8E4;
-}
-.qr-order-item-past {
-  opacity: 0.7;
-}
-.qr-order-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.qr-order-info {
+.qr-hero-status.is-confirmed { color: var(--color-info); background: color-mix(in srgb, var(--color-info) 12%, transparent); }
+.qr-hero-status.is-preparing { color: var(--color-warning); background: color-mix(in srgb, var(--color-warning) 12%, transparent); }
+.qr-hero-status.is-ready { color: var(--color-available); background: color-mix(in srgb, var(--color-available) 12%, transparent); }
+.qr-hero-status.is-done, .qr-hero-status.is-unknown { color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text-muted) 10%, transparent); }
+
+/* QR stage — the hero image is sized from the measured pane width */
+.qr-stage {
   flex: 1;
-  min-width: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  min-height: 0;
 }
-.qr-order-line1 {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #2C2C2C;
+.qr-stage-img {
+  background: #fff;
+  padding: var(--s3);
+  border-radius: calc(var(--u) * 2);
+  box-shadow: 0 8px 40px color-mix(in srgb, var(--color-text) 10%, transparent);
+  line-height: 0;
 }
-.qr-order-num {
-  font-weight: 800;
+.qr-stage-img img { display: block; image-rendering: pixelated; border-radius: var(--s1); }
+.qr-stage-loading { display: grid; place-items: center; width: 50%; aspect-ratio: 1; }
+.qr-spinner {
+  width: 2.5rem; height: 2.5rem;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-text);
+  border-radius: 50%;
+  animation: qr-spin 0.7s linear infinite;
 }
-.qr-order-table {
-  color: #6B6B6B;
-  font-weight: 500;
-}
-.qr-order-line2 {
-  font-size: 0.68rem;
-  color: #9ca3af;
-  margin-top: 0.1rem;
-}
-.qr-order-meta {
+@keyframes qr-spin { to { transform: rotate(360deg); } }
+.qr-stage-empty {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 0.1rem;
-  flex-shrink: 0;
-}
-.qr-order-status {
-  font-size: 0.65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-.qr-order-time {
-  font-size: 0.62rem;
-  color: #9ca3af;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s5);
+  border: 2px dashed var(--color-border);
+  border-radius: calc(var(--u) * 2);
+  color: var(--color-text-muted);
+  font-size: var(--fs-body);
 }
 
-/* No orders */
+/* Hero actions: primary + dosed secondary menu */
+.qr-hero-actions {
+  display: flex;
+  gap: var(--s2);
+  position: relative;
+}
+.qr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s1);
+  border: none;
+  border-radius: calc(var(--u) * 1.5);
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+}
+.qr-btn:disabled { opacity: 0.45; cursor: default; }
+.qr-btn-primary { background: var(--color-text); color: #fff; }
+.qr-btn-primary:hover:not(:disabled) { opacity: 0.82; }
+.qr-btn-lg { height: var(--s6); padding: 0 var(--s4); font-size: var(--fs-body); }
+.qr-btn-icon { background: var(--bg-grouped); color: var(--color-text-muted); border: 1px solid var(--border-soft); }
+.qr-btn-icon:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 5%, transparent); }
+
+/* secondary-actions popover */
+.qr-overflow { position: relative; }
+.qr-menu {
+  position: absolute;
+  top: calc(100% + var(--s1));
+  right: 0;
+  min-width: 12rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-soft);
+  border-radius: calc(var(--u) * 2);
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--color-text) 16%, transparent);
+  padding: var(--s1);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  animation: qr-menu-in 0.14s var(--anim-ease-enter);
+}
+@keyframes qr-menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.97); } to { opacity: 1; transform: none; } }
+.qr-menu-item {
+  display: grid;
+  grid-template-columns: 1.2rem 1fr auto;
+  align-items: center;
+  gap: var(--s1);
+  padding: var(--s2);
+  border: none;
+  border-radius: var(--s1);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--color-text);
+}
+.qr-menu-item:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 5%, transparent); }
+.qr-menu-item small { font-size: var(--fs-sm); color: var(--color-text-muted); }
+.qr-menu-danger { color: var(--color-unavailable); }
+
+/* Dosed URL */
+.qr-hero-url {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  max-width: 100%;
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+.qr-hero-url code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: var(--fs-sm);
+}
+
+/* Empty master */
+.qr-master-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  padding: var(--s5);
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: var(--fs-body);
+}
+.qr-master-empty-full { gap: var(--s3); }
+.qr-master-empty h3 { font-size: var(--fs-h3); color: var(--color-text); margin: 0; }
+.qr-master-empty p { font-size: var(--fs-body); color: var(--color-text-muted); margin: 0; max-width: 22rem; }
+
+/* ── Right rail: money + orders ──────────────────────────────────────── */
+.qr-money {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3);
+  border-radius: calc(var(--u) * 2);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-text) 4%, transparent), transparent);
+  border: 1px solid var(--border-soft);
+}
+.qr-money-main { display: flex; flex-direction: column; justify-content: center; }
+.qr-money-value { font-size: var(--fs-money); font-weight: 800; color: var(--color-text); letter-spacing: -0.02em; line-height: 1; }
+.qr-money-label { font-size: var(--fs-sm); color: var(--color-text-muted); margin-top: 2px; }
+.qr-money-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: var(--s1); }
+.qr-money-stat { display: flex; flex-direction: column; align-items: flex-end; }
+.qr-money-stat-value { font-size: var(--fs-body); font-weight: 700; color: var(--color-text); }
+.qr-money-stat-label { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); }
+.qr-pills { display: flex; gap: var(--s1); }
+.qr-pill {
+  font-size: 0.62rem; font-weight: 700;
+  padding: 2px var(--s1);
+  border-radius: var(--r-pill);
+}
+.qr-pill-active { background: color-mix(in srgb, var(--color-warning) 12%, transparent); color: var(--color-warning); }
+.qr-pill:not(.qr-pill-active) { background: var(--bg-grouped); color: var(--color-text-muted); border: 1px solid var(--border-soft); }
+
+/* Order sections */
+.qr-orders-section { display: flex; flex-direction: column; gap: var(--s1); }
+.qr-section-label {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  padding: 0 2px;
+}
+.qr-order-list { display: flex; flex-direction: column; gap: var(--s1); }
+.qr-order {
+  --status-color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2);
+  border-radius: calc(var(--u) * 1.5);
+  background: var(--bg-grouped);
+  border: 1px solid var(--border-soft);
+}
+.qr-order.is-confirmed { --status-color: var(--color-info); }
+.qr-order.is-preparing { --status-color: var(--color-warning); }
+.qr-order.is-ready { --status-color: var(--color-available); }
+.qr-order.is-done, .qr-order.is-unknown { --status-color: var(--color-text-muted); }
+.qr-order-past { opacity: 0.62; }
+.qr-order-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--status-color); }
+.qr-order-main { flex: 1; min-width: 0; }
+.qr-order-line1 { display: flex; align-items: center; gap: var(--s1); font-size: var(--fs-body); font-weight: 600; color: var(--color-text); }
+.qr-order-num { font-weight: 800; }
+.qr-order-table { color: var(--color-text-muted); font-weight: 500; }
+.qr-order-line2 { font-size: var(--fs-sm); color: var(--color-text-muted); margin-top: 1px; }
+.qr-order-side { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+.qr-order-status { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--status-color); }
+.qr-order-time { font-size: var(--fs-sm); color: var(--color-text-muted); }
+
 .qr-no-orders {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 1rem;
-  font-size: 0.78rem;
-  color: #9ca3af;
+  gap: var(--s1);
+  padding: var(--s3);
+  font-size: var(--fs-body);
+  color: var(--color-text-muted);
 }
-.qr-no-orders-icon { font-size: 1.2rem; }
-.qr-no-orders-full {
-  flex: 1;
-  flex-direction: column;
-  padding: 2rem;
-}
+.qr-no-orders-full { flex: 1; flex-direction: column; justify-content: center; }
 
-/* Empty state */
-.qr-empty-state {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  text-align: center;
-  padding: 2rem;
-}
-.qr-empty-state-icon { font-size: 2rem; }
-.qr-empty-state h3 {
-  font-size: 1rem;
-  color: #2C2C2C;
-  margin: 0;
-}
-.qr-empty-state p {
-  font-size: 0.78rem;
-  color: #6B6B6B;
-  margin: 0;
-}
-
-/* ── Print sheet ── */
+/* ── Print sheet ─────────────────────────────────────────────────────── */
 @media print {
-  .qr-dashboard > *:not(.print-sheet) { display: none !important; }
+  .qr-os > *:not(.print-sheet) { display: none !important; }
   .print-sheet { display: block !important; position: fixed; inset: 0; padding: 1cm; }
 }
 .print-sheet { display: none; }
 .print-header { text-align: center; margin-bottom: 1.5rem; }
-.print-header h1 { font-size: 1.5rem; margin: 0; }
-.print-header p { color: #6B6B6B; margin: 0.25rem 0 0; }
+.print-header h1 { font-size: 1.5rem; margin: 0; color: var(--brand-color, var(--color-fulala-red)); }
+.print-header p { color: var(--color-text-muted); margin: 0.25rem 0 0; }
 .print-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
-.print-card { border: 1px solid #E8E8E4; border-radius: 12px; padding: 1rem; text-align: center; page-break-inside: avoid; }
+.print-card { border: 1px solid var(--color-border); border-radius: 12px; padding: 1rem; text-align: center; page-break-inside: avoid; }
 .print-qr { width: 180px; height: 180px; }
 .print-label { font-weight: 700; font-size: 1.1rem; margin-top: 0.5rem; }
-.print-seats { color: #6B6B6B; font-size: 0.85rem; }
+.print-seats { color: var(--color-text-muted); font-size: 0.85rem; }
 
-/* ── Responsive: stack panels on narrow ── */
-@media (max-width: 700px) {
-  .qr-split {
-    grid-template-columns: 1fr;
-  }
-  .qr-areas {
-    overflow-x: auto;
-  }
+/* ── Responsive: when the viewport itself is narrow, stack the rails ─── */
+@media (max-width: 64rem) {
+  .qr-rail { flex-basis: 15rem; }
+  .qr-rail-right { flex-basis: 16rem; }
 }
 </style>

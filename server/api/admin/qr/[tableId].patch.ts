@@ -4,6 +4,5 @@ import { handle } from "../../../utils/handle.ts";
 
 export default defineEventHandler(handle(async (event) => {
   const tableId = getRouterParam(event, "tableId")!;
-  const baseUrl = getRequestURL(event).origin;
-  return { qr: rotateQr(tableId, baseUrl) };
+  return { qr: rotateQr(tableId, useRuntimeConfig(event).public.siteUrl) };
 }));

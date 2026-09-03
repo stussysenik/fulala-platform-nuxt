@@ -4,7 +4,7 @@ import { listDiningTables, getDb } from "../../../utils/db.ts";
 import { handle } from "../../../utils/handle.ts";
 
 export default defineEventHandler(handle(async (event) => {
-  const origin = getRequestURL(event).origin;
+  const origin = useRuntimeConfig(event).public.siteUrl;
   const tables = listDiningTables(true);
 
   const results = await Promise.all(

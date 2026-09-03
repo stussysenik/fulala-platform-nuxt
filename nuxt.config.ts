@@ -55,6 +55,16 @@ export default defineNuxtConfig({
     },
   },
 
+  // Public origin for QR codes. QR codes are printed and stuck on tables, so
+  // they MUST encode the public production origin — never the request host
+  // (which is localhost in dev, or whatever edge handled the admin API call).
+  // Override in any environment with NUXT_PUBLIC_SITE_URL.
+  runtimeConfig: {
+    public: {
+      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://fulala-platform-nuxt.vercel.app',
+    },
+  },
+
   typescript: {
     strict: true,
   },

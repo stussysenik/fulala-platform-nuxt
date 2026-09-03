@@ -11,7 +11,7 @@ export default defineEventHandler(handle(async (event) => {
   const label = query?.label as string | undefined;
   const seats = query?.s as string | undefined;
 
-  const origin = getRequestURL(event).origin;
+  const origin = useRuntimeConfig(event).public.siteUrl;
   const params = new URLSearchParams();
   if (label) params.set("t", label);
   if (seats) params.set("s", seats);

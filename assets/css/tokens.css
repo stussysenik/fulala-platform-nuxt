@@ -28,8 +28,10 @@
   --color-surface: #FFFFFF;
   --color-accent: #E83636;
   --color-accent-2: #FCEBDC;
+  --color-info: #2563eb;
   --color-available: #16a34a;
   --color-unavailable: #dc2626;
+  --color-warning: #d97706;
   --color-border: #e5e5e5;
 
   /* Typography scale */
@@ -87,8 +89,10 @@
   --color-bg: #FFFFFF;
   --color-surface: #FFFFFF;
   --color-accent: #2563eb;
+  --color-info: #2563eb;
   --color-available: #16a34a;
   --color-unavailable: #dc2626;
+  --color-warning: #d97706;
   --color-border: #e5e5e5;
 
   /* Ordering-specific spacing */
