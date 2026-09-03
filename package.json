@@ -11,7 +11,9 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "db:seed": "tsx server/db/seed.ts",
-    "db:reset": "tsx server/db/reset.ts"
+    "db:reset": "tsx server/db/reset.ts",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@ark-ui/vue": "^5.39.1",
@@ -31,6 +33,7 @@
     "prettier": "^3.9.6",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
+    "vitest": "^4.1.11",
     "unocss": "^66.7.3"
   }
 }
