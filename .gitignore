@@ -40,3 +40,7 @@ data/*.db.bak
 .env
 .env.*
 !.env.example
+
+# Build output / scratch
+dist
+test-e2e.cjs
