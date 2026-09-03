@@ -195,4 +195,4 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 - Verified in browser at 1920×834: layout renders, QR images generate, production URLs (zero localhost), EN/CS/中文 localization, table switching, collapse/expand, actions menu all working
 - Build passes clean (`nuxt build`)
 **Status:** merged
-**Deploy:** pending vercel
+**Deploy:** https://fulala-platform-nuxt.vercel.app
