@@ -181,3 +181,18 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 - Verified: login API works, `/api/auth/me` works, login page renders, build passes
 **Status:** merged
 **Deploy:** not deployed
+
+## 2026-09-03 — qr-ipados-inspector
+**Branch:** `feature/qr-ipados-inspector`
+**What:** Redesign admin QR page iPadOS-first 3-col inspector + fix QR codes encoding localhost
+**Done:**
+- Full rewrite `pages/admin/qr.vue`: komorebi-style 3-pane tiler — left rail (areas + table list), center master (one dosed QR hero, math-in-js sizing via ResizeObserver), right rail (revenue + live/completed orders)
+- Dimensionless spacing system (`--u` base unit), ≥48px touch targets, fluid type via `clamp()`
+- Collapsible rails that reflow on one-click close; information dosing (primary action visible, secondary Rotate/Deactivate behind `⋯` menu)
+- Status colors via CSS custom properties; confirmed state uses new `--color-info` (#2563eb) token
+- Fixed QR codes encoding localhost: routed all provisioned URLs through `runtimeConfig.public.siteUrl` (defaults to production origin) across 4 API routes + added server-side scan route (`server/routes/t/[token].get.ts`, 302 + cookies)
+- Added 35 `admin.qr.*` i18n keys across en/cs/zh; white-label brand theming preserved
+- Verified in browser at 1920×834: layout renders, QR images generate, production URLs (zero localhost), EN/CS/中文 localization, table switching, collapse/expand, actions menu all working
+- Build passes clean (`nuxt build`)
+**Status:** WIP (on feature branch, not merged to main)
+**Deploy:** not deployed
