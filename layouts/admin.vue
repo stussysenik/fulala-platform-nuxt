@@ -17,6 +17,8 @@ const router = useRouter()
 const route = useRoute()
 const authReady = ref(false)
 
+const localeLabels: Record<string, string> = { en: 'EN', cs: 'CS', zh: '中文' }
+
 onMounted(async () => {
   await auth.fetchMe()
   if (!auth.isAuthenticated.value && route.path !== '/admin/login') {
@@ -116,6 +118,18 @@ async function handleLogout() {
         </div>
       </nav>
       <div class="paper-sidebar-footer">
+        <!-- Locale switcher -->
+        <div class="paper-locale-switch">
+          <button
+            v-for="l in ['en', 'cs', 'zh'] as const"
+            :key="l"
+            class="paper-locale-btn"
+            :class="{ 'paper-locale-btn-active': locale.locale.value === l }"
+            @click="locale.setLocale(l)"
+          >
+            {{ localeLabels[l] }}
+          </button>
+        </div>
         <NuxtLink to="/" class="paper-back-link">← Customer view</NuxtLink>
         <button class="paper-logout" @click="handleLogout">
           <PhIcon name="PhSignOut" :size="14" /> Sign out
@@ -324,6 +338,33 @@ async function handleLogout() {
   flex-direction: column;
   gap: 0.4rem;
 }
+
+/* ── Locale switcher ── */
+.paper-locale-switch {
+  display: flex;
+  border-radius: 0.4rem;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+.paper-locale-btn {
+  flex: 1;
+  padding: 0.35rem 0;
+  border: none;
+  background: transparent;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #9ca3af;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.paper-locale-btn:hover {
+  background: rgba(0, 0, 0, 0.04);
+  color: #525252;
+}
+.paper-locale-btn-active {
+  background: #E83636;
+  color: #fff;
+}
 .paper-back-link {
   font-size: 0.72rem;
   color: #6B6B6B;
@@ -453,6 +494,8 @@ async function handleLogout() {
   .paper-back-link, .paper-logout { font-size: 0.65rem; padding: 0.3rem 0.4rem; }
   .paper-nav-section { padding-top: 0.25rem; }
   .paper-nav-section-settings { padding-top: 0.25rem; }
+  .paper-locale-switch { flex-direction: column; }
+  .paper-locale-btn { font-size: 0.6rem; padding: 0.2rem 0; }
 }
 
 /* Auth loading gate */
