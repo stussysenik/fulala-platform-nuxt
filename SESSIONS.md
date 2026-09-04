@@ -4,6 +4,18 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 
 ---
 
+## 2026-09-04 — fix-underscore-template-vars
+**Branch:** `feature/menu-builder-xstate` → `main` (merge)
+**What:** Fix 500 error on every page — template variables declared with `_` prefix but referenced without it in templates
+**Done:**
+- Root cause: ~80 `.vue` files declared variables/functions with `_` prefix (e.g. `_locale`, `_game`, `_features`, `_cartOpen`) but templates used them without the prefix (`locale`, `game`, `features`, `cartOpen`)
+- Also missing `onMounted` import in `layouts/default.vue`
+- Renamed all `_`-prefixed declarations to match template usage across 78 files
+- Verified: homepage 200, all public pages 200, admin pages 200, API routes 200
+- Build passes clean
+**Status:** merged
+**Deploy:** pending
+
 ## 2026-09-04 — menu-audit-trail
 **Branch:** `feature/menu-builder-xstate`
 **What:** Add a retraceable, hash-chained audit log for every menu CRUD mutation — who changed what, when, with before/after snapshots.
