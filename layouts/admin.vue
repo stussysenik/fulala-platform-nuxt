@@ -37,14 +37,14 @@ onMounted(async () => {
 })
 
 // Derive page title from visible nav items
-const _pageTitle = computed(() => {
+const pageTitle = computed(() => {
   const match = nav.visibleItems.value.find(
     n => route.path === n.to || route.path.startsWith(`${n.to}/`),
   )
   return match ? match.customLabel || locale.t(match.labelKey) : brand.settings.value.logoAlt
 })
 
-async function _handleLogout() {
+async function handleLogout() {
   await auth.logout()
   router.push('/admin/login')
 }

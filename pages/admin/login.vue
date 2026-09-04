@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // Staff login — the "unfold into the OS" entry point.
+// The paper card extends to the right to reveal a language + help panel.
 import { ref } from 'vue'
 import { useAuth } from '~/composables/useAuth.ts'
 import { useLocale } from '~/composables/useLocale.ts'
+import type { Locale } from '~/utils/types.ts'
 
 definePageMeta({ layout: 'minimal' })
 
@@ -15,6 +17,7 @@ const password = ref('')
 const error = ref('')
 const submitting = ref(false)
 const folded = ref(true)
+const panelOpen = ref(false)
 
 onMounted(async () => {
   setTimeout(() => {
@@ -25,7 +28,7 @@ onMounted(async () => {
   if (auth.isAuthenticated.value) router.push('/admin')
 })
 
-async function _handleSubmit() {
+async function handleSubmit() {
   if (submitting.value) return
   error.value = ''
   submitting.value = true
@@ -38,36 +41,85 @@ async function _handleSubmit() {
     submitting.value = false
   }
 }
+
+const locales: { id: Locale; label: string }[] = [
+  { id: 'en', label: 'EN' },
+  { id: 'cs', label: 'Česky' },
+  { id: 'zh', label: '中文' },
+]
+
+function pickLocale(l: Locale) {
+  locale.setLocale(l)
+}
 </script>
 
 <template>
   <div class="login-unfold">
-    <div class="login-paper" :class="{ 'login-paper-unfolded': !folded }">
-      <!-- Corner fold -->
-      <div class="login-corner-fold" />
+    <div class="login-card" :class="{ 'login-card-unfolded': !folded, 'login-card-extended': panelOpen }">
+      <!-- Main paper panel -->
+      <div class="login-paper">
+        <div class="login-corner-fold" />
 
-      <div class="login-inner">
-        <img src="/logo-round.jpg" alt="FULALA" class="login-logo" />
-        <h1 class="login-title">Staff OS</h1>
-        <p class="login-subtitle">FULALA command center</p>
+        <div class="login-inner">
+          <img src="/logo-round.jpg" alt="FULALA" class="login-logo" />
+          <h1 class="login-title">Staff OS</h1>
+          <p class="login-subtitle">FULALA command center</p>
 
-        <form @submit.prevent="handleSubmit">
-          <div v-if="error" class="login-error">{{ error }}</div>
+          <form @submit.prevent="handleSubmit">
+            <div v-if="error" class="login-error">{{ error }}</div>
 
-          <div class="login-field">
-            <label for="email">Email</label>
-            <input id="email" v-model="email" type="email" required autocomplete="username" placeholder="you@fulala" />
+            <div class="login-field">
+              <label for="email">Email</label>
+              <input id="email" v-model="email" type="email" required autocomplete="username" placeholder="you@fulala" />
+            </div>
+
+            <div class="login-field">
+              <label for="password">Password</label>
+              <input id="password" v-model="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+            </div>
+
+            <button type="submit" class="login-btn" :disabled="submitting">
+              {{ submitting ? "…" : "Unfold →" }}
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Extend handle -->
+      <button
+        type="button"
+        class="login-extend-handle"
+        :aria-expanded="panelOpen"
+        :aria-label="panelOpen ? 'Collapse panel' : 'Expand panel'"
+        @click="panelOpen = !panelOpen"
+      >
+        <span class="login-extend-icon" :class="{ 'login-extend-icon-open': panelOpen }">‹</span>
+      </button>
+
+      <!-- Collapsible side panel: language + help -->
+      <div class="login-panel" :class="{ 'login-panel-open': panelOpen }">
+        <div class="login-panel-inner">
+          <div class="login-panel-section">
+            <span class="login-panel-label">{{ locale.t('admin.loginLanguage') }}</span>
+            <div class="login-locale-btns">
+              <button
+                v-for="l in locales"
+                :key="l.id"
+                type="button"
+                class="login-locale-btn"
+                :class="{ 'login-locale-btn-active': locale.locale.value === l.id }"
+                @click="pickLocale(l.id)"
+              >
+                {{ l.label }}
+              </button>
+            </div>
           </div>
 
-          <div class="login-field">
-            <label for="password">Password</label>
-            <input id="password" v-model="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+          <div class="login-panel-section">
+            <span class="login-panel-label">{{ locale.t('admin.loginHelp') }}</span>
+            <p class="login-panel-text">{{ locale.t('admin.loginHelpText') }}</p>
           </div>
-
-          <button type="submit" class="login-btn" :disabled="submitting">
-            {{ submitting ? "…" : "Unfold →" }}
-          </button>
-        </form>
+        </div>
       </div>
     </div>
   </div>
@@ -83,10 +135,22 @@ async function _handleSubmit() {
   background: linear-gradient(135deg, #f8f6f0 0%, #f0ece4 50%, #ebe5db 100%);
 }
 
-.login-paper {
-  width: 100%;
+/* The card is a flex row: paper + panel. */
+.login-card {
+  display: flex;
+  align-items: stretch;
+  position: relative;
   max-width: 340px;
+  transition: max-width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.login-card-extended {
+  max-width: 660px;
+}
+
+.login-paper {
+  width: 340px;
   aspect-ratio: 1 / 1;
+  flex-shrink: 0;
   background: #fff;
   border-radius: 0.5rem;
   box-shadow:
@@ -100,7 +164,7 @@ async function _handleSubmit() {
   transform-origin: top center;
   transition: all 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.login-paper-unfolded {
+.login-card-unfolded .login-paper {
   opacity: 1;
   transform: scale(1) rotateX(0deg);
 }
@@ -218,12 +282,180 @@ async function _handleSubmit() {
 }
 .login-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-@media (max-width: 400px) {
-  .login-paper { aspect-ratio: auto; min-height: 420px; }
+/* ── Extend handle (the fold tab on the right edge of the paper) ── */
+.login-extend-handle {
+  position: absolute;
+  right: -1.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.5rem;
+  height: 3.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-left: none;
+  border-radius: 0 0.5rem 0.5rem 0;
+  box-shadow: 2px 0 8px -2px rgba(0, 0, 0, 0.06);
+  cursor: pointer;
+  padding: 0;
+  z-index: 3;
+  transition: right 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
+.login-extend-handle:hover {
+  background: #fafaf8;
+}
+.login-card-extended .login-extend-handle {
+  right: calc(340px + 220px - 1.25rem);
+}
+.login-extend-icon {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #9ca3af;
+  line-height: 1;
+  transition: transform 0.3s ease;
+}
+.login-extend-handle:hover .login-extend-icon { color: #525252; }
+.login-extend-icon-open { transform: rotate(180deg); }
+
+/* ── Collapsible side panel ── */
+.login-panel {
+  width: 0;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: #fafaf8;
+  border-radius: 0 0.5rem 0.5rem 0;
+  border-left: 1px solid rgba(0, 0, 0, 0.04);
+  transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  align-self: stretch;
+}
+.login-panel-open {
+  width: 220px;
+}
+.login-panel-inner {
+  width: 220px;
+  height: 100%;
+  padding: 2rem 1.25rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2rem;
+}
+
+.login-panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.login-panel-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #9ca3af;
+}
+.login-panel-text {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #6B6B6B;
+  margin: 0;
+}
+
+.login-locale-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.login-locale-btn {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #E8E8E4;
+  border-radius: 0.4rem;
+  background: #fff;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #525252;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+}
+.login-locale-btn:hover {
+  border-color: #2C2C2C;
+  color: #2C2C2C;
+}
+.login-locale-btn-active {
+  border-color: #E83636;
+  color: #E83636;
+  background: rgba(232, 54, 54, 0.04);
+}
+
+/* ── Responsive: stack panel below the paper on narrow screens ── */
+@media (max-width: 640px) {
+  .login-card {
+    flex-direction: column;
+    max-width: 340px;
+  }
+  .login-card-extended {
+    max-width: 340px;
+  }
+  .login-paper {
+    width: 100%;
+    aspect-ratio: auto;
+    min-height: 420px;
+    border-radius: 0.5rem 0.5rem 0 0;
+  }
+  .login-extend-handle {
+    right: auto;
+    top: auto;
+    bottom: -1.25rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 3.5rem;
+    height: 1.5rem;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    border-top: none;
+    border-radius: 0 0 0.5rem 0.5rem;
+    box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.06);
+  }
+  .login-card-extended .login-extend-handle {
+    bottom: calc(1.25rem + 140px - 1.25rem);
+    right: auto;
+  }
+  .login-extend-icon { transform: rotate(90deg); }
+  .login-extend-icon-open { transform: rotate(-90deg); }
+
+  .login-panel {
+    width: 100%;
+    height: 0;
+    border-left: none;
+    border-top: 1px solid rgba(0, 0, 0, 0.04);
+    border-radius: 0 0 0.5rem 0.5rem;
+    transition: height 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .login-panel-open {
+    height: 140px;
+    width: 100%;
+  }
+  .login-panel-inner {
+    width: 100%;
+    height: 140px;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 1.5rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .login-paper { min-height: 400px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .login-paper { transition: opacity 0.3s ease; transform: none; }
-  .login-paper-unfolded { opacity: 1; }
+  .login-card,
+  .login-paper,
+  .login-extend-handle,
+  .login-panel { transition-duration: 0.01ms; }
   .login-logo { animation: none; }
 }
 </style>

@@ -103,7 +103,32 @@ This creates an auditable trail of every hour spent on the project — what was 
 
 ---
 
-## 7. Key Files
+## 7. Binding-Mismatch Rule (Vue `<script setup>`)
+
+**A function referenced in the template MUST be defined with the exact same name in `<script setup>` — no underscore prefix.**
+
+```vue
+<!-- template -->
+<form @submit.prevent="handleSubmit">   <!-- references "handleSubmit" -->
+```
+
+```ts
+// script — WRONG. "_handleSubmit" is NOT exposed to the template as "handleSubmit".
+async function _handleSubmit() { ... }   // ← silent no-op on submit
+
+// script — CORRECT.
+async function handleSubmit() { ... }    // ← template binding resolves
+```
+
+In Vue 3 `<script setup>`, top-level bindings are exposed to the template **by their declared name**. A leading underscore creates a different binding — the template reference resolves to `undefined`, and the handler silently does nothing (no console error in production builds).
+
+**This has caused recurring login/logout breakage (see commits `98d0727`).**
+
+- When renaming a handler, grep the template for the old name and update both sides.
+- Never prefix handler names with `_` unless they are purely internal and never referenced in the template.
+- If a function is only called internally (not in the template), the `_` prefix is appropriate — but then it must NEVER appear in a template binding.
+
+## 8. Key Files
 
 | File | Role |
 |---|---|
