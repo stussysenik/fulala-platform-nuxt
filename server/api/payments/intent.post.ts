@@ -1,35 +1,54 @@
-// POST /api/payments/intent — create a Stripe PaymentIntent for an order.
+// POST /api/payments/intent — create a payment intent for an order.
 // Body: { orderId: string }
-// Returns: { clientSecret: string, publicKey: string } for Stripe Elements.
+// Returns: { clientSecret, paymentIntentId, amount, provider }.
+//
+// Effect-native: composes Database + Payment services. Errors are typed and
+// tagged — effectHandle maps them to HTTP (404 for missing order, 502/503 for
+// payment failures). No thrown exceptions, no stringly-typed results.
+import { Effect, Layer } from 'effect'
+import { defineEventHandler, readBody } from 'h3'
+import { Database, DatabaseLive } from '../../services/Database.ts'
+import { ValidationError } from '../../services/errors.ts'
+import { effectHandle } from '../../services/handle.ts'
+import { PaymentService, PaymentServiceLive } from '../../services/Payment.ts'
 
-import { getOrder } from '../../utils/db.ts'
-import { handle } from '../../utils/handle.ts'
-import { resolveProvider } from '../../utils/payments/provider.ts'
+// App-wide dependency layer — every service a route might need, composed once.
+const appLayer = Layer.mergeAll(DatabaseLive, PaymentServiceLive)
 
 export default defineEventHandler(
-  handle(async event => {
-    const body = await readBody(event)
-    const orderId = body?.orderId as string | undefined
-    if (!orderId) throw createError({ statusCode: 400, message: 'orderId required' })
+  effectHandle(
+    event =>
+      Effect.gen(function* () {
+        const body = yield* Effect.tryPromise({
+          try: () => readBody(event) as Promise<{ orderId?: string }>,
+          catch: () => new ValidationError({ message: 'invalid request body', field: 'body' }),
+        })
 
-    const order = getOrder(orderId)
-    if (!order) throw createError({ statusCode: 404, message: 'order not found' })
+        const orderId = body?.orderId
+        if (!orderId) {
+          return yield* Effect.fail(
+            new ValidationError({ message: 'orderId required', field: 'orderId' }),
+          )
+        }
 
-    const provider = resolveProvider()
-    const result = await provider.createIntent({
-      tender: 'stripe',
-      amount: order.total,
-      orderId: order.id,
-      metadata: { dailyNumber: String(order.dailyNumber ?? '') },
-    })
+        const db = yield* Database
+        const order = yield* db.getOrder(orderId)
 
-    if (!result.ok) throw createError({ statusCode: 500, message: result.error })
+        const payment = yield* PaymentService
+        const intent = yield* payment.createIntent({
+          tender: 'stripe',
+          amount: order.total,
+          orderId: order.id,
+          metadata: { dailyNumber: String(order.dailyNumber ?? '') },
+        })
 
-    return {
-      clientSecret: result.value.clientSecret,
-      paymentIntentId: result.value.id,
-      amount: result.value.amount,
-      provider: provider.name,
-    }
-  }),
+        return {
+          clientSecret: intent.clientSecret,
+          paymentIntentId: intent.id,
+          amount: intent.amount,
+          provider: intent.tender,
+        }
+      }),
+    appLayer,
+  ),
 )

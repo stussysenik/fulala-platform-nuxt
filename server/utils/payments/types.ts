@@ -36,14 +36,3 @@ export interface ApplyOutcomeInput {
   success: boolean
   externalRef?: string
 }
-
-// Typed result — never throw; callers branch on ok.
-export type PayResult<T> = { ok: true; value: T } | { ok: false; error: string }
-
-export interface PaymentProvider {
-  readonly name: string
-  createIntent(input: CreateIntentInput): Promise<PayResult<PaymentIntent>>
-  confirmIntent(intentId: string): Promise<PayResult<PaymentIntent>>
-  getIntent(intentId: string): Promise<PayResult<PaymentIntent>>
-  applyOutcome(input: ApplyOutcomeInput): Promise<PayResult<PaymentIntent>>
-}
