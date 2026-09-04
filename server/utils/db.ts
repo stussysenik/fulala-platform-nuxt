@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { Category, GameProfile, LedgerEvent, MenuItem, Order, Role } from '~/utils/types.ts'
+import { resolveUser } from './auth.ts'
 import { GENESIS_HASH } from './domain.ts'
 
 // --- connection ----------------------------------------------------------
@@ -230,6 +231,31 @@ CREATE TABLE IF NOT EXISTS ledger_head (
   orderId TEXT PRIMARY KEY REFERENCES orders(id), hash TEXT NOT NULL, updatedAt INTEGER NOT NULL
 );
 
+/* --- menu audit log --- */
+CREATE TABLE IF NOT EXISTS menu_audit (
+  id TEXT PRIMARY KEY,
+  at INTEGER NOT NULL,
+  actorId TEXT NOT NULL,
+  actorRole TEXT NOT NULL,
+  actorName TEXT,
+  entityType TEXT NOT NULL,  -- 'item' | 'category'
+  entityId TEXT NOT NULL,
+  action TEXT NOT NULL,      -- 'create' | 'update' | 'delete' | 'toggle' | 'reorder'
+  beforeJson TEXT,
+  afterJson TEXT,
+  prevHash TEXT NOT NULL,
+  hash TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_menu_audit_entity ON menu_audit(entityType, entityId);
+CREATE INDEX IF NOT EXISTS idx_menu_audit_actor ON menu_audit(actorId);
+CREATE INDEX IF NOT EXISTS idx_menu_audit_at ON menu_audit(at);
+
+CREATE TABLE IF NOT EXISTS menu_audit_head (
+  singleton INTEGER PRIMARY KEY DEFAULT 1 CHECK (singleton = 1),
+  hash TEXT NOT NULL,
+  updatedAt INTEGER NOT NULL
+);
+
 /* --- reservations --- */
 CREATE TABLE IF NOT EXISTS reservations (
   id TEXT PRIMARY KEY, reservationType TEXT NOT NULL DEFAULT 'table',
@@ -357,6 +383,11 @@ export function listCategories(): Category[] {
     .prepare('SELECT * FROM categories WHERE isActive = 1 ORDER BY sortOrder')
     .all()
     .map(rowToCategory)
+}
+
+export function getCategoryById(id: string): Category | undefined {
+  const row = getDb().prepare('SELECT * FROM categories WHERE id = ?').get(id)
+  return row ? rowToCategory(row) : undefined
 }
 
 export function listMenuItems(activeOnly = true): MenuItem[] {
@@ -1089,6 +1120,189 @@ export function setLedgerHead(orderId: string, hash: string): void {
      ON CONFLICT(orderId) DO UPDATE SET hash = $hash, updatedAt = $updatedAt`,
     )
     .run({ $orderId: orderId, $hash: hash, $updatedAt: Date.now() } as never)
+}
+
+// --- current actor resolution ------------------------------------------
+//
+// Every audit row must carry *who* made the change. Resolve the actor from
+// the request's session token (Bearer header or fulala_token cookie). If no
+// valid session exists (e.g. server-side call, expired token), fall back to a
+// named "system" actor rather than dropping the event — the log must never
+// silently lose an entry.
+
+export async function getCurrentActor(event: {
+  node?: { req?: { headers?: Record<string, unknown> } }
+}): Promise<MenuAuditActor> {
+  let token: string | null = null
+  const headers = event?.node?.req?.headers ?? {}
+  const auth = headers.authorization
+  if (typeof auth === 'string' && auth.startsWith('Bearer ')) {
+    token = auth.slice(7)
+  } else {
+    const cookie = headers.cookie
+    if (typeof cookie === 'string') {
+      const match = cookie.match(/(?:^|;\s*)fulala_token=([^;]+)/)
+      if (match) token = decodeURIComponent(match[1])
+    }
+  }
+  if (token) {
+    const user = resolveUser(token)
+    if (user) return { id: user.id, role: user.role, name: user.name }
+  }
+  return { id: 'system', role: 'system', name: 'system' }
+}
+
+// --- menu audit repo ----------------------------------------------------
+//
+// Append-only, hash-chained log of every menu mutation. One global chain
+// (menu_audit_head is a singleton) so the whole history is a single
+// verifiable sequence — any actor, any entity, fully retraceable.
+
+async function sha256(input: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input))
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('')
+}
+
+export interface MenuAuditActor {
+  id: string
+  role: string
+  name?: string
+}
+
+export interface MenuAuditInput {
+  actor: MenuAuditActor
+  entityType: 'item' | 'category'
+  entityId: string
+  action: 'create' | 'update' | 'delete' | 'toggle' | 'reorder'
+  before?: unknown
+  after?: unknown
+}
+
+function auditHead(): string {
+  const row = getDb().prepare('SELECT hash FROM menu_audit_head WHERE singleton = 1').get() as
+    | { hash: string }
+    | undefined
+  return row?.hash ?? GENESIS_HASH
+}
+
+/**
+ * Append one audit row. Snapshots before/after as JSON, computes
+ * hash = sha256(prevHash + canonicalJSON), and advances the chain head.
+ * Returns the stored row so callers can echo it if they wish.
+ */
+export async function recordMenuAudit(input: MenuAuditInput) {
+  const at = Date.now()
+  const prevHash = auditHead()
+  const beforeJson = input.before === undefined ? null : JSON.stringify(input.before)
+  const afterJson = input.after === undefined ? null : JSON.stringify(input.after)
+  const body = JSON.stringify({
+    at,
+    actorId: input.actor.id,
+    actorRole: input.actor.role,
+    actorName: input.actor.name ?? null,
+    entityType: input.entityType,
+    entityId: input.entityId,
+    action: input.action,
+    beforeJson,
+    afterJson,
+    prevHash,
+  })
+  const hash = await sha256(prevHash + body)
+  const id = hash.slice(0, 16)
+  getDb()
+    .prepare(
+      `INSERT INTO menu_audit
+         (id, at, actorId, actorRole, actorName, entityType, entityId, action, beforeJson, afterJson, prevHash, hash)
+       VALUES
+         ($id, $at, $actorId, $actorRole, $actorName, $entityType, $entityId, $action, $beforeJson, $afterJson, $prevHash, $hash)`,
+    )
+    .run({
+      $id: id,
+      $at: at,
+      $actorId: input.actor.id,
+      $actorRole: input.actor.role,
+      $actorName: input.actor.name ?? null,
+      $entityType: input.entityType,
+      $entityId: input.entityId,
+      $action: input.action,
+      $beforeJson: beforeJson,
+      $afterJson: afterJson,
+      $prevHash: prevHash,
+      $hash: hash,
+    })
+  getDb()
+    .prepare(
+      `INSERT INTO menu_audit_head (singleton, hash, updatedAt) VALUES (1, $hash, $updatedAt)
+       ON CONFLICT(singleton) DO UPDATE SET hash = $hash, updatedAt = $updatedAt`,
+    )
+    .run({ $hash: hash, $updatedAt: at } as never)
+  return { id, at, hash }
+}
+
+export interface MenuAuditQuery {
+  entityType?: 'item' | 'category'
+  entityId?: string
+  actorId?: string
+  action?: string
+  since?: number
+  limit?: number
+}
+
+/** Read audit history, newest first, optionally filtered by entity/actor/action. */
+export function listMenuAudit(q: MenuAuditQuery = {}) {
+  const where: string[] = []
+  const params: Record<string, unknown> = {}
+  if (q.entityType) {
+    where.push('entityType = $entityType')
+    params.$entityType = q.entityType
+  }
+  if (q.entityId) {
+    where.push('entityId = $entityId')
+    params.$entityId = q.entityId
+  }
+  if (q.actorId) {
+    where.push('actorId = $actorId')
+    params.$actorId = q.actorId
+  }
+  if (q.action) {
+    where.push('action = $action')
+    params.$action = q.action
+  }
+  if (q.since) {
+    where.push('at >= $since')
+    params.$since = q.since
+  }
+  const sql = `SELECT * FROM menu_audit ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY at DESC LIMIT $limit`
+  params.$limit = q.limit ?? 200
+  return getDb().prepare(sql).all(params) as Record<string, unknown>[]
+}
+
+/** Verify the full chain integrity. Returns the first broken row id or null. */
+export async function verifyMenuAuditChain(): Promise<string | null> {
+  const rows = getDb().prepare('SELECT * FROM menu_audit ORDER BY at ASC').all() as Record<
+    string,
+    unknown
+  >[]
+  let prev = GENESIS_HASH
+  for (const r of rows) {
+    if (r.prevHash !== prev) return r.id as string
+    const body = JSON.stringify({
+      at: r.at,
+      actorId: r.actorId,
+      actorRole: r.actorRole,
+      actorName: r.actorName ?? null,
+      entityType: r.entityType,
+      entityId: r.entityId,
+      action: r.action,
+      beforeJson: r.beforeJson,
+      afterJson: r.afterJson,
+      prevHash: r.prevHash,
+    })
+    const expected = await sha256(prev + body)
+    if (expected !== r.hash) return r.id as string
+    prev = r.hash as string
+  }
+  return null
 }
 
 // --- reservations repo --------------------------------------------------

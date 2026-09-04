@@ -31,6 +31,59 @@ const isLoadError = computed(() => snapshot.value.matches('loadError'))
 const lastError = computed(() => snapshot.value.context.lastError)
 const saving = computed(() => snapshot.value.context.saving)
 
+// ── Audit history (retraceable per any user) ───────────────────────────────
+const auditEntries = computed(() => snapshot.value.context.auditEntries)
+const auditLoading = computed(() => snapshot.value.context.auditLoading)
+
+/** Distinct actors that appear in the history — drives the filter dropdown. */
+const auditActors = computed(() => {
+  const map = new Map<string, { id: string; name: string | null; role: string }>()
+  for (const e of auditEntries.value) {
+    if (!map.has(e.actorId)) map.set(e.actorId, { id: e.actorId, name: e.actorName, role: e.actorRole })
+  }
+  return [...map.values()]
+})
+
+// Local filter state for the history panel.
+const auditFilterActor = ref<string | undefined>(undefined)
+const auditFilterAction = ref<string | undefined>(undefined)
+const showHistory = ref(false)
+
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  create: 'Created',
+  update: 'Updated',
+  delete: 'Deleted',
+  toggle: 'Toggled',
+  reorder: 'Reordered',
+}
+
+function describeAuditEntry(e: typeof auditEntries.value[number]): string {
+  const entity = e.entityId === '*' ? 'all' : e.entityId
+  const action = AUDIT_ACTION_LABELS[e.action] ?? e.action
+  if (e.action === 'toggle') {
+    const to = e.after && typeof e.after === 'object' && 'isActive' in (e.after as object)
+      ? ((e.after as { isActive: boolean }).isActive ? 'visible' : 'hidden')
+      : (e.after as { isAvailable: boolean } | null)?.isAvailable ? 'available' : 'unavailable'
+    return `${action} ${e.entityType} ${entity} → ${to}`
+  }
+  return `${action} ${e.entityType} ${entity}`
+}
+
+function fmtTime(ts: number): string {
+  return new Date(ts).toLocaleString('cs', { dateStyle: 'short', timeStyle: 'medium' })
+}
+
+function applyAuditFilter() {
+  send({
+    type: 'LOAD_AUDIT',
+    query: {
+      actorId: auditFilterActor.value,
+      action: auditFilterAction.value,
+      limit: 200,
+    },
+  })
+}
+
 onMounted(async () => {
   await auth.fetchMe()
   if (!auth.isAuthenticated.value) router.push('/admin/login')
@@ -335,6 +388,14 @@ watch(
         </p>
       </div>
       <div class="mm-header-actions">
+        <button
+          class="mm-btn mm-btn-ghost"
+          :class="{ 'mm-btn-active': showHistory }"
+          title="Show full change history"
+          @click="showHistory = !showHistory"
+        >
+          📜 History
+        </button>
         <button class="mm-btn mm-btn-secondary" @click="openCreateCategory">+ Category</button>
         <a href="/menu" target="_blank" class="mm-btn mm-btn-ghost">👁 Preview</a>
       </div>
@@ -598,6 +659,48 @@ watch(
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- AUDIT HISTORY — retraceable record of every change, per user -->
+  <!-- ============================================================ -->
+  <div v-if="showHistory" class="mm-history-overlay" @click="showHistory = false">
+    <div class="mm-history" @click.stop>
+      <div class="mm-history-header">
+        <h2>Change history</h2>
+        <div class="mm-history-filters">
+          <select v-model="auditFilterActor" class="mm-select" @change="applyAuditFilter">
+            <option :value="undefined">All users</option>
+            <option v-for="a in auditActors" :key="a.id" :value="a.id">
+              {{ a.name || a.id }} ({{ a.role }})
+            </option>
+          </select>
+          <select v-model="auditFilterAction" class="mm-select" @change="applyAuditFilter">
+            <option :value="undefined">All actions</option>
+            <option v-for="label in AUDIT_ACTION_LABELS" :key="label" :value="label.toLowerCase()">{{ label }}</option>
+          </select>
+          <button class="mm-btn mm-btn-secondary" @click="applyAuditFilter">Refresh</button>
+        </div>
+        <button class="mm-icon-btn" title="Close" @click="showHistory = false">✕</button>
+      </div>
+
+      <p class="mm-history-note">
+        Hash-chained &amp; tamper-evident — every create, update, delete, toggle, and reorder is recorded with who, when, and before/after.
+      </p>
+
+      <div v-if="auditLoading" class="mm-loading">Loading history…</div>
+      <div v-else-if="auditEntries.length === 0" class="mm-history-empty">No changes recorded yet.</div>
+      <ul v-else class="mm-history-list">
+        <li v-for="e in auditEntries" :key="e.id" class="mm-history-row">
+          <span class="mm-history-action" :class="`mm-action-${e.action}`">{{ AUDIT_ACTION_LABELS[e.action] ?? e.action }}</span>
+          <span class="mm-history-desc">{{ describeAuditEntry(e) }}</span>
+          <span class="mm-history-meta">
+            <strong>{{ e.actorName || e.actorId }}</strong> · {{ e.actorRole }} · {{ fmtTime(e.at) }}
+          </span>
+          <code class="mm-history-hash" :title="e.hash">{{ e.hash.slice(0, 8) }}</code>
+        </li>
+      </ul>
     </div>
   </div>
 </template>
@@ -1139,4 +1242,50 @@ watch(
   cursor: pointer;
 }
 .mm-flag input { accent-color: #E83636; }
+
+/* ── History toggle (header) ── */
+.mm-btn-active { box-shadow: inset 0 0 0 2px #E83636; }
+
+/* ── History panel ── */
+.mm-history-overlay {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45);
+  display: flex; align-items: center; justify-content: center; z-index: 200;
+}
+.mm-history {
+  background: #fff; border-radius: 12px; width: min(860px, 94vw); max-height: 86vh;
+  display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3); overflow: hidden;
+}
+.mm-history-header {
+  display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem;
+  border-bottom: 1px solid #eee;
+}
+.mm-history-header h2 { font-size: 1.1rem; margin: 0; flex-shrink: 0; }
+.mm-history-filters { display: flex; gap: 0.5rem; flex: 1; align-items: center; }
+.mm-select {
+  padding: 0.4rem 0.6rem; border: 1px solid #d1d5db; border-radius: 6px;
+  font-size: 0.82rem; background: #fff;
+}
+.mm-history-note {
+  margin: 0; padding: 0.6rem 1.25rem; font-size: 0.75rem; color: #737373;
+  background: #fafafa; border-bottom: 1px solid #eee;
+}
+.mm-history-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+.mm-history-empty { padding: 2rem; text-align: center; color: #a3a3a3; }
+.mm-history-row {
+  display: grid; grid-template-columns: 80px 1fr auto auto; gap: 0.75rem; align-items: center;
+  padding: 0.7rem 1.25rem; border-bottom: 1px solid #f5f5f5; font-size: 0.82rem;
+}
+.mm-history-row:last-child { border-bottom: none; }
+.mm-history-action {
+  font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.03em;
+  padding: 0.15rem 0.4rem; border-radius: 4px; text-align: center; color: #fff;
+}
+.mm-action-create { background: #16a34a; }
+.mm-action-update { background: #2563eb; }
+.mm-action-delete { background: #dc2626; }
+.mm-action-toggle { background: #d97706; }
+.mm-action-reorder { background: #7c3aed; }
+.mm-history-desc { color: #262626; }
+.mm-history-meta { color: #737373; font-size: 0.74rem; white-space: nowrap; }
+.mm-history-hash { font-size: 0.68rem; color: #a3a3a3; background: #f5f5f5; padding: 0.1rem 0.3rem; border-radius: 3px; }
 </style>
