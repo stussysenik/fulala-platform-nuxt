@@ -4,6 +4,24 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 
 ---
 
+## 2026-09-04 — menu-audit-trail
+**Branch:** `feature/menu-builder-xstate`
+**What:** Add a retraceable, hash-chained audit log for every menu CRUD mutation — who changed what, when, with before/after snapshots.
+**Done:**
+- New `menu_audit` + `menu_audit_head` tables in `server/utils/db.ts` with hash-chained integrity (`sha256(prevHash + canonicalJSON)`)
+- `getCurrentActor(event)` resolves the authenticated user from Bearer token (falls back to `system`)
+- `recordMenuAudit(input)` appends a signed row and advances the chain head
+- `verifyMenuAuditChain()` returns the first broken row or null (tamper detection)
+- Instrumented all 9 mutation routes (item/category create/update/delete/toggle/reorder) to record actor + before/after snapshots
+- New `server/api/menu/audit.get.ts` — read endpoint, filterable by entity/action/actor/since/limit
+- Client: `loadMenuAudit` Effect + `MenuAuditEntry`/`MenuAuditQuery` types in `utils/menu/api.ts`
+- XState machine: `auditEntries`/`auditLoading` context + `LOAD_AUDIT` event + `loadingAudit` state
+- Admin `pages/admin/menu.vue`: history panel with actor/action filters, action badges, hash display
+- Runtime verified on clean dev server: actor filter ✔, action filter ✔, chain integrity ✔, delete-before/after ✔
+- Build passes; committed as `d28f361`
+**Status:** committed (not yet merged to main)
+**Deploy:** not deployed
+
 ## 2026-09-02 — pro-qr-ordering
 **Branch:** `feature/pro-qr-ordering` → `main` (fast-forward)
 **What:** Make QR ordering flow professional — Qerko-grade visual menu, cart, checkout
