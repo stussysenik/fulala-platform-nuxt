@@ -16,7 +16,7 @@ const emit = defineEmits<{
   addToOrder: [payload: { item: MenuItem; quantity: number; options: OrderLineOption[] }]
 }>()
 
-const _locale = useLocale()
+const locale = useLocale()
 const quantity = ref(1)
 // group key → picked value (single) or values (multi)
 const selections = ref<Record<string, string | string[]>>({})
@@ -54,11 +54,11 @@ function _isPicked(key: string, value: string): boolean {
   return Array.isArray(sel) ? sel.includes(value) : sel === value
 }
 
-function _labelForGroup(g: OptionGroup): string {
+function labelForGroup(g: OptionGroup): string {
   return g.label ?? g.key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase())
 }
 
-function _handleClose() {
+function handleClose() {
   emit('close')
 }
 

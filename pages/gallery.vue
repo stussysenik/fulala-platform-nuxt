@@ -6,7 +6,7 @@
 import { useLocale } from '~/composables/useLocale.ts'
 
 definePageMeta({ layout: 'default' })
-const _locale = useLocale()
+const locale = useLocale()
 
 interface GalleryImage {
   id: string

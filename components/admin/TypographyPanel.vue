@@ -13,7 +13,7 @@ const emit = defineEmits<{
 }>()
 const locale = useLocale()
 
-const _fontOptions = [
+const fontOptions = [
   { label: locale.t('admin.atTypSystemDefault'), value: 'Helvetica Neue, Arial, sans-serif' },
   { label: 'Georgia (Serif)', value: 'Georgia, serif' },
   { label: 'Inter', value: 'Inter, sans-serif' },
@@ -25,7 +25,7 @@ const _fontOptions = [
   { label: 'Montserrat', value: 'Montserrat, sans-serif' },
   { label: 'Source Sans Pro', value: 'Source Sans Pro, sans-serif' },
 ]
-const _sizeOptions = [
+const sizeOptions = [
   { label: locale.t('admin.atTypXS'), value: '0.75rem' },
   { label: locale.t('admin.atTypS'), value: '0.875rem' },
   { label: locale.t('admin.atTypBase'), value: '1rem' },
@@ -36,10 +36,10 @@ const _sizeOptions = [
   { label: '4XL', value: '2.25rem' },
 ]
 
-function _onFont(key: keyof ThemeConfig['fonts'], e: Event) {
+function onFont(key: keyof ThemeConfig['fonts'], e: Event) {
   emit('changeFonts', key, (e.target as HTMLSelectElement).value)
 }
-function _onSize(key: keyof ThemeConfig['typography'], e: Event) {
+function onSize(key: keyof ThemeConfig['typography'], e: Event) {
   emit('changeTypography', key, (e.target as HTMLSelectElement).value)
 }
 function _onLine(e: Event) {

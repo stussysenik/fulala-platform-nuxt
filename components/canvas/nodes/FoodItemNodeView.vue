@@ -8,7 +8,7 @@ import type { MenuDataSource } from '~/utils/canvas/data.ts'
 import type { FoodItemNode } from '~/utils/canvas/document.ts'
 
 const props = defineProps<{ node: FoodItemNode; data: MenuDataSource }>()
-const _item = computed(() =>
+const item = computed(() =>
   props.node.menuItemId ? props.data.item(props.node.menuItemId) : undefined,
 )
 </script>

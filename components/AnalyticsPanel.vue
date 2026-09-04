@@ -2,7 +2,7 @@
 // Analytics panel — popular items + ledger integrity stats.
 import { useLocale } from '~/composables/useLocale.ts'
 
-const _locale = useLocale()
+const locale = useLocale()
 
 const { data } = await useFetch('/api/analytics')
 </script>

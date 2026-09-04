@@ -5,9 +5,9 @@
 // ============================================================================
 import { useLocale } from '~/composables/useLocale.ts'
 
-const _locale = useLocale()
+const locale = useLocale()
 
-const _tiers = [
+const tiers = [
   {
     emoji: '🏢',
     titleKey: 'catering.tierCorporateTitle' as const,

@@ -39,7 +39,7 @@ const inventory = computed(() => {
   }))
 })
 
-const _lowStock = computed(() =>
+const lowStock = computed(() =>
   inventory.value.filter(i => i.stock < i.threshold).sort((a, b) => a.stock - b.stock),
 )
 const _healthy = computed(() => inventory.value.filter(i => i.stock >= i.threshold))
@@ -48,7 +48,7 @@ const selected = ref<Set<string>>(new Set())
 const showOrder = ref(false)
 const orderQuantities = ref<Record<string, number>>({})
 
-function _toggleSelect(id: string) {
+function toggleSelect(id: string) {
   const s = selected.value
   if (s.has(id)) s.delete(id)
   else s.add(id)

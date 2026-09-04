@@ -15,7 +15,7 @@ const cart = useCart()
 const game = useGame()
 const gameBus = useGameBus()
 const actor = useActor()
-const _locale = useLocale()
+const locale = useLocale()
 const tableSession = useTableSession()
 const router = useRouter()
 
@@ -30,12 +30,12 @@ const error = ref<string | null>(null)
 // Payment states
 const paymentStep = ref<'idle' | 'processing' | 'success' | 'error'>('idle')
 
-function _startEditNote(lineId: string, current?: string) {
+function startEditNote(lineId: string, current?: string) {
   editingNoteLine.value = lineId
   noteDraft.value = current ?? ''
 }
 
-function _saveNote(lineId: string) {
+function saveNote(lineId: string) {
   cart.setLineNote(lineId, noteDraft.value)
   editingNoteLine.value = null
   noteDraft.value = ''
@@ -59,7 +59,7 @@ watch(
   },
 )
 
-async function _checkout() {
+async function checkout() {
   if (cart.count.value === 0 || placing.value) return
   placing.value = true
   paymentStep.value = 'processing'

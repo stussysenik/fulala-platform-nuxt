@@ -20,7 +20,7 @@ const props = defineProps<{
 const _emit = defineEmits<{ select: [item: MenuItem] }>()
 
 const _cols = computed(() => props.config.columnsPerRow || 2)
-const _price = (p: number) => `${p} Kč`
+const price = (p: number) => `${p} Kč`
 </script>
 
 <template>

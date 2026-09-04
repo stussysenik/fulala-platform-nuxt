@@ -11,7 +11,7 @@ import { useLocale } from '~/composables/useLocale.ts'
 
 definePageMeta({ layout: 'admin' })
 const auth = useAuth()
-const _locale = useLocale()
+const locale = useLocale()
 const router = useRouter()
 
 onMounted(async () => {
@@ -47,13 +47,13 @@ interface Floor {
 
 const { data: floors, refresh } = await useFetch<Floor[]>('/api/admin/seating')
 
-const _totalTables = computed(() => (floors.value ?? []).reduce((s, f) => s + f.tables.length, 0))
+const totalTables = computed(() => (floors.value ?? []).reduce((s, f) => s + f.tables.length, 0))
 const _totalCodes = computed(() =>
   (floors.value ?? []).reduce((s, f) => s + f.tables.filter(t => t.qr).length, 0),
 )
 
 const seeding = ref(false)
-async function _seed() {
+async function seed() {
   seeding.value = true
   try {
     await $fetch('/api/admin/seating/seed', { method: 'POST' })
@@ -89,12 +89,12 @@ watchEffect(() => {
     for (const t of f.tables) if (t.qr && !qrSvgs.value[t.qr.token]) genQr(t.qr.token)
 })
 
-async function _rotate(t: Table) {
+async function rotate(t: Table) {
   if (!t.qr) return
   await $fetch(`/api/admin/qr/${t.id}`, { method: 'PATCH' })
   await refresh()
 }
-async function _deactivate(t: Table) {
+async function deactivate(t: Table) {
   if (!t.qr) return
   await $fetch(`/api/admin/qr/${t.id}/deactivate`, { method: 'PATCH' })
   await refresh()

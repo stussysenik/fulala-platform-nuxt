@@ -4,27 +4,27 @@
 // badge), page content, footer. Faithful port of the reference web-site shell.
 // Used by every public page (home, menu, story, contact).
 // ============================================================================
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useGame } from '~/composables/useGame.ts'
 import { useLocale } from '~/composables/useLocale.ts'
 
 const game = useGame()
-const _locale = useLocale()
+const locale = useLocale()
 
 // Load profile from server (auth) or local (guest)
 onMounted(() => game.loadProfile())
 
-const _localeLabels: Record<string, string> = { en: 'EN', cs: 'CS', zh: '中文' }
+const localeLabels: Record<string, string> = { en: 'EN', cs: 'CS', zh: '中文' }
 
 // Mobile drawer — mirrors reference Navigation.svelte (slide + aria-expanded).
 const mobileMenuOpen = ref(false)
-function _toggleMenu() {
+function toggleMenu() {
   mobileMenuOpen.value = !mobileMenuOpen.value
 }
-function _closeMenu() {
+function closeMenu() {
   mobileMenuOpen.value = false
 }
-const _navLinks = [
+const navLinks = [
   { to: '/', key: 'nav.home' },
   { to: '/menu', key: 'nav.menu' },
   { to: '/catering', key: 'nav.catering' },

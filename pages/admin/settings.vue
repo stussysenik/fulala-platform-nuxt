@@ -5,7 +5,7 @@ import { useNavCustomization } from '~/composables/useNavCustomization.ts'
 import { useWhiteLabel } from '~/composables/useWhiteLabel.ts'
 
 const nav = useNavCustomization()
-const _locale = useLocale()
+const locale = useLocale()
 const brand = useWhiteLabel()
 
 // Local editable copies for the branding form
@@ -94,7 +94,7 @@ function _startEditLabel(id: string, currentLabel: string) {
   editLabelInput.value = currentLabel
 }
 
-function _saveLabel(id: string) {
+function saveLabel(id: string) {
   if (editLabelInput.value.trim()) {
     nav.setLabel(id, editLabelInput.value.trim())
   }

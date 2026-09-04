@@ -3,7 +3,7 @@
 import { useLocale } from '~/composables/useLocale.ts'
 import type { Locale } from '~/utils/types.ts'
 
-const _locale = useLocale()
+const locale = useLocale()
 
 const _LANGS: { code: Locale; label: string }[] = [
   { code: 'cs', label: 'CZ' },

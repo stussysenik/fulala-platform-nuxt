@@ -35,7 +35,7 @@ const emit = defineEmits<{ select: [item: MenuItem] }>()
 
 const pageType = computed(() => props.pageType ?? 'display')
 
-function _handleSelect(item: MenuItem) {
+function handleSelect(item: MenuItem) {
   if (props.interactive) emit('select', item)
 }
 
@@ -77,7 +77,7 @@ const resolvedLayout = computed(
 )
 
 // Order surfaces must be tap-to-add; upgrade a display-only standard list to the card grid.
-const _layoutType = computed(() => {
+const layoutType = computed(() => {
   if (pageType.value === 'order' && resolvedLayout.value === 'standard-list') return 'card-grid'
   return resolvedLayout.value
 })
@@ -97,7 +97,7 @@ const baseConfig = computed<LayoutConfig>(() => {
   return { ...defaultConfig, ...((activeLayout.value as any)?.config ?? {}) }
 })
 
-const _effectiveConfig = computed(() => {
+const effectiveConfig = computed(() => {
   if (pageType.value === 'order' && resolvedLayout.value === 'standard-list') {
     return {
       ...baseConfig.value,
@@ -109,7 +109,7 @@ const _effectiveConfig = computed(() => {
   return baseConfig.value
 })
 
-const _categories = computed(() => menuItems.value)
+const categories = computed(() => menuItems.value)
 </script>
 
 <template>

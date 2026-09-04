@@ -29,7 +29,7 @@ const props = withDefaults(
   { guides: false },
 )
 
-const _format = computed(() => getFormatOrDefault(props.doc.formatId))
+const format = computed(() => getFormatOrDefault(props.doc.formatId))
 const theme = computed(() => props.doc.theme ?? {})
 const _flowGap = computed(() => (props.doc.mode === 'canvas' ? 0 : SPACING.lg))
 const _ordered = computed(() =>

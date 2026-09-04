@@ -6,7 +6,7 @@ import { useLocale } from '~/composables/useLocale.ts'
 import { useTableSession } from '~/composables/useTableSession.ts'
 
 definePageMeta({ layout: 'ordering' })
-const _locale = useLocale()
+const locale = useLocale()
 const route = useRoute()
 const tableSession = useTableSession()
 const token = route.params.token as string

@@ -15,7 +15,7 @@ import type { MenuItem, Order } from '~/utils/types.ts'
 definePageMeta({ layout: 'admin' })
 
 const auth = useAuth()
-const _locale = useLocale()
+const locale = useLocale()
 const menu = useMenuStore()
 const router = useRouter()
 
@@ -31,7 +31,7 @@ const { data: dashboard } = await useFetch<{ screens: any[] }>('/api/admin/displ
 const { data: resStats } = await useFetch('/api/admin/reservations/stats')
 
 // --- Computed state -----------------------------------------------------
-const _orderStats = computed(() => {
+const orderStats = computed(() => {
   const all = orders.value ?? []
   const active = all.filter(o => !['served', 'collected', 'cancelled'].includes(o.status))
   return {
@@ -43,10 +43,10 @@ const _orderStats = computed(() => {
   }
 })
 
-const _activeDisplays = computed(
+const activeDisplays = computed(
   () => dashboard.value?.screens?.filter((s: any) => s.displayActive).length ?? 0,
 )
-const _totalDisplays = computed(
+const totalDisplays = computed(
   () => dashboard.value?.screens?.filter((s: any) => !s.archived).length ?? 0,
 )
 
@@ -58,12 +58,12 @@ async function _quickToggle(item: MenuItem) {
 // --- Section expansion --------------------------------------------------
 const expandedSection = ref<string | null>('menu')
 
-function _toggleSection(id: string) {
+function toggleSection(id: string) {
   expandedSection.value = expandedSection.value === id ? null : id
 }
 
 // --- Management sections config -----------------------------------------
-const _sections = [
+const sections = [
   { id: 'menu', icon: '📋', label: 'Menu', desc: 'Items, pricing, availability' },
   { id: 'kitchen', icon: '👨‍🍳', label: 'Kitchen', desc: 'Display system & prep flow' },
   { id: 'orders', icon: '🛍️', label: 'Orders', desc: 'Counter, phone, walk-in' },

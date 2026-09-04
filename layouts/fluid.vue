@@ -10,7 +10,7 @@ const activeIndex = ref(0)
 const progress = ref(0)
 const shellRef = ref<HTMLElement | null>(null)
 
-const _sections = [
+const sections = [
   { id: 'hero', label: 'Home' },
   { id: 'menu', label: 'Menu' },
   { id: 'story', label: 'Story' },

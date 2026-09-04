@@ -5,7 +5,7 @@
 // ============================================================================
 import { useLocale } from '~/composables/useLocale.ts'
 
-const _locale = useLocale()
+const locale = useLocale()
 
 const _sections = [
   { emoji: '🥟', titleKey: 'story.introTitle' as const, contentKey: 'story.introContent' as const },

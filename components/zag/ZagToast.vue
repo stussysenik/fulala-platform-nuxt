@@ -5,7 +5,7 @@
  */
 import { useGameBus } from '~/composables/useGameBus.ts'
 
-const _game = useGameBus()
+const game = useGameBus()
 </script>
 
 <template>

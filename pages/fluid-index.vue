@@ -6,7 +6,7 @@ import type { MenuItem } from '~/utils/types.ts'
 
 definePageMeta({ layout: 'fluid' })
 
-const _locale = useLocale()
+const locale = useLocale()
 const dishes = useDishes()
 const game = useGame()
 
@@ -36,14 +36,14 @@ const _storySections = [
 ]
 
 // Proof points from home.vue
-const _features = [
+const features = [
   { icon: '🥟', titleKey: 'home.featureHandmadeTitle' as const },
   { icon: '🔥', titleKey: 'home.featureFreshTitle' as const },
   { icon: '❤️', titleKey: 'home.featureLoveTitle' as const },
 ]
 
 // Featured dishes for the menu section preview
-const _featuredItems = computed(() =>
+const featuredItems = computed(() =>
   dishes.availableItems.value.filter(i => i.isFeatured).slice(0, 4),
 )
 

@@ -21,7 +21,7 @@ const props = defineProps<{
 
 const _emit = defineEmits<{ select: [item: MenuItem] }>()
 
-const _scheme = computed(() => {
+const scheme = computed(() => {
   const s = props.config.colorScheme || 'classic-red'
   return {
     'classic-red': { accent: '#b91c1c', bg: '#fff7ed', border: '#fed7aa', ornament: '龍' },
@@ -30,7 +30,7 @@ const _scheme = computed(() => {
   }[s]
 })
 
-const _price = (p: number) => `${p} Kč`
+const price = (p: number) => `${p} Kč`
 const _bannerTitle = '點心菜單'
 </script>
 

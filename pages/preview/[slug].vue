@@ -14,7 +14,7 @@ import { useLocale } from '~/composables/useLocale.ts'
 import type { MenuItem } from '~/utils/types.ts'
 
 const route = useRoute()
-const _locale = useLocale()
+const locale = useLocale()
 const slug = route.params.slug as string
 
 interface Section {
@@ -29,7 +29,7 @@ const { data } = await useFetch<{
 
 useHead({ title: `${data.value?.screen.title ?? slug} | FULALA` })
 
-const _sections = computed(() => data.value?.sections ?? [])
+const sections = computed(() => data.value?.sections ?? [])
 </script>
 
 <template>

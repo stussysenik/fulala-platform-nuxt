@@ -12,7 +12,7 @@ import { useLocale } from '~/composables/useLocale.ts'
 definePageMeta({ layout: 'admin' })
 
 const auth = useAuth()
-const _locale = useLocale()
+const locale = useLocale()
 const router = useRouter()
 
 onMounted(async () => {
@@ -47,7 +47,7 @@ const { data } = await useFetch<{ summary: Summary; history: HistoryRow[] }>('/a
 const summary = computed(() => data.value?.summary ?? null)
 const rows = computed(() => data.value?.history ?? [])
 
-function _dur(ms: number | null): string {
+function dur(ms: number | null): string {
   if (ms == null) return '—'
   const s = Math.round(ms / 1000)
   if (s < 60) return `${s}s`
@@ -56,7 +56,7 @@ function _dur(ms: number | null): string {
   if (m < 60) return rem ? `${m}m ${rem}s` : `${m}m`
   return `${Math.floor(m / 60)}h ${m % 60}m`
 }
-function _hourLabel(h: number): string {
+function hourLabel(h: number): string {
   return `${String(h).padStart(2, '0')}h`
 }
 function _clock(at: number): string {

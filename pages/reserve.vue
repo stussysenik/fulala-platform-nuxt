@@ -110,7 +110,7 @@ const tender = ref<'card' | 'qerko' | null>(null)
 const payPhase = ref<'idle' | 'preparing' | 'ready' | 'confirming' | 'error'>('idle')
 const qerkoCode = ref('')
 
-function _fmtWhen(date: string, time: string): string {
+function fmtWhen(date: string, time: string): string {
   const d = new Date(`${date}T00:00:00Z`)
   const weekday = d.toLocaleDateString(undefined, {
     weekday: 'long',
@@ -125,7 +125,7 @@ function _openConfirm() {
   showConfirm.value = true
 }
 
-async function _confirm() {
+async function confirm() {
   if (!selected.value) return
   submitting.value = true
   errorMsg.value = ''

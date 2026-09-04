@@ -10,7 +10,7 @@ import { useLocale } from '~/composables/useLocale.ts'
 definePageMeta({ layout: 'admin' })
 
 const auth = useAuth()
-const _locale = useLocale()
+const locale = useLocale()
 const router = useRouter()
 
 onMounted(async () => {
@@ -20,7 +20,7 @@ onMounted(async () => {
 
 type Theme = 'portrait' | 'valentine'
 const theme = ref<Theme>('portrait')
-const _scale = ref(25)
+const scale = ref(25)
 
 const routes: Record<Theme, { dumplings: string; noodles: string; info: string }> = {
   portrait: { dumplings: '/tv/tv-dumplings', noodles: '/tv/tv-noodles', info: '/tv/tv-info' },

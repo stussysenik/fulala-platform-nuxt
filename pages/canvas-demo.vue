@@ -13,7 +13,7 @@ const loading = ref(true)
 const error = ref<string | null>(null)
 const doc = ref<CanvasDoc | null>(null)
 
-const _data = computed(() => menuDataSourceFromCategories(menuRows.value, n => `${n} Kč`))
+const data = computed(() => menuDataSourceFromCategories(menuRows.value, n => `${n} Kč`))
 const menuRows = ref<LiveMenuCategory[]>([])
 
 onMounted(async () => {
@@ -46,7 +46,7 @@ async function save(d: CanvasDoc) {
     body: JSON.stringify({ doc: d }),
   })
 }
-async function _publish(d: CanvasDoc) {
+async function publish(d: CanvasDoc) {
   await save(d)
   await fetch(`/api/canvas/${slug}/publish`, {
     method: 'POST',

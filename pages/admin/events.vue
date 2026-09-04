@@ -22,7 +22,7 @@ onMounted(async () => {
 })
 
 type Tab = 'events' | 'catering' | 'schools'
-const _activeTab = ref<Tab>('events')
+const activeTab = ref<Tab>('events')
 
 interface PackageRow {
   id: string
@@ -63,9 +63,9 @@ interface EventsData {
 
 const { data, refresh } = await useFetch<EventsData>('/api/admin/events', { server: false })
 
-const _packages = computed(() => data.value?.packages ?? [])
-const _catering = computed(() => data.value?.catering ?? [])
-const _schools = computed(() => data.value?.schools ?? [])
+const packages = computed(() => data.value?.packages ?? [])
+const catering = computed(() => data.value?.catering ?? [])
+const schools = computed(() => data.value?.schools ?? [])
 const menuCategories = computed(() => data.value?.menu ?? [])
 
 const itemNameById = computed(() => {
@@ -74,7 +74,7 @@ const itemNameById = computed(() => {
     for (const it of c.items) m.set(it.id, it.nameLocal || it.name)
   return m
 })
-function _pickedNames(ids: string[]): string {
+function pickedNames(ids: string[]): string {
   return ids.map(id => itemNameById.value.get(id) ?? '?').join(', ')
 }
 
@@ -93,7 +93,7 @@ function showToast(message: string, type: 'success' | 'error' = 'success') {
 // Dish picker — one buffer shared by whichever form is open
 // ---------------------------------------------------------------------------
 const pickedItemIds = ref<string[]>([])
-function _toggleItem(id: string) {
+function toggleItem(id: string) {
   pickedItemIds.value = pickedItemIds.value.includes(id)
     ? pickedItemIds.value.filter(x => x !== id)
     : [...pickedItemIds.value, id]
@@ -117,7 +117,7 @@ function emptyEvent() {
 }
 const eventForm = ref(emptyEvent())
 
-function _openEventForm(pkg: PackageRow | null = null) {
+function openEventForm(pkg: PackageRow | null = null) {
   editingEventId.value = pkg?.id ?? null
   eventForm.value = pkg
     ? {
@@ -192,7 +192,7 @@ function emptyCatering() {
 }
 const cateringForm = ref(emptyCatering())
 
-function _openCateringForm(menu: CateringRow | null = null) {
+function openCateringForm(menu: CateringRow | null = null) {
   editingCateringId.value = menu?.id ?? null
   cateringForm.value = menu
     ? {
@@ -275,7 +275,7 @@ const _daysOfWeek = computed(() => [
   { value: 'friday', label: locale.t('admin.acEvFriday') },
 ])
 
-function _openSchoolForm(meal: SchoolRow | null = null) {
+function openSchoolForm(meal: SchoolRow | null = null) {
   editingSchoolId.value = meal?.id ?? null
   if (meal)
     schoolForm.value = {
@@ -336,7 +336,7 @@ async function _deleteSchool(id: string) {
   }
 }
 
-function _price(cents: number): string {
+function price(cents: number): string {
   return (cents / 100).toFixed(2)
 }
 </script>

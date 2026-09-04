@@ -38,7 +38,7 @@ const _dataSource = computed(() =>
 // Holiday accent — the reference swaps --color-accent per enabled holiday. We
 // model one setting (tv.holidayAccent) holding a hex accent; empty = default.
 const { data: holidayAccent } = await useFetch<{ accent: string }>('/api/tv/accent')
-const _accent = computed(() => holidayAccent.value?.accent || undefined)
+const accent = computed(() => holidayAccent.value?.accent || undefined)
 
 // Clock
 const time = ref('')
@@ -58,8 +58,8 @@ onUnmounted(() => {
   if (timer) clearInterval(timer)
 })
 
-const _liveDoc = computed(() => data.value?.liveDoc ?? null)
-const _displayActive = computed(() => data.value?.displayActive ?? true)
+const liveDoc = computed(() => data.value?.liveDoc ?? null)
+const displayActive = computed(() => data.value?.displayActive ?? true)
 </script>
 
 <template>

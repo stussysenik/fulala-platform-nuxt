@@ -5,7 +5,7 @@ definePageMeta({ layout: 'ordering' })
 
 import { useLocale } from '~/composables/useLocale.ts'
 
-const _locale = useLocale()
+const locale = useLocale()
 const route = useRoute()
 const id = route.params.id as string
 
@@ -32,7 +32,7 @@ interface OrderStatus {
   refunded: boolean
 }
 
-const _STEPS = [
+const STEPS = [
   { key: 'new', icon: '📝', en: 'Received', cs: 'Přijato' },
   { key: 'preparing', icon: '🍳', en: 'Cooking', cs: 'Vaříme' },
   { key: 'ready', icon: '🔔', en: 'Ready', cs: 'Hotovo' },
@@ -51,12 +51,12 @@ function stageIndex(status: string): number {
   return 0
 }
 const activeIndex = computed(() => stageIndex(order.value?.status ?? 'new'))
-const _isReady = computed(() => order.value?.status === 'ready')
+const isReady = computed(() => order.value?.status === 'ready')
 const _isServed = computed(
   () => order.value?.status === 'served' || order.value?.status === 'collected',
 )
 
-const _headlines = computed(() => {
+const headlines = computed(() => {
   const i = activeIndex.value
   return [
     { title: 'Received', sub: 'Your order has been sent to the kitchen' },
@@ -98,7 +98,7 @@ onUnmounted(() => {
 })
 
 const router = useRouter()
-function _newOrder() {
+function newOrder() {
   router.push('/order')
 }
 </script>

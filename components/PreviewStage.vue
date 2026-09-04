@@ -52,7 +52,7 @@ onMounted(() => {
 onUnmounted(() => ro?.disconnect())
 
 const stageEl = ref<HTMLDivElement | null>(null)
-function _setMode(m: 'fit' | 'actual') {
+function setMode(m: 'fit' | 'actual') {
   mode.value = m
   emit('mode', m)
 }

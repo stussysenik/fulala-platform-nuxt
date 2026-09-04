@@ -5,7 +5,7 @@ definePageMeta({ layout: 'ordering' })
 import { useDishes } from '~/composables/useDishes.ts'
 import { useLocale } from '~/composables/useLocale.ts'
 
-const _locale = useLocale()
+const locale = useLocale()
 const dishes = useDishes()
 await dishes.load()
 

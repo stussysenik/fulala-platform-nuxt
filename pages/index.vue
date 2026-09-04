@@ -6,10 +6,10 @@
 // ============================================================================
 import { useLocale } from '~/composables/useLocale.ts'
 
-const _locale = useLocale()
+const locale = useLocale()
 
 // Reference shows icon + title only — no description line in the proof cards.
-const _features = [
+const features = [
   { icon: '🥟', titleKey: 'home.featureHandmadeTitle' as const },
   { icon: '🔥', titleKey: 'home.featureFreshTitle' as const },
   { icon: '❤️', titleKey: 'home.featureLoveTitle' as const },

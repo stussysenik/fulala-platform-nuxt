@@ -16,7 +16,7 @@ const props = defineProps<{
   menuCategories: { category: Category; items: MenuItem[] }[]
 }>()
 
-const _locale = useLocale()
+const locale = useLocale()
 
 const picked = computed(() => new Set(props.pickedItemIds))
 const groups = computed(() =>

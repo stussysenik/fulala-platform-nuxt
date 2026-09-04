@@ -56,7 +56,7 @@ const _byPos = computed(() => {
   return m
 })
 
-function _statusColor(status: string): { bg: string; border: string; text: string } {
+function statusColor(status: string): { bg: string; border: string; text: string } {
   switch (status) {
     case 'free':
       return { bg: 'rgba(22,163,74,0.10)', border: '#16a34a', text: '#166534' }
