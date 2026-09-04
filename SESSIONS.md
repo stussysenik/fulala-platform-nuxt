@@ -196,3 +196,16 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 - Build passes clean (`nuxt build`)
 **Status:** merged
 **Deploy:** https://fulala-platform-nuxt.vercel.app
+
+## 2026-09-04 — biome
+**Branch:** `feature/biome` (merged to main)
+**What:** Adopt Biome as the single formatter + linter, replacing unconfigured ESLint + Prettier
+**Done:**
+- Installed `@biomejs/biome` 2.5.12, removed `eslint` + `prettier` entirely
+- Created `biome.json`: 2-space indent, single quotes, trailing commas, semicolons-as-needed; recommended lint rules with tuned overrides; CSS+JSON formatting; organizeImports assist; git integration
+- Added npm scripts: `check`, `check:ci`, `format`, `format:check`
+- Reformatted 273 files across the codebase (quotes, semicolons, trailing commas)
+- Fixed 13 lint errors: forEach→block bodies, `x && (y=z)` → explicit `if`, favicon `<title>`
+- Build passes, all 6 tests green
+**Status:** merged
+**Deploy:** not deployed (no functional change — formatting/linting only)
