@@ -1,5 +1,5 @@
-import { getWhiteLabelSettings } from "~/server/utils/db.ts";
+import { getWhiteLabelSettings } from '~/server/utils/db.ts'
 
 export default defineEventHandler(() => {
-  return getWhiteLabelSettings();
-});
+  return getWhiteLabelSettings()
+})

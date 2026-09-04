@@ -7,25 +7,29 @@
 // reference preview/[slug]. The canvas/locked-menu backend is deferred, so this
 // renders the published display sections for the slug against the live menu.
 // ============================================================================
-definePageMeta({ layout: "ordering" });
+definePageMeta({ layout: 'ordering' })
 
-import { useRoute } from "vue-router";
-import { useLocale } from "~/composables/useLocale.ts";
-import PreviewStage from "~/components/PreviewStage.vue";
-import type { MenuItem } from "~/utils/types.ts";
+import { useRoute } from 'vue-router'
+import { useLocale } from '~/composables/useLocale.ts'
+import type { MenuItem } from '~/utils/types.ts'
 
-const route = useRoute();
-const locale = useLocale();
-const slug = route.params.slug as string;
+const route = useRoute()
+const _locale = useLocale()
+const slug = route.params.slug as string
 
-interface Section { id: string; config: Record<string, unknown>; items: MenuItem[] }
-const { data } = await useFetch<{ screen: { title: string; subtitle: string }; sections: Section[] }>(
-  `/api/tv/${slug}`,
-);
+interface Section {
+  id: string
+  config: Record<string, unknown>
+  items: MenuItem[]
+}
+const { data } = await useFetch<{
+  screen: { title: string; subtitle: string }
+  sections: Section[]
+}>(`/api/tv/${slug}`)
 
-useHead({ title: `${data.value?.screen.title ?? slug} | FULALA` });
+useHead({ title: `${data.value?.screen.title ?? slug} | FULALA` })
 
-const sections = computed(() => data.value?.sections ?? []);
+const _sections = computed(() => data.value?.sections ?? [])
 </script>
 
 <template>

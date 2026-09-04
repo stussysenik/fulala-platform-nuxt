@@ -1,191 +1,210 @@
 <script setup lang="ts">
-// ============================================================================
-// Visual Builder — the storefront design studio, Prismic-style. Every screen
-// the restaurant can display is on ONE dashboard: grouped by season, live
-// preview thumbnails, one-click on/off toggles, jump into the canvas editor.
-// No deployment — toggle a screen off and the TV shows standby in seconds.
-// ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import CanvasRenderer from "~/components/canvas/CanvasRenderer.vue";
-import CanvasEditor from "~/components/canvas/CanvasEditor.vue";
-import { menuDataSourceFromCategories, type LiveMenuCategory } from "~/utils/canvas/data.ts";
-import { TEMPLATES } from "~/utils/canvas/templates.ts";
-import { defaultDoc, type CanvasDoc } from "~/utils/canvas/document.ts";
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
+import { type LiveMenuCategory, menuDataSourceFromCategories } from '~/utils/canvas/data.ts'
+import { type CanvasDoc, defaultDoc } from '~/utils/canvas/document.ts'
+import { TEMPLATES } from '~/utils/canvas/templates.ts'
 
-definePageMeta({ layout: "admin" });
+definePageMeta({ layout: 'admin' })
 
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+const auth = useAuth()
+const _locale = useLocale()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
 // --- Types -----------------------------------------------------------------
 interface Screen {
-  slug: string; title: string; subtitle: string | null; defaultCategory: string | null;
-  isTvScreen: boolean; archived: boolean; season: string | null; createdAt: number;
-  displayActive: boolean; hasCanvas: boolean; published: boolean;
+  slug: string
+  title: string
+  subtitle: string | null
+  defaultCategory: string | null
+  isTvScreen: boolean
+  archived: boolean
+  season: string | null
+  createdAt: number
+  displayActive: boolean
+  hasCanvas: boolean
+  published: boolean
 }
 
 // --- Season metadata -------------------------------------------------------
 // Drives the grouped sections. Order = display order on the page.
 const SEASONS: Array<{ id: string; label: string; icon: string; blurb: string }> = [
-  { id: "evergreen", label: "Always On", icon: "●", blurb: "Core screens — the everyday menu boards" },
-  { id: "valentines", label: "Valentine's", icon: "♥", blurb: "Limited-run seasonal campaign" },
-  { id: "easter", label: "Easter", icon: "✿", blurb: "Spring specials" },
-  { id: "summer", label: "Summer", icon: "☀", blurb: "Warm-weather menu" },
-  { id: "winter", label: "Winter", icon: "❄", blurb: "Holiday & cold-weather menu" },
-];
+  {
+    id: 'evergreen',
+    label: 'Always On',
+    icon: '●',
+    blurb: 'Core screens — the everyday menu boards',
+  },
+  { id: 'valentines', label: "Valentine's", icon: '♥', blurb: 'Limited-run seasonal campaign' },
+  { id: 'easter', label: 'Easter', icon: '✿', blurb: 'Spring specials' },
+  { id: 'summer', label: 'Summer', icon: '☀', blurb: 'Warm-weather menu' },
+  { id: 'winter', label: 'Winter', icon: '❄', blurb: 'Holiday & cold-weather menu' },
+]
 
 // --- Data ------------------------------------------------------------------
-const { data: screensResp, refresh: refreshScreens } = await useFetch<{ screens: Screen[] }>("/api/admin/displays/states");
-const screens = computed(() => screensResp.value?.screens ?? []);
-const menuRows = ref<LiveMenuCategory[]>([]);
-const { data: menuData } = await useFetch<LiveMenuCategory[]>("/api/menu");
-if (menuData.value) menuRows.value = menuData.value;
+const { data: screensResp, refresh: refreshScreens } = await useFetch<{ screens: Screen[] }>(
+  '/api/admin/displays/states',
+)
+const screens = computed(() => screensResp.value?.screens ?? [])
+const menuRows = ref<LiveMenuCategory[]>([])
+const { data: menuData } = await useFetch<LiveMenuCategory[]>('/api/menu')
+if (menuData.value) menuRows.value = menuData.value
 
-const dataSource = computed(() => menuDataSourceFromCategories(menuRows.value, (n) => `${n} Kč`));
+const _dataSource = computed(() => menuDataSourceFromCategories(menuRows.value, n => `${n} Kč`))
 
 // Group screens by season
-const groupedScreens = computed(() => {
-  const groups: Array<{ season: typeof SEASONS[number]; screens: Screen[] }> = [];
+const _groupedScreens = computed(() => {
+  const groups: Array<{ season: (typeof SEASONS)[number]; screens: Screen[] }> = []
   for (const season of SEASONS) {
-    const items = screens.value.filter((s) => (s.season ?? "evergreen") === season.id && !s.archived);
-    if (items.length > 0) groups.push({ season, screens: items });
+    const items = screens.value.filter(s => (s.season ?? 'evergreen') === season.id && !s.archived)
+    if (items.length > 0) groups.push({ season, screens: items })
   }
-  return groups;
-});
+  return groups
+})
 
 // --- Canvas docs (for live thumbnails) -------------------------------------
-const canvasDocs = ref<Record<string, CanvasDoc | null>>({});
-const loadingDocs = ref<Record<string, boolean>>({});
+const canvasDocs = ref<Record<string, CanvasDoc | null>>({})
+const loadingDocs = ref<Record<string, boolean>>({})
 
 async function loadCanvasDoc(slug: string) {
-  loadingDocs.value[slug] = true;
+  loadingDocs.value[slug] = true
   try {
-    const res = await $fetch<{ doc: CanvasDoc | null }>(`/api/canvas/${slug}`);
-    canvasDocs.value[slug] = res.doc ?? defaultDoc(slug, "tv-portrait");
+    const res = await $fetch<{ doc: CanvasDoc | null }>(`/api/canvas/${slug}`)
+    canvasDocs.value[slug] = res.doc ?? defaultDoc(slug, 'tv-portrait')
   } catch {
-    canvasDocs.value[slug] = defaultDoc(slug, "tv-portrait");
+    canvasDocs.value[slug] = defaultDoc(slug, 'tv-portrait')
   } finally {
-    loadingDocs.value[slug] = false;
+    loadingDocs.value[slug] = false
   }
 }
 
 // Load canvas docs for all screens with canvases on mount
 onMounted(async () => {
-  const withCanvas = screens.value.filter((s) => s.hasCanvas);
+  const withCanvas = screens.value.filter(s => s.hasCanvas)
   for (const s of withCanvas) {
-    await loadCanvasDoc(s.slug);
+    await loadCanvasDoc(s.slug)
   }
-});
+})
 
 // --- Toggle display on/off -------------------------------------------------
-const toggling = ref<Record<string, boolean>>({});
+const toggling = ref<Record<string, boolean>>({})
 
-async function toggleDisplay(screen: Screen) {
-  toggling.value[screen.slug] = true;
-  const newActive = !screen.displayActive;
+async function _toggleDisplay(screen: Screen) {
+  toggling.value[screen.slug] = true
+  const newActive = !screen.displayActive
   try {
-    await $fetch("/api/admin/displays/toggle", {
-      method: "POST",
+    await $fetch('/api/admin/displays/toggle', {
+      method: 'POST',
       body: { slug: screen.slug, active: newActive },
-    });
-    await refreshScreens();
+    })
+    await refreshScreens()
   } finally {
-    toggling.value[screen.slug] = false;
+    toggling.value[screen.slug] = false
   }
 }
 
 // --- Editor ----------------------------------------------------------------
-const editing = ref<string | null>(null);
-const editDoc = ref<CanvasDoc | null>(null);
-const saveStatus = ref<"idle" | "saving" | "saved" | "error">("idle");
+const editing = ref<string | null>(null)
+const editDoc = ref<CanvasDoc | null>(null)
+const saveStatus = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
 
-function startEdit(screen: Screen) {
-  editing.value = screen.slug;
-  editDoc.value = canvasDocs.value[screen.slug] ?? defaultDoc(screen.slug, "tv-portrait");
+function _startEdit(screen: Screen) {
+  editing.value = screen.slug
+  editDoc.value = canvasDocs.value[screen.slug] ?? defaultDoc(screen.slug, 'tv-portrait')
 }
 
-function closeEdit() {
-  editing.value = null;
-  editDoc.value = null;
-  saveStatus.value = "idle";
+function _closeEdit() {
+  editing.value = null
+  editDoc.value = null
+  saveStatus.value = 'idle'
 }
 
-async function saveCanvas() {
-  if (!editDoc.value) return;
-  saveStatus.value = "saving";
+async function _saveCanvas() {
+  if (!editDoc.value) return
+  saveStatus.value = 'saving'
   try {
     await $fetch(`/api/canvas/${editDoc.value.slug}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ doc: editDoc.value }),
-    });
-    saveStatus.value = "saved";
-    setTimeout(() => { saveStatus.value = "idle"; }, 2000);
+    })
+    saveStatus.value = 'saved'
+    setTimeout(() => {
+      saveStatus.value = 'idle'
+    }, 2000)
   } catch {
-    saveStatus.value = "error";
+    saveStatus.value = 'error'
   }
 }
 
-async function publishCanvas() {
-  if (!editDoc.value) return;
-  saveStatus.value = "saving";
+async function _publishCanvas() {
+  if (!editDoc.value) return
+  saveStatus.value = 'saving'
   try {
     await $fetch(`/api/canvas/${editDoc.value.slug}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ doc: editDoc.value }),
-    });
+    })
     await $fetch(`/api/canvas/${editDoc.value.slug}/publish`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ publish: true }),
-    });
-    saveStatus.value = "saved";
-    await refreshScreens();
-    setTimeout(() => { saveStatus.value = "idle"; }, 2000);
+    })
+    saveStatus.value = 'saved'
+    await refreshScreens()
+    setTimeout(() => {
+      saveStatus.value = 'idle'
+    }, 2000)
   } catch {
-    saveStatus.value = "error";
+    saveStatus.value = 'error'
   }
 }
 
-async function unpublish(slug: string) {
+async function _unpublish(slug: string) {
   await $fetch(`/api/canvas/${slug}/publish`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ publish: false }),
-  });
-  await refreshScreens();
+  })
+  await refreshScreens()
 }
 
-function applyTemplate(templateId: string) {
-  const t = TEMPLATES.find((x) => x.id === templateId);
-  if (!t || !editing.value || !editDoc.value) return;
-  editDoc.value = t.build(editing.value);
-  editDoc.value.slug = editing.value;
+function _applyTemplate(templateId: string) {
+  const t = TEMPLATES.find(x => x.id === templateId)
+  if (!t || !editing.value || !editDoc.value) return
+  editDoc.value = t.build(editing.value)
+  editDoc.value.slug = editing.value
 }
 
 // --- Create new screen -----------------------------------------------------
-const showNewScreen = ref(false);
-const newSlug = ref("");
-const newTitle = ref("");
-const newSubtitle = ref("");
-const newCategory = ref("");
-const newSeason = ref("evergreen");
-const slugValid = computed(() => /^tv-[a-z0-9-]+$/.test(newSlug.value));
+const showNewScreen = ref(false)
+const newSlug = ref('')
+const newTitle = ref('')
+const newSubtitle = ref('')
+const newCategory = ref('')
+const newSeason = ref('evergreen')
+const slugValid = computed(() => /^tv-[a-z0-9-]+$/.test(newSlug.value))
 
-const categories = ["steamed-dumplings", "noodle-soups", "extras", "drinks", "baos-buns", "rice", "wontons"];
+const _categories = [
+  'steamed-dumplings',
+  'noodle-soups',
+  'extras',
+  'drinks',
+  'baos-buns',
+  'rice',
+  'wontons',
+]
 
-async function createScreen() {
-  if (!slugValid.value || !newTitle.value.trim()) return;
-  await $fetch("/api/admin/displays", {
-    method: "POST",
+async function _createScreen() {
+  if (!slugValid.value || !newTitle.value.trim()) return
+  await $fetch('/api/admin/displays', {
+    method: 'POST',
     body: {
       slug: newSlug.value,
       title: newTitle.value.trim(),
@@ -193,22 +212,26 @@ async function createScreen() {
       defaultCategory: newCategory.value || null,
       season: newSeason.value,
     },
-  });
-  showNewScreen.value = false;
-  newSlug.value = ""; newTitle.value = ""; newSubtitle.value = ""; newCategory.value = ""; newSeason.value = "evergreen";
-  await refreshScreens();
+  })
+  showNewScreen.value = false
+  newSlug.value = ''
+  newTitle.value = ''
+  newSubtitle.value = ''
+  newCategory.value = ''
+  newSeason.value = 'evergreen'
+  await refreshScreens()
 }
 
 // --- Stats -----------------------------------------------------------------
-const stats = computed(() => {
-  const active = screens.value.filter((s) => !s.archived);
+const _stats = computed(() => {
+  const active = screens.value.filter(s => !s.archived)
   return {
     total: active.length,
-    on: active.filter((s) => s.displayActive).length,
-    off: active.filter((s) => !s.displayActive).length,
-    published: active.filter((s) => s.published).length,
-  };
-});
+    on: active.filter(s => s.displayActive).length,
+    off: active.filter(s => !s.displayActive).length,
+    published: active.filter(s => s.published).length,
+  }
+})
 </script>
 
 <template>

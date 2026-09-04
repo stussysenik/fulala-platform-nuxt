@@ -1,220 +1,253 @@
 <script setup lang="ts">
-// ============================================================================
-// Admin QR codes — iPadOS-first inspector.
-//
-// Layout = a komorebi-style tiler: three panes flex across the viewport.
-// The center is the MASTER (one table's QR as a large hero, information
-// dosed); the two side rails (areas+tables, live orders) are secondary and
-// one-click collapsible — when one collapses the others reflow into the
-// freed space. No cramped grid, no competing elements: pick a table, see it
-// big, act on it.
-//
-// Spacing is dimensionless: a single base unit `--u` and every margin, gap,
-// radius and touch target is `n·u`. The QR hero size is measured from the
-// live pane width (ResizeObserver) so it scales fluidly with the layout.
-// Colors resolve against design tokens; status is a CSS custom property;
-// the brand name is white-label. Zero magic hex, zero emoji, zero raw text.
-// ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import { useWhiteLabel } from "~/composables/useWhiteLabel.ts";
-import PhIcon from "~/components/PhIcon.vue";
-import DraggableResizable from "~/components/DraggableResizable.vue";
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
+import { useWhiteLabel } from '~/composables/useWhiteLabel.ts'
 
-definePageMeta({ layout: "admin" });
+definePageMeta({ layout: 'admin' })
 
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
-const wl = useWhiteLabel();
+const auth = useAuth()
+const locale = useLocale()
+const router = useRouter()
+const wl = useWhiteLabel()
 
 onMounted(async () => {
-  await Promise.all([auth.fetchMe(), wl.fetchSettings()]);
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await Promise.all([auth.fetchMe(), wl.fetchSettings()])
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
 // Brand theming: one runtime-driven custom property cascades to the print
 // sheet + accent. Dynamic white-label theming, not a magic hex.
-const brandVars = computed(() => ({ "--brand-color": wl.settings.value.primaryColor }));
-const brandName = computed(() => wl.settings.value.logoAlt || "FULALA");
+const _brandVars = computed(() => ({ '--brand-color': wl.settings.value.primaryColor }))
+const brandName = computed(() => wl.settings.value.logoAlt || 'FULALA')
 function slugify(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
 }
 
 // --- Types from the dashboard API ---------------------------------------
-interface TableQr { id: string; label: string; seats: number; status: string; token: string | null; url: string | null }
-interface OrderSummary { id: string; dailyNumber: number | null; status: string; total: number; createdAt: number; dueAt: number; itemCount: number; tableLabel: string }
+interface TableQr {
+  id: string
+  label: string
+  seats: number
+  status: string
+  token: string | null
+  url: string | null
+}
+interface OrderSummary {
+  id: string
+  dailyNumber: number | null
+  status: string
+  total: number
+  createdAt: number
+  dueAt: number
+  itemCount: number
+  tableLabel: string
+}
 interface FloorDashboard {
-  id: string; name: string; level: string | null; sortOrder: number;
-  tables: TableQr[];
-  activeOrders: OrderSummary[];
-  pastOrders: OrderSummary[];
-  stats: { tableCount: number; activeCount: number; pastCount: number; revenueToday: number; seats: number };
+  id: string
+  name: string
+  level: string | null
+  sortOrder: number
+  tables: TableQr[]
+  activeOrders: OrderSummary[]
+  pastOrders: OrderSummary[]
+  stats: {
+    tableCount: number
+    activeCount: number
+    pastCount: number
+    revenueToday: number
+    seats: number
+  }
 }
 
-const { data: floors, refresh } = await useFetch<FloorDashboard[]>("/api/admin/qr/dashboard");
-const qrImages = ref<Record<string, string>>({});
-const busyId = ref<string | null>(null);
-const selectedFloor = ref<string | null>(null);
+const { data: floors, refresh } = await useFetch<FloorDashboard[]>('/api/admin/qr/dashboard')
+const qrImages = ref<Record<string, string>>({})
+const busyId = ref<string | null>(null)
+const selectedFloor = ref<string | null>(null)
 
-watch(floors, (f) => {
-  if (f && f.length > 0 && !selectedFloor.value) selectedFloor.value = f[0].id;
-}, { immediate: true });
+watch(
+  floors,
+  f => {
+    if (f && f.length > 0 && !selectedFloor.value) selectedFloor.value = f[0].id
+  },
+  { immediate: true },
+)
 
-const currentFloor = computed(() => floors.value?.find((f) => f.id === selectedFloor.value) ?? null);
+const currentFloor = computed(() => floors.value?.find(f => f.id === selectedFloor.value) ?? null)
 
 // --- Information dosing: ONE table is the hero at a time ----------------
-const activeTableId = ref<string | null>(null);
-const activeTable = computed(() => currentFloor.value?.tables.find((t) => t.id === activeTableId.value) ?? null);
-watch(currentFloor, (f) => {
-  activeTableId.value = f?.tables[0]?.id ?? null;
-}, { immediate: true });
+const activeTableId = ref<string | null>(null)
+const _activeTable = computed(
+  () => currentFloor.value?.tables.find(t => t.id === activeTableId.value) ?? null,
+)
+watch(
+  currentFloor,
+  f => {
+    activeTableId.value = f?.tables[0]?.id ?? null
+  },
+  { immediate: true },
+)
 
 // --- Komorebi tiler: rails collapse, master absorbs freed space ----------
-const layout = reactive({ left: true, right: true }); // true = expanded
-const menuOpen = ref(false); // secondary-actions popover on the hero
-const stagePos = reactive({ x: 24, y: 24 }); // user-dragged QR stage origin
+const _layout = reactive({ left: true, right: true }) // true = expanded
+const menuOpen = ref(false) // secondary-actions popover on the hero
+const _stagePos = reactive({ x: 24, y: 24 }) // user-dragged QR stage origin
 
 // --- Math-in-js: measure the master pane, size the QR hero from it ------
-const centerRef = ref<HTMLElement | null>(null);
-const heroWidth = ref(600);
-let ro: ResizeObserver | null = null;
+const centerRef = ref<HTMLElement | null>(null)
+const heroWidth = ref(600)
+let ro: ResizeObserver | null = null
 onMounted(() => {
-  if (!centerRef.value) return;
-  ro = new ResizeObserver((entries) => {
-    for (const e of entries) heroWidth.value = e.contentRect.width;
-  });
-  ro.observe(centerRef.value);
-});
-onUnmounted(() => ro?.disconnect());
-const qrSize = computed(() => Math.round(Math.max(200, Math.min(heroWidth.value * 0.44, 540))));
-function onHeroImgLoad() { /* placeholder for future HiDPI swap */ }
+  if (!centerRef.value) return
+  ro = new ResizeObserver(entries => {
+    for (const e of entries) heroWidth.value = e.contentRect.width
+  })
+  ro.observe(centerRef.value)
+})
+onUnmounted(() => ro?.disconnect())
+const _qrSize = computed(() => Math.round(Math.max(200, Math.min(heroWidth.value * 0.44, 540))))
+function _onHeroImgLoad() {
+  /* placeholder for future HiDPI swap */
+}
 
 // --- QR image generation -------------------------------------------------
 async function generateImage(tableId: string, token: string, label?: string, seats?: number) {
   try {
-    const query: Record<string, string> = { token };
-    if (label) query.label = label;
-    if (seats) query.s = String(seats);
-    const res = await $fetch<{ dataUrl: string }>("/api/admin/qr/image", { query });
-    qrImages.value[tableId] = res.dataUrl;
-  } catch { /* ignore */ }
+    const query: Record<string, string> = { token }
+    if (label) query.label = label
+    if (seats) query.s = String(seats)
+    const res = await $fetch<{ dataUrl: string }>('/api/admin/qr/image', { query })
+    qrImages.value[tableId] = res.dataUrl
+  } catch {
+    /* ignore */
+  }
 }
 
 async function loadAllImages() {
   for (const f of floors.value ?? []) {
     for (const t of f.tables) {
-      if (t.token) await generateImage(t.id, t.token, t.label, t.seats);
+      if (t.token) await generateImage(t.id, t.token, t.label, t.seats)
     }
   }
 }
-onMounted(loadAllImages);
+onMounted(loadAllImages)
 
 // --- QR provisioning actions ---------------------------------------------
-async function provision(tableId: string) {
-  busyId.value = tableId;
+async function _provision(tableId: string) {
+  busyId.value = tableId
   try {
-    const table = currentFloor.value?.tables.find((t) => t.id === tableId);
-    const res = await $fetch<{ qr: { token: string } }>("/api/admin/qr", { method: "POST", body: { tableId } });
-    await refresh();
-    await generateImage(tableId, res.qr.token, table?.label, table?.seats);
+    const table = currentFloor.value?.tables.find(t => t.id === tableId)
+    const res = await $fetch<{ qr: { token: string } }>('/api/admin/qr', {
+      method: 'POST',
+      body: { tableId },
+    })
+    await refresh()
+    await generateImage(tableId, res.qr.token, table?.label, table?.seats)
   } finally {
-    busyId.value = null;
+    busyId.value = null
   }
 }
 
-async function rotateTable(tableId: string) {
-  busyId.value = tableId;
-  menuOpen.value = false;
+async function _rotateTable(tableId: string) {
+  busyId.value = tableId
+  menuOpen.value = false
   try {
-    const table = currentFloor.value?.tables.find((t) => t.id === tableId);
-    const res = await $fetch<{ qr: { token: string } }>(`/api/admin/qr/${tableId}`, { method: "PATCH" });
-    await refresh();
-    await generateImage(tableId, res.qr.token, table?.label, table?.seats);
+    const table = currentFloor.value?.tables.find(t => t.id === tableId)
+    const res = await $fetch<{ qr: { token: string } }>(`/api/admin/qr/${tableId}`, {
+      method: 'PATCH',
+    })
+    await refresh()
+    await generateImage(tableId, res.qr.token, table?.label, table?.seats)
   } finally {
-    busyId.value = null;
+    busyId.value = null
   }
 }
 
-async function deactivate(tableId: string) {
-  busyId.value = tableId;
-  menuOpen.value = false;
+async function _deactivate(tableId: string) {
+  busyId.value = tableId
+  menuOpen.value = false
   try {
-    await $fetch(`/api/admin/qr/${tableId}/deactivate`, { method: "PATCH" });
-    delete qrImages.value[tableId];
-    await refresh();
+    await $fetch(`/api/admin/qr/${tableId}/deactivate`, { method: 'PATCH' })
+    delete qrImages.value[tableId]
+    await refresh()
   } finally {
-    busyId.value = null;
+    busyId.value = null
   }
 }
 
-function downloadQr(tableId: string, label: string) {
-  const img = qrImages.value[tableId];
-  if (!img) return;
-  const a = document.createElement("a");
-  a.href = img;
-  a.download = `${slugify(brandName.value)}-table-${label}-qr.png`;
-  a.click();
+function _downloadQr(tableId: string, label: string) {
+  const img = qrImages.value[tableId]
+  if (!img) return
+  const a = document.createElement('a')
+  a.href = img
+  a.download = `${slugify(brandName.value)}-table-${label}-qr.png`
+  a.click()
 }
 
 // --- Print sheet ----------------------------------------------------------
-const printSheet = ref(false);
-const sheetLoading = ref(false);
-const sheetCodes = ref<{ label: string; seats: number; dataUrl: string }[]>([]);
+const printSheet = ref(false)
+const sheetLoading = ref(false)
+const sheetCodes = ref<{ label: string; seats: number; dataUrl: string }[]>([])
 
-async function openPrintSheet() {
-  sheetLoading.value = true;
+async function _openPrintSheet() {
+  sheetLoading.value = true
   try {
-    const res = await $fetch<{ codes: { label: string; seats: number; dataUrl: string }[] }>("/api/admin/qr/all-images");
-    sheetCodes.value = res.codes;
-    printSheet.value = true;
-    await nextTick();
-    setTimeout(() => window.print(), 300);
+    const res = await $fetch<{ codes: { label: string; seats: number; dataUrl: string }[] }>(
+      '/api/admin/qr/all-images',
+    )
+    sheetCodes.value = res.codes
+    printSheet.value = true
+    await nextTick()
+    setTimeout(() => window.print(), 300)
   } finally {
-    sheetLoading.value = false;
+    sheetLoading.value = false
   }
 }
 
-function orderUrl(token: string, label?: string, seats?: number): string {
-  const base = useRuntimeConfig().public.siteUrl;
-  const params = new URLSearchParams();
-  if (label) params.set("t", label);
-  if (seats) params.set("s", String(seats));
-  const qs = params.toString();
-  return `${base}/t/${token}${qs ? `?${qs}` : ""}`;
+function _orderUrl(token: string, label?: string, seats?: number): string {
+  const base = useRuntimeConfig().public.siteUrl
+  const params = new URLSearchParams()
+  if (label) params.set('t', label)
+  if (seats) params.set('s', String(seats))
+  const qs = params.toString()
+  return `${base}/t/${token}${qs ? `?${qs}` : ''}`
 }
 
 // --- Localized interpolated strings (locale.t is a plain key lookup) ------
 function tt(key: string, vars: Record<string, string | number>): string {
-  let s = locale.t(key);
-  for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
-  return s;
+  let s = locale.t(key)
+  for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v))
+  return s
 }
 
 // --- Status → CSS modifier + i18n label ----------------------------------
 const STATUS_CLASS: Record<string, string> = {
-  confirmed: "is-confirmed",
-  preparing: "is-preparing",
-  ready: "is-ready",
-  served: "is-done",
-  collected: "is-done",
-};
-function statusClass(status: string): string {
-  return STATUS_CLASS[status] ?? "is-unknown";
+  confirmed: 'is-confirmed',
+  preparing: 'is-preparing',
+  ready: 'is-ready',
+  served: 'is-done',
+  collected: 'is-done',
 }
-function statusLabel(status: string): string {
-  return locale.t(`admin.qr.status.${status}`, status);
+function _statusClass(status: string): string {
+  return STATUS_CLASS[status] ?? 'is-unknown'
+}
+function _statusLabel(status: string): string {
+  return locale.t(`admin.qr.status.${status}`, status)
 }
 
-function timeAgo(ts: number): string {
-  const diff = Math.floor((Date.now() - ts) / 60000);
-  if (diff < 1) return locale.t("admin.qr.time.justNow");
-  if (diff < 60) return tt("admin.qr.time.minutesAgo", { m: diff });
-  return tt("admin.qr.time.hoursAgo", { h: Math.floor(diff / 60), m: diff % 60 });
+function _timeAgo(ts: number): string {
+  const diff = Math.floor((Date.now() - ts) / 60000)
+  if (diff < 1) return locale.t('admin.qr.time.justNow')
+  if (diff < 60) return tt('admin.qr.time.minutesAgo', { m: diff })
+  return tt('admin.qr.time.hoursAgo', { h: Math.floor(diff / 60), m: diff % 60 })
 }
 
 // --- Click-outside to close the secondary-actions popover ----------------
-function closeMenu() { menuOpen.value = false; }
+function _closeMenu() {
+  menuOpen.value = false
+}
 </script>
 
 <template>

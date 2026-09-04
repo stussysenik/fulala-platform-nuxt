@@ -1,54 +1,52 @@
 <script setup lang="ts">
 // Paper-folded admin shell — the staff OS feels like opening an origami window.
 // Every page is a square "paper panel" that unfolds into view.
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import { useNavCustomization } from "~/composables/useNavCustomization.ts";
-import { useWhiteLabel } from "~/composables/useWhiteLabel.ts";
-import { useActor } from "~/composables/useActor.ts";
-import PaperBreadcrumb from "~/components/PaperBreadcrumb.vue";
-import StoreSwitcher from "~/components/admin/StoreSwitcher.vue";
-import { PhSignOut, PhSpinner } from "@phosphor-icons/vue";
 
-const auth = useAuth();
-const locale = useLocale();
-const nav = useNavCustomization();
-const brand = useWhiteLabel();
-const actor = useActor();
-const router = useRouter();
-const route = useRoute();
-const authReady = ref(false);
+import { useActor } from '~/composables/useActor.ts'
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
+import { useNavCustomization } from '~/composables/useNavCustomization.ts'
+import { useWhiteLabel } from '~/composables/useWhiteLabel.ts'
+
+const auth = useAuth()
+const locale = useLocale()
+const nav = useNavCustomization()
+const brand = useWhiteLabel()
+const actor = useActor()
+const router = useRouter()
+const route = useRoute()
+const authReady = ref(false)
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value && route.path !== "/admin/login") {
-    router.push("/admin/login");
-    return;
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value && route.path !== '/admin/login') {
+    router.push('/admin/login')
+    return
   }
   // Set actor from authenticated user
   if (auth.user.value) {
-    actor.setActor(auth.user.value.role, auth.user.value.name, 'store-main');
+    actor.setActor(auth.user.value.role, auth.user.value.name, 'store-main')
   }
   // Verify actor can access current route
-  const required = route.meta.capability as string | undefined;
+  const required = route.meta.capability as string | undefined
   if (required && !actor.can(required as any)) {
-    router.push("/admin");
-    return;
+    router.push('/admin')
+    return
   }
-  authReady.value = true;
-});
+  authReady.value = true
+})
 
 // Derive page title from visible nav items
-const pageTitle = computed(() => {
+const _pageTitle = computed(() => {
   const match = nav.visibleItems.value.find(
-    (n) => route.path === n.to || route.path.startsWith(n.to + "/"),
-  );
-  return match ? (match.customLabel || locale.t(match.labelKey)) : brand.settings.value.logoAlt;
-});
+    n => route.path === n.to || route.path.startsWith(`${n.to}/`),
+  )
+  return match ? match.customLabel || locale.t(match.labelKey) : brand.settings.value.logoAlt
+})
 
-async function handleLogout() {
-  await auth.logout();
-  router.push("/admin/login");
+async function _handleLogout() {
+  await auth.logout()
+  router.push('/admin/login')
 }
 </script>
 

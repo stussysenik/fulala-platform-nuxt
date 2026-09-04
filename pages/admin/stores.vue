@@ -4,79 +4,104 @@
 // ============================================================================
 // Owners/managers can create and configure multiple restaurant locations.
 // Each store has its own: menu, tables, staff, displays, branding, currency.
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import { useActor } from "~/composables/useActor.ts";
-import type { Store } from "~/utils/actor.ts";
 
-definePageMeta({ layout: "admin" });
+import { useActor } from '~/composables/useActor.ts'
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
+import type { Store } from '~/utils/actor.ts'
 
-const auth = useAuth();
-const locale = useLocale();
-const actor = useActor();
-const router = useRouter();
+definePageMeta({ layout: 'admin' })
+
+const auth = useAuth()
+const _locale = useLocale()
+const _actor = useActor()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-  await loadStores();
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+  await loadStores()
+})
 
-const stores = ref<Store[]>([]);
-const showForm = ref(false);
-const editing = ref<Store | null>(null);
-const form = ref({ name: "", slug: "", address: "", phone: "", timezone: "Europe/Prague", currency: "CZK" });
+const stores = ref<Store[]>([])
+const showForm = ref(false)
+const editing = ref<Store | null>(null)
+const form = ref({
+  name: '',
+  slug: '',
+  address: '',
+  phone: '',
+  timezone: 'Europe/Prague',
+  currency: 'CZK',
+})
 
 async function loadStores() {
   try {
-    const res = await $fetch<{ stores: Store[] }>("/api/admin/stores");
-    stores.value = res.stores;
+    const res = await $fetch<{ stores: Store[] }>('/api/admin/stores')
+    stores.value = res.stores
   } catch {
-    stores.value = [];
+    stores.value = []
   }
 }
 
-function openCreate() {
-  editing.value = null;
-  form.value = { name: "", slug: "", address: "", phone: "", timezone: "Europe/Prague", currency: "CZK" };
-  showForm.value = true;
+function _openCreate() {
+  editing.value = null
+  form.value = {
+    name: '',
+    slug: '',
+    address: '',
+    phone: '',
+    timezone: 'Europe/Prague',
+    currency: 'CZK',
+  }
+  showForm.value = true
 }
 
-function openEdit(store: Store) {
-  editing.value = store;
-  form.value = { name: store.name, slug: store.slug, address: store.address ?? "", phone: store.phone ?? "", timezone: store.timezone, currency: store.currency };
-  showForm.value = true;
+function _openEdit(store: Store) {
+  editing.value = store
+  form.value = {
+    name: store.name,
+    slug: store.slug,
+    address: store.address ?? '',
+    phone: store.phone ?? '',
+    timezone: store.timezone,
+    currency: store.currency,
+  }
+  showForm.value = true
 }
 
 function closeForm() {
-  showForm.value = false;
-  editing.value = null;
+  showForm.value = false
+  editing.value = null
 }
 
-async function saveStore() {
-  if (!form.value.name.trim() || !form.value.slug.trim()) return;
+async function _saveStore() {
+  if (!form.value.name.trim() || !form.value.slug.trim()) return
   try {
     if (editing.value) {
-      await $fetch(`/api/admin/stores/${editing.value.id}`, { method: "PATCH", body: form.value });
+      await $fetch(`/api/admin/stores/${editing.value.id}`, { method: 'PATCH', body: form.value })
     } else {
-      await $fetch("/api/admin/stores", { method: "POST", body: form.value });
+      await $fetch('/api/admin/stores', { method: 'POST', body: form.value })
     }
-    closeForm();
-    await loadStores();
+    closeForm()
+    await loadStores()
   } catch {
     // silent — API may not be fully wired
   }
 }
 
-async function toggleActive(store: Store) {
+async function _toggleActive(store: Store) {
   try {
-    await $fetch(`/api/admin/stores/${store.id}`, { method: "PATCH", body: { isActive: !store.isActive } });
-    await loadStores();
+    await $fetch(`/api/admin/stores/${store.id}`, {
+      method: 'PATCH',
+      body: { isActive: !store.isActive },
+    })
+    await loadStores()
   } catch {}
 }
 
-const timezones = ["Europe/Prague", "Europe/London", "America/New_York", "Asia/Shanghai"];
-const currencies = ["CZK", "EUR", "USD", "GBP", "CNY"];
+const _timezones = ['Europe/Prague', 'Europe/London', 'America/New_York', 'Asia/Shanghai']
+const _currencies = ['CZK', 'EUR', 'USD', 'GBP', 'CNY']
 </script>
 
 <template>

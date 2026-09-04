@@ -3,9 +3,9 @@
  * ZagToast — renders game bus toasts with Zag.js transition patterns.
  * Drop into app.vue or any layout to show XP, level-ups, achievements.
  */
-import { useGameBus } from "~/composables/useGameBus.ts";
+import { useGameBus } from '~/composables/useGameBus.ts'
 
-const game = useGameBus();
+const _game = useGameBus()
 </script>
 
 <template>

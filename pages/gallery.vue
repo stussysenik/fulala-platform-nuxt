@@ -3,47 +3,60 @@
 // Public gallery — masonry grid + lightbox. Faithful port of the reference
 // /gallery (web-site). Category filter, keyboard nav, body scroll lock.
 // ============================================================================
-import { useLocale } from "~/composables/useLocale.ts";
+import { useLocale } from '~/composables/useLocale.ts'
 
-definePageMeta({ layout: "default" });
-const locale = useLocale();
+definePageMeta({ layout: 'default' })
+const _locale = useLocale()
 
-interface GalleryImage { id: string; title: string | null; category: string; url: string }
-interface Category { name: string }
+interface GalleryImage {
+  id: string
+  title: string | null
+  category: string
+  url: string
+}
+interface Category {
+  name: string
+}
 
-const { data } = await useFetch<{ images: GalleryImage[]; categories: Category[] }>("/api/gallery");
+const { data } = await useFetch<{ images: GalleryImage[]; categories: Category[] }>('/api/gallery')
 
-const activeCategory = ref("all");
-const lightboxItem = ref<GalleryImage | null>(null);
-const lightboxIndex = ref(0);
+const activeCategory = ref('all')
+const lightboxItem = ref<GalleryImage | null>(null)
+const lightboxIndex = ref(0)
 
 const filtered = computed(() => {
-  if (!data.value) return [];
-  if (activeCategory.value === "all") return data.value.images;
-  return data.value.images.filter((i) => i.category === activeCategory.value);
-});
+  if (!data.value) return []
+  if (activeCategory.value === 'all') return data.value.images
+  return data.value.images.filter(i => i.category === activeCategory.value)
+})
 
-function openLightbox(item: GalleryImage, index: number) {
-  lightboxItem.value = item;
-  lightboxIndex.value = index;
-  document.body.style.overflow = "hidden";
+function _openLightbox(item: GalleryImage, index: number) {
+  lightboxItem.value = item
+  lightboxIndex.value = index
+  document.body.style.overflow = 'hidden'
 }
 function closeLightbox() {
-  lightboxItem.value = null;
-  document.body.style.overflow = "";
+  lightboxItem.value = null
+  document.body.style.overflow = ''
 }
-function next() { lightboxIndex.value = (lightboxIndex.value + 1) % filtered.value.length; lightboxItem.value = filtered.value[lightboxIndex.value]; }
-function prev() { lightboxIndex.value = (lightboxIndex.value - 1 + filtered.value.length) % filtered.value.length; lightboxItem.value = filtered.value[lightboxIndex.value]; }
+function next() {
+  lightboxIndex.value = (lightboxIndex.value + 1) % filtered.value.length
+  lightboxItem.value = filtered.value[lightboxIndex.value]
+}
+function prev() {
+  lightboxIndex.value = (lightboxIndex.value - 1 + filtered.value.length) % filtered.value.length
+  lightboxItem.value = filtered.value[lightboxIndex.value]
+}
 
 function onKeydown(e: KeyboardEvent) {
-  if (!lightboxItem.value) return;
-  if (e.key === "Escape") closeLightbox();
-  if (e.key === "ArrowRight") next();
-  if (e.key === "ArrowLeft") prev();
+  if (!lightboxItem.value) return
+  if (e.key === 'Escape') closeLightbox()
+  if (e.key === 'ArrowRight') next()
+  if (e.key === 'ArrowLeft') prev()
 }
 
-onMounted(() => window.addEventListener("keydown", onKeydown));
-onUnmounted(() => window.removeEventListener("keydown", onKeydown));
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>

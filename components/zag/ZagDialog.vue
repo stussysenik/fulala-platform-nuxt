@@ -10,18 +10,19 @@
  *   </template>
  * </ZagDialog>
  */
-import { useMachine, normalizeProps } from "@zag-js/vue";
-import { dialog } from "@zag-js/dialog";
-import { computed } from "vue";
+
+import { dialog } from '@zag-js/dialog'
+import { normalizeProps, useMachine } from '@zag-js/vue'
+import { computed } from 'vue'
 
 const props = defineProps<{
-  open: boolean;
-  title: string;
-}>();
+  open: boolean
+  title: string
+}>()
 
 const emit = defineEmits<{
-  close: [];
-}>();
+  close: []
+}>()
 
 const [state, send] = useMachine(
   dialog.machine({
@@ -29,20 +30,21 @@ const [state, send] = useMachine(
     closeOnOutsideClick: true,
     closeOnEsc: true,
     onOpenChange({ open }) {
-      if (!open) emit("close");
+      if (!open) emit('close')
     },
   }),
-);
+)
 
-const api = computed(() =>
-  dialog.connect(state.value, send, normalizeProps),
-);
+const api = computed(() => dialog.connect(state.value, send, normalizeProps))
 
 // Watch external open prop
-watch(() => props.open, (val) => {
-  if (val) api.value.open();
-  else api.value.close();
-});
+watch(
+  () => props.open,
+  val => {
+    if (val) api.value.open()
+    else api.value.close()
+  },
+)
 </script>
 
 <template>

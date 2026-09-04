@@ -13,27 +13,33 @@
     "db:seed": "tsx server/db/seed.ts",
     "db:reset": "tsx server/db/reset.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "check": "biome check --write",
+    "check:ci": "biome check",
+    "format": "biome format --write",
+    "format:check": "biome format"
   },
   "dependencies": {
     "@ark-ui/vue": "^5.39.1",
     "@fontsource/outfit": "^5.3.0",
     "@fontsource/poppins": "^5.3.0",
     "@phosphor-icons/vue": "^2.2.1",
+    "@xstate/vue": "^5.0.1",
     "@zag-js/vue": "^1.43.3",
+    "effect": "^3.0.0",
     "nuxt": "^3.17.0",
     "qrcode": "^1.5.4",
-    "vue": "^3.5.0"
+    "vue": "^3.5.0",
+    "xstate": "^5.0.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.5.12",
     "@unocss/nuxt": "^66.7.3",
     "@vue/language-server": "^3.3.11",
-    "eslint": "^10.9.1",
     "js-yaml": "^5.4.1",
-    "prettier": "^3.9.6",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
-    "vitest": "^4.1.11",
-    "unocss": "^66.7.3"
+    "unocss": "^66.7.3",
+    "vitest": "^4.1.11"
   }
 }

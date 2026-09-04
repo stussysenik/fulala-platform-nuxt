@@ -3,57 +3,77 @@
 // Admin dashboard — the command center. Staff OS home: live board + stats +
 // quick actions + live menu items from the database.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import { useMenuStore } from "~/composables/useMenuStore.ts";
-import type { Order, MenuItem } from "~/utils/types.ts";
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
+import { useMenuStore } from '~/composables/useMenuStore.ts'
+import type { MenuItem, Order } from '~/utils/types.ts'
 
-definePageMeta({ layout: "admin" });
+definePageMeta({ layout: 'admin' })
 
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
-const menu = useMenuStore();
+const auth = useAuth()
+const _locale = useLocale()
+const router = useRouter()
+const menu = useMenuStore()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-  await menu.load();
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+  await menu.load()
+})
 
-const { data: orders } = await useFetch<Order[]>("/api/orders");
+const { data: orders } = await useFetch<Order[]>('/api/orders')
 
-const orderStats = computed(() => {
-  const all = orders.value ?? [];
-  const active = all.filter((o) => !["served", "collected", "cancelled"].includes(o.status));
+const _orderStats = computed(() => {
+  const all = orders.value ?? []
+  const active = all.filter(o => !['served', 'collected', 'cancelled'].includes(o.status))
   return {
     total: all.length,
     active: active.length,
-    preparing: all.filter((o) => o.status === "preparing").length,
-    ready: all.filter((o) => o.status === "ready").length,
-  };
-});
+    preparing: all.filter(o => o.status === 'preparing').length,
+    ready: all.filter(o => o.status === 'ready').length,
+  }
+})
 
-const quickActions = [
-  { to: "/admin/board", icon: "👨‍🍳", labelKey: "admin.board", desc: "Kitchen display system" },
-  { to: "/admin/walk-in", icon: "🛍️", labelKey: "admin.walkIn", desc: "Counter & phone orders" },
-  { to: "/admin/menu", icon: "📋", labelKey: "admin.menuEditor", desc: "Edit dishes, prices, availability" },
-  { to: "/admin/visual-builder", icon: "🎨", labelKey: "admin.visualBuilder", desc: "Design storefront screens" },
-  { to: "/admin/qr", icon: "📱", labelKey: "admin.qrCodes", desc: "Provision table QR codes" },
-  { to: "/admin/seating", icon: "🪑", labelKey: "admin.seating", desc: "Floor plans & table map" },
-  { to: "/admin/reservations", icon: "📅", labelKey: "admin.reservations", desc: "Booking management" },
-  { to: "/admin/analytics", icon: "📈", labelKey: "admin.analytics", desc: "Sales & performance" },
-  { to: "/admin/history", icon: "🕘", labelKey: "admin.historyTitle", desc: "Order ledger & trends" },
-];
+const _quickActions = [
+  { to: '/admin/board', icon: '👨‍🍳', labelKey: 'admin.board', desc: 'Kitchen display system' },
+  { to: '/admin/walk-in', icon: '🛍️', labelKey: 'admin.walkIn', desc: 'Counter & phone orders' },
+  {
+    to: '/admin/menu',
+    icon: '📋',
+    labelKey: 'admin.menuEditor',
+    desc: 'Edit dishes, prices, availability',
+  },
+  {
+    to: '/admin/visual-builder',
+    icon: '🎨',
+    labelKey: 'admin.visualBuilder',
+    desc: 'Design storefront screens',
+  },
+  { to: '/admin/qr', icon: '📱', labelKey: 'admin.qrCodes', desc: 'Provision table QR codes' },
+  { to: '/admin/seating', icon: '🪑', labelKey: 'admin.seating', desc: 'Floor plans & table map' },
+  {
+    to: '/admin/reservations',
+    icon: '📅',
+    labelKey: 'admin.reservations',
+    desc: 'Booking management',
+  },
+  { to: '/admin/analytics', icon: '📈', labelKey: 'admin.analytics', desc: 'Sales & performance' },
+  {
+    to: '/admin/history',
+    icon: '🕘',
+    labelKey: 'admin.historyTitle',
+    desc: 'Order ledger & trends',
+  },
+]
 
-const expandedCategory = ref<string | null>(null);
+const expandedCategory = ref<string | null>(null)
 
-function toggleCategory(catId: string) {
-  expandedCategory.value = expandedCategory.value === catId ? null : catId;
+function _toggleCategory(catId: string) {
+  expandedCategory.value = expandedCategory.value === catId ? null : catId
 }
 
-async function quickToggle(item: MenuItem) {
-  await menu.toggleAvailable(item.id);
+async function _quickToggle(item: MenuItem) {
+  await menu.toggleAvailable(item.id)
 }
 </script>
 

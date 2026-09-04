@@ -5,96 +5,136 @@
 // guest/phone, full status workflow (confirm → seat → complete, cancel), and
 // table assignment from live free-table availability.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
 
-definePageMeta({ layout: "admin" });
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+definePageMeta({ layout: 'admin' })
+const auth = useAuth()
+const _locale = useLocale()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
 interface Reservation {
-  id: string; reservationType: string; guestName: string; phone: string; email: string | null;
-  partySize: number; date: string; timeSlot: string; endTime: string | null;
-  status: string; tableId: string | null; eventType: string | null; createdAt: number;
+  id: string
+  reservationType: string
+  guestName: string
+  phone: string
+  email: string | null
+  partySize: number
+  date: string
+  timeSlot: string
+  endTime: string | null
+  status: string
+  tableId: string | null
+  eventType: string | null
+  createdAt: number
 }
-interface TableOpt { id: string; label: string; seats: number; status: string }
+interface TableOpt {
+  id: string
+  label: string
+  seats: number
+  status: string
+}
 
-const isoToday = () => new Date().toISOString().split("T")[0];
-const selectedDate = ref(isoToday());
-const filter = ref("all");
-const search = ref("");
+const isoToday = () => new Date().toISOString().split('T')[0]
+const selectedDate = ref(isoToday())
+const filter = ref('all')
+const search = ref('')
 
-const { data: stats } = await useFetch(() => `/api/admin/reservations/stats?date=${selectedDate.value}`);
-const { data, refresh } = await useFetch<Reservation[]>(() => `/api/reservations?date=${selectedDate.value}`);
+const { data: stats } = await useFetch(
+  () => `/api/admin/reservations/stats?date=${selectedDate.value}`,
+)
+const { data, refresh } = await useFetch<Reservation[]>(
+  () => `/api/reservations?date=${selectedDate.value}`,
+)
 
-const filtered = computed(() => {
-  const rows = data.value ?? [];
-  const q = search.value.trim().toLowerCase();
+const _filtered = computed(() => {
+  const rows = data.value ?? []
+  const q = search.value.trim().toLowerCase()
   return rows
-    .filter((r) => filter.value === "all" || r.status === filter.value)
-    .filter((r) => !q || r.guestName.toLowerCase().includes(q) || r.phone.toLowerCase().includes(q))
-    .sort((a, b) => `${a.timeSlot}`.localeCompare(`${b.timeSlot}`));
-});
+    .filter(r => filter.value === 'all' || r.status === filter.value)
+    .filter(r => !q || r.guestName.toLowerCase().includes(q) || r.phone.toLowerCase().includes(q))
+    .sort((a, b) => `${a.timeSlot}`.localeCompare(`${b.timeSlot}`))
+})
 
-function shiftDate(delta: number) {
-  const d = new Date(`${selectedDate.value}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + delta);
-  selectedDate.value = d.toISOString().split("T")[0];
+function _shiftDate(delta: number) {
+  const d = new Date(`${selectedDate.value}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + delta)
+  selectedDate.value = d.toISOString().split('T')[0]
 }
 
-async function setStatus(id: string, status: string) {
-  await $fetch(`/api/reservations/${id}`, { method: "PATCH", body: { status } });
-  await refresh();
+async function _setStatus(id: string, status: string) {
+  await $fetch(`/api/reservations/${id}`, { method: 'PATCH', body: { status } })
+  await refresh()
 }
 
 // --- table assignment ----------------------------------------------------
-const assignFor = ref<string | null>(null);
-const freeTables = ref<TableOpt[]>([]);
-const assigning = ref(false);
+const assignFor = ref<string | null>(null)
+const freeTables = ref<TableOpt[]>([])
+const assigning = ref(false)
 
-async function openAssign(r: Reservation) {
-  assignFor.value = r.id;
-  assigning.value = true;
+async function _openAssign(r: Reservation) {
+  assignFor.value = r.id
+  assigning.value = true
   try {
-    const res = await $fetch<{ tables: TableOpt[] }>("/api/admin/reservations/free-tables", {
+    const res = await $fetch<{ tables: TableOpt[] }>('/api/admin/reservations/free-tables', {
       query: { date: r.date, timeSlot: r.timeSlot, partySize: r.partySize },
-    });
-    freeTables.value = res.tables;
-  } finally { assigning.value = false; }
-}
-async function assign(r: Reservation, tableId: string) {
-  assigning.value = true;
-  try {
-    await $fetch(`/api/reservations/${r.id}/assign`, { method: "POST", body: { tableId } });
-    assignFor.value = null;
-    await refresh();
-  } finally { assigning.value = false; }
-}
-async function unassign(r: Reservation) {
-  assigning.value = true;
-  try {
-    await $fetch(`/api/reservations/${r.id}/assign`, { method: "POST", body: { tableId: "" } });
-    await refresh();
-  } finally { assigning.value = false; }
-}
-
-function statusColor(status: string) {
-  switch (status) {
-    case "confirmed": return { bg: "rgba(22,163,74,0.12)", color: "#16a34a" };
-    case "pending": return { bg: "rgba(234,179,8,0.12)", color: "#a16207" };
-    case "seated": return { bg: "rgba(37,99,235,0.12)", color: "#1d4ed8" };
-    case "completed": return { bg: "rgba(107,107,107,0.12)", color: "#525252" };
-    case "cancelled": case "no_show": return { bg: "rgba(220,38,38,0.12)", color: "#dc2626" };
-    default: return { bg: "rgba(107,107,107,0.12)", color: "#525252" };
+    })
+    freeTables.value = res.tables
+  } finally {
+    assigning.value = false
   }
 }
-const STATUS_OPTIONS = ["all", "pending", "confirmed", "seated", "completed", "cancelled", "no_show"] as const;
+async function _assign(r: Reservation, tableId: string) {
+  assigning.value = true
+  try {
+    await $fetch(`/api/reservations/${r.id}/assign`, { method: 'POST', body: { tableId } })
+    assignFor.value = null
+    await refresh()
+  } finally {
+    assigning.value = false
+  }
+}
+async function _unassign(r: Reservation) {
+  assigning.value = true
+  try {
+    await $fetch(`/api/reservations/${r.id}/assign`, { method: 'POST', body: { tableId: '' } })
+    await refresh()
+  } finally {
+    assigning.value = false
+  }
+}
+
+function _statusColor(status: string) {
+  switch (status) {
+    case 'confirmed':
+      return { bg: 'rgba(22,163,74,0.12)', color: '#16a34a' }
+    case 'pending':
+      return { bg: 'rgba(234,179,8,0.12)', color: '#a16207' }
+    case 'seated':
+      return { bg: 'rgba(37,99,235,0.12)', color: '#1d4ed8' }
+    case 'completed':
+      return { bg: 'rgba(107,107,107,0.12)', color: '#525252' }
+    case 'cancelled':
+    case 'no_show':
+      return { bg: 'rgba(220,38,38,0.12)', color: '#dc2626' }
+    default:
+      return { bg: 'rgba(107,107,107,0.12)', color: '#525252' }
+  }
+}
+const _STATUS_OPTIONS = [
+  'all',
+  'pending',
+  'confirmed',
+  'seated',
+  'completed',
+  'cancelled',
+  'no_show',
+] as const
 </script>
 
 <template>

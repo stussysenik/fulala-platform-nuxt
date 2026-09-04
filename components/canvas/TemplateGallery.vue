@@ -7,20 +7,20 @@
  *
  * Faithful port of the reference TemplateGallery.svelte.
  */
-import { TEMPLATES, type MenuTemplate } from "~/utils/canvas/templates.ts";
-import CanvasRenderer from "./CanvasRenderer.vue";
-import { demoData } from "~/utils/canvas/fixtures.ts";
-import type { CanvasDoc } from "~/utils/canvas/document.ts";
 
-const emit = defineEmits<{ (e: "pick", template: MenuTemplate): void }>();
+import type { CanvasDoc } from '~/utils/canvas/document.ts'
+import { demoData } from '~/utils/canvas/fixtures.ts'
+import type { MenuTemplate } from '~/utils/canvas/templates.ts'
+
+const _emit = defineEmits<(e: 'pick', template: MenuTemplate) => void>()
 
 // Demo data so previews render structure without a live query.
-const previewData = demoData;
+const _previewData = demoData
 
-function previewDoc(t: MenuTemplate): CanvasDoc {
-  const d = t.build("preview");
-  d.nodes = d.nodes.map((n) => ({ ...n, id: `prev-${n.id}` }));
-  return d;
+function _previewDoc(t: MenuTemplate): CanvasDoc {
+  const d = t.build('preview')
+  d.nodes = d.nodes.map(n => ({ ...n, id: `prev-${n.id}` }))
+  return d
 }
 </script>
 

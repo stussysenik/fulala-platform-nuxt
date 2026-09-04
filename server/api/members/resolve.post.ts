@@ -1,21 +1,21 @@
 // Resolve a member by their NFC card UID.
 // The card UID is the "distilled binary" — single token, full identity.
-import { getMemberByCard, getMemberTransactions } from "~/server/utils/db.ts";
+import { getMemberByCard, getMemberTransactions } from '~/server/utils/db.ts'
 
-export default defineEventHandler(async (event) => {
-  const body = await readBody(event);
-  const cardUid = body?.cardUid as string | undefined;
+export default defineEventHandler(async event => {
+  const body = await readBody(event)
+  const cardUid = body?.cardUid as string | undefined
 
   if (!cardUid) {
-    return { found: false, error: "No card UID provided" };
+    return { found: false, error: 'No card UID provided' }
   }
 
-  const member = getMemberByCard(cardUid);
+  const member = getMemberByCard(cardUid)
   if (!member) {
-    return { found: false };
+    return { found: false }
   }
 
-  const transactions = getMemberTransactions(member.id, 10);
+  const transactions = getMemberTransactions(member.id, 10)
 
   return {
     found: true,
@@ -35,5 +35,5 @@ export default defineEventHandler(async (event) => {
       storeId: member.storeId,
     },
     transactions,
-  };
-});
+  }
+})

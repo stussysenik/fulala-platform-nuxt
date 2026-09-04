@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Game HUD — level, XP bar, streak, achievement badges.
-import { useGame } from "~/composables/useGame.ts";
-import { useLocale } from "~/composables/useLocale.ts";
+import { useGame } from '~/composables/useGame.ts'
+import { useLocale } from '~/composables/useLocale.ts'
 
-const game = useGame();
-const locale = useLocale();
+const _game = useGame()
+const _locale = useLocale()
 </script>
 
 <template>

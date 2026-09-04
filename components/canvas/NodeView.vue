@@ -9,39 +9,32 @@
  *
  * Faithful port of the reference NodeView.svelte.
  */
-import { computed } from "vue";
-import type { CanvasNode, LayoutMode } from "~/utils/canvas/document.ts";
-import type { MenuDataSource } from "~/utils/canvas/data.ts";
-import TextNodeView from "./nodes/TextNodeView.vue";
-import BannerNodeView from "./nodes/BannerNodeView.vue";
-import ShapeNodeView from "./nodes/ShapeNodeView.vue";
-import ImageNodeView from "./nodes/ImageNodeView.vue";
-import FoodItemNodeView from "./nodes/FoodItemNodeView.vue";
-import FoodGridNodeView from "./nodes/FoodGridNodeView.vue";
-import SectionNodeView from "./nodes/SectionNodeView.vue";
+import { computed } from 'vue'
+import type { MenuDataSource } from '~/utils/canvas/data.ts'
+import type { CanvasNode, LayoutMode } from '~/utils/canvas/document.ts'
 
 const props = defineProps<{
-  node: CanvasNode;
-  mode: LayoutMode;
-  data: MenuDataSource;
-  frameWidth?: number;
-}>();
+  node: CanvasNode
+  mode: LayoutMode
+  data: MenuDataSource
+  frameWidth?: number
+}>()
 
-const positioned = computed(() => props.mode === "canvas");
-const style = computed(() =>
+const positioned = computed(() => props.mode === 'canvas')
+const _style = computed(() =>
   positioned.value
     ? {
-        position: "absolute",
+        position: 'absolute',
         left: `${props.node.x}px`,
         top: `${props.node.y}px`,
         width: `${props.node.w}px`,
         height: `${props.node.h}px`,
         zIndex: props.node.z,
         transform: `rotate(${props.node.rotation}deg)`,
-        transformOrigin: "center",
+        transformOrigin: 'center',
       }
-    : { position: "relative", width: "100%" },
-);
+    : { position: 'relative', width: '100%' },
+)
 </script>
 
 <template>

@@ -9,70 +9,74 @@
 //   3. Supplier selection (who supplies it? at what cost?)
 //   4. Order decision (how much to order? when?)
 //   5. Verification (does the frontend reflect availability?)
-import { useAuth } from "~/composables/useAuth.ts";
-import { useActor } from "~/composables/useActor.ts";
-import { useMenuStore } from "~/composables/useMenuStore.ts";
 
-definePageMeta({ layout: "admin" });
+import { useActor } from '~/composables/useActor.ts'
+import { useAuth } from '~/composables/useAuth.ts'
+import { useMenuStore } from '~/composables/useMenuStore.ts'
 
-const auth = useAuth();
-const actor = useActor();
-const menu = useMenuStore();
-const router = useRouter();
+definePageMeta({ layout: 'admin' })
+
+const auth = useAuth()
+const _actor = useActor()
+const menu = useMenuStore()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-  await menu.load();
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+  await menu.load()
+})
 
 // Simulated inventory data (would come from inventory API)
 const inventory = computed(() => {
-  return menu.items.value.map((item) => ({
+  return menu.items.value.map(item => ({
     ...item,
     stock: Math.floor(Math.random() * 30), // simulated
     threshold: 10,
     demandPerDay: Math.floor(Math.random() * 15) + 1,
-    supplier: ["Prague Fresh", "Asia Direct", "Local Farms"][Math.floor(Math.random() * 3)],
+    supplier: ['Prague Fresh', 'Asia Direct', 'Local Farms'][Math.floor(Math.random() * 3)],
     unitCost: Math.round(item.price * 0.35),
-  }));
-});
+  }))
+})
 
-const lowStock = computed(() => inventory.value.filter((i) => i.stock < i.threshold).sort((a, b) => a.stock - b.stock));
-const healthy = computed(() => inventory.value.filter((i) => i.stock >= i.threshold));
+const _lowStock = computed(() =>
+  inventory.value.filter(i => i.stock < i.threshold).sort((a, b) => a.stock - b.stock),
+)
+const _healthy = computed(() => inventory.value.filter(i => i.stock >= i.threshold))
 
-const selected = ref<Set<string>>(new Set());
-const showOrder = ref(false);
-const orderQuantities = ref<Record<string, number>>({});
+const selected = ref<Set<string>>(new Set())
+const showOrder = ref(false)
+const orderQuantities = ref<Record<string, number>>({})
 
-function toggleSelect(id: string) {
-  const s = selected.value;
-  if (s.has(id)) s.delete(id); else s.add(id);
+function _toggleSelect(id: string) {
+  const s = selected.value
+  if (s.has(id)) s.delete(id)
+  else s.add(id)
 }
 
-function startOrder() {
-  const q: Record<string, number> = {};
+function _startOrder() {
+  const q: Record<string, number> = {}
   for (const id of selected.value) {
-    const item = inventory.value.find((i) => i.id === id);
-    if (item) q[id] = Math.max(20, item.demandPerDay * 7); // 1 week supply
+    const item = inventory.value.find(i => i.id === id)
+    if (item) q[id] = Math.max(20, item.demandPerDay * 7) // 1 week supply
   }
-  orderQuantities.value = q;
-  showOrder.value = true;
+  orderQuantities.value = q
+  showOrder.value = true
 }
 
-const orderTotal = computed(() => {
-  let total = 0;
+const _orderTotal = computed(() => {
+  let total = 0
   for (const id of selected.value) {
-    const item = inventory.value.find((i) => i.id === id);
-    if (item) total += item.unitCost * (orderQuantities.value[id] ?? 0);
+    const item = inventory.value.find(i => i.id === id)
+    if (item) total += item.unitCost * (orderQuantities.value[id] ?? 0)
   }
-  return total;
-});
+  return total
+})
 
-function confirmOrder() {
+function _confirmOrder() {
   // Would POST to /api/admin/procurement
-  showOrder.value = false;
-  selected.value.clear();
+  showOrder.value = false
+  selected.value.clear()
 }
 </script>
 

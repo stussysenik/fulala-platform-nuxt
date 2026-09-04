@@ -3,22 +3,37 @@
 // Catering / B2B — enterprise-grade catering page for corporate events,
 // private functions, and group dining.
 // ============================================================================
-import { useLocale } from "~/composables/useLocale.ts";
+import { useLocale } from '~/composables/useLocale.ts'
 
-const locale = useLocale();
+const _locale = useLocale()
 
-const tiers = [
-  { emoji: "🏢", titleKey: "catering.tierCorporateTitle" as const, descKey: "catering.tierCorporateDesc" as const, featuresKey: "catering.tierCorporateFeatures" as const },
-  { emoji: "🎉", titleKey: "catering.tierEventTitle" as const, descKey: "catering.tierEventDesc" as const, featuresKey: "catering.tierEventFeatures" as const },
-  { emoji: "🍱", titleKey: "catering.tierOfficeTitle" as const, descKey: "catering.tierOfficeDesc" as const, featuresKey: "catering.tierOfficeFeatures" as const },
-];
+const _tiers = [
+  {
+    emoji: '🏢',
+    titleKey: 'catering.tierCorporateTitle' as const,
+    descKey: 'catering.tierCorporateDesc' as const,
+    featuresKey: 'catering.tierCorporateFeatures' as const,
+  },
+  {
+    emoji: '🎉',
+    titleKey: 'catering.tierEventTitle' as const,
+    descKey: 'catering.tierEventDesc' as const,
+    featuresKey: 'catering.tierEventFeatures' as const,
+  },
+  {
+    emoji: '🍱',
+    titleKey: 'catering.tierOfficeTitle' as const,
+    descKey: 'catering.tierOfficeDesc' as const,
+    featuresKey: 'catering.tierOfficeFeatures' as const,
+  },
+]
 
-const steps = [
-  { num: "1", titleKey: "catering.step1Title" as const, descKey: "catering.step1Desc" as const },
-  { num: "2", titleKey: "catering.step2Title" as const, descKey: "catering.step2Desc" as const },
-  { num: "3", titleKey: "catering.step3Title" as const, descKey: "catering.step3Desc" as const },
-  { num: "4", titleKey: "catering.step4Title" as const, descKey: "catering.step4Desc" as const },
-];
+const _steps = [
+  { num: '1', titleKey: 'catering.step1Title' as const, descKey: 'catering.step1Desc' as const },
+  { num: '2', titleKey: 'catering.step2Title' as const, descKey: 'catering.step2Desc' as const },
+  { num: '3', titleKey: 'catering.step3Title' as const, descKey: 'catering.step3Desc' as const },
+  { num: '4', titleKey: 'catering.step4Title' as const, descKey: 'catering.step4Desc' as const },
+]
 </script>
 
 <template>

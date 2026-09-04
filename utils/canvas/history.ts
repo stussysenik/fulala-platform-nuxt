@@ -14,79 +14,91 @@
  * `coalesceKey`; consecutive pushes sharing a key replace the present instead of
  * archiving it.
  */
-import { ref, type Ref } from "vue";
+import { type Ref, ref } from 'vue'
 
 export interface HistoryState {
-  canUndo: boolean;
-  canRedo: boolean;
+  canUndo: boolean
+  canRedo: boolean
   /** Depth of the undo stack — handy for debugging / a "N steps" readout. */
-  depth: number;
+  depth: number
 }
 
 export interface CanvasHistory<T> {
-  state: Ref<HistoryState>;
+  state: Ref<HistoryState>
   /** Record a new snapshot. Same `coalesceKey` as the previous push folds in. */
-  push(snapshot: T, coalesceKey?: string): void;
+  push(snapshot: T, coalesceKey?: string): void
   /** Step back; returns the restored snapshot, or null if nothing to undo. */
-  undo(): T | null;
+  undo(): T | null
   /** Step forward; returns the restored snapshot, or null if nothing to redo. */
-  redo(): T | null;
+  redo(): T | null
   /**
    * End the current gesture so the next push starts a fresh undo step even if
    * it reuses the same `coalesceKey` (call on pointer-up / field blur).
    */
-  seal(): void;
+  seal(): void
   /** Re-seed the history with a fresh baseline (e.g. after loading a doc). */
-  reset(snapshot: T): void;
+  reset(snapshot: T): void
 }
 
-const DEFAULT_LIMIT = 100;
+const DEFAULT_LIMIT = 100
 
 function clone<T>(value: T): T {
-  return structuredClone(value);
+  return structuredClone(value)
 }
 
 export function createHistory<T>(initial: T, limit = DEFAULT_LIMIT): CanvasHistory<T> {
-  let past: T[] = [];
-  let present: T = clone(initial);
-  let future: T[] = [];
-  let lastKey: string | null = null;
+  let past: T[] = []
+  let present: T = clone(initial)
+  let future: T[] = []
+  let lastKey: string | null = null
 
-  const state = ref<HistoryState>({ canUndo: false, canRedo: false, depth: 0 });
-  const sync = () => { state.value = { canUndo: past.length > 0, canRedo: future.length > 0, depth: past.length }; };
+  const state = ref<HistoryState>({ canUndo: false, canRedo: false, depth: 0 })
+  const sync = () => {
+    state.value = { canUndo: past.length > 0, canRedo: future.length > 0, depth: past.length }
+  }
 
   return {
     state,
     push(snapshot: T, coalesceKey?: string) {
-      const next = clone(snapshot);
+      const next = clone(snapshot)
       if (coalesceKey != null && coalesceKey === lastKey) {
-        present = next;
-        if (future.length) future = [];
-        sync(); return;
+        present = next
+        if (future.length) future = []
+        sync()
+        return
       }
-      past.push(present);
-      if (past.length > limit) past.shift();
-      present = next; future = [];
-      lastKey = coalesceKey ?? null;
-      sync();
+      past.push(present)
+      if (past.length > limit) past.shift()
+      present = next
+      future = []
+      lastKey = coalesceKey ?? null
+      sync()
     },
     undo(): T | null {
-      if (past.length === 0) return null;
-      future.unshift(present);
-      present = past.pop() as T;
-      lastKey = null; sync();
-      return clone(present);
+      if (past.length === 0) return null
+      future.unshift(present)
+      present = past.pop() as T
+      lastKey = null
+      sync()
+      return clone(present)
     },
     redo(): T | null {
-      if (future.length === 0) return null;
-      past.push(present);
-      present = future.shift() as T;
-      lastKey = null; sync();
-      return clone(present);
+      if (future.length === 0) return null
+      past.push(present)
+      present = future.shift() as T
+      lastKey = null
+      sync()
+      return clone(present)
     },
-    seal() { lastKey = null; },
+    seal() {
+      lastKey = null
+    },
     reset(snapshot: T) {
-      past = []; present = clone(snapshot); future = []; lastKey = null; sync();
+      past = []
+      present = clone(snapshot)
+      future = []
+      lastKey = null
+      sync()
     },
-  };
+  }
 }

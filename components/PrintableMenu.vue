@@ -5,11 +5,13 @@
 // accent underline, item rows (name dots price), subtitle, and allergen
 // markers. Designed for A4 @media print; hidden on screen until printed.
 // ============================================================================
-import type { Category, MenuItem } from "~/utils/types.ts";
+import type { Category, MenuItem } from '~/utils/types.ts'
 
-defineProps<{ groups: { category: Category; items: MenuItem[] }[] }>();
+defineProps<{ groups: { category: Category; items: MenuItem[] }[] }>()
 
-function price(kr: number): string { return `${kr.toLocaleString("cs-CZ")} Kč`; }
+function _price(kr: number): string {
+  return `${kr.toLocaleString('cs-CZ')} Kč`
+}
 </script>
 
 <template>

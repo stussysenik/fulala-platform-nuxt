@@ -13,77 +13,79 @@
  * NFC cards: card UID is encoded in the URL query (?card=XXXX)
  * ============================================================================
  */
-import { useGameBus } from "~/composables/useGameBus.ts";
-import MemberCard from "~/components/member/MemberCard.vue";
 
-definePageMeta({ layout: "minimal" });
+import { useGameBus } from '~/composables/useGameBus.ts'
 
-const route = useRoute();
-const router = useRouter();
-const game = useGameBus();
+definePageMeta({ layout: 'minimal' })
 
-type TapState = "reading" | "found" | "new" | "error";
-const state = ref<TapState>("reading");
-const member = ref<any>(null);
-const cardUid = ref("");
+const route = useRoute()
+const router = useRouter()
+const game = useGameBus()
+
+type TapState = 'reading' | 'found' | 'new' | 'error'
+const state = ref<TapState>('reading')
+const member = ref<any>(null)
+const cardUid = ref('')
 
 // Read card UID from URL
 onMounted(async () => {
-  const token = route.params.token as string;
-  const queryCard = route.query.card as string | undefined;
+  const token = route.params.token as string
+  const queryCard = route.query.card as string | undefined
 
   // NFC cards can come via /t/[cardUid] or /t/nfc?card=[uid]
-  cardUid.value = queryCard ?? token;
+  cardUid.value = queryCard ?? token
 
-  if (!cardUid.value || cardUid.value === "nfc") {
-    state.value = "error";
-    return;
+  if (!cardUid.value || cardUid.value === 'nfc') {
+    state.value = 'error'
+    return
   }
 
   // Simulate NFC read delay (real NFC is ~100ms, we add UX delay)
-  await new Promise((r) => setTimeout(r, 800));
+  await new Promise(r => setTimeout(r, 800))
 
   // Resolve card → member
   try {
-    const res = await $fetch<{ found: boolean; member: any }>("/api/members/resolve", {
-      method: "POST",
+    const res = await $fetch<{ found: boolean; member: any }>('/api/members/resolve', {
+      method: 'POST',
       body: { cardUid: cardUid.value },
-    });
+    })
 
     if (res.found && res.member) {
-      member.value = res.member;
-      state.value = "found";
+      member.value = res.member
+      state.value = 'found'
       // Record visit + award points
-      game.emit(res.member.id, "guest", "view", res.member.id, res.member.storeId ?? "store-main", { xpDelta: 5 });
+      game.emit(res.member.id, 'guest', 'view', res.member.id, res.member.storeId ?? 'store-main', {
+        xpDelta: 5,
+      })
       // Auto-redirect to order after showing card briefly
       setTimeout(() => {
-        router.push({ path: "/order", query: { member: res.member.id, card: cardUid.value } });
-      }, 2500);
+        router.push({ path: '/order', query: { member: res.member.id, card: cardUid.value } })
+      }, 2500)
     } else {
-      state.value = "new";
+      state.value = 'new'
     }
   } catch {
     // API not available — show demo state
-    state.value = "found";
+    state.value = 'found'
     member.value = {
-      id: "demo",
-      name: "Tereza",
+      id: 'demo',
+      name: 'Tereza',
       cardUid: cardUid.value,
-      tier: "dumpling",
+      tier: 'dumpling',
       points: 340,
       lifetimePoints: 840,
       visits: 12,
       streak: 3,
-      avatarEmoji: "🥟",
+      avatarEmoji: '🥟',
       createdAt: Date.now() - 90 * 86400000,
-      storeId: "store-main",
-    };
-    setTimeout(() => router.push("/order"), 2500);
+      storeId: 'store-main',
+    }
+    setTimeout(() => router.push('/order'), 2500)
   }
-});
+})
 
-function startNewMember() {
-  router.push({ path: "/order", query: { card: cardUid.value } });
+function _startNewMember() {
+  router.push({ path: '/order', query: { card: cardUid.value } })
 }
 </script>
 

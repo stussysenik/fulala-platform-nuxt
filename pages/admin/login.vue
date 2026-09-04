@@ -1,39 +1,41 @@
 <script setup lang="ts">
 // Staff login — the "unfold into the OS" entry point.
-import { ref } from "vue";
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
+import { ref } from 'vue'
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
 
-definePageMeta({ layout: "minimal" });
+definePageMeta({ layout: 'minimal' })
 
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+const auth = useAuth()
+const locale = useLocale()
+const router = useRouter()
 
-const email = ref("");
-const password = ref("");
-const error = ref("");
-const submitting = ref(false);
-const folded = ref(true);
+const email = ref('')
+const password = ref('')
+const error = ref('')
+const submitting = ref(false)
+const folded = ref(true)
 
 onMounted(async () => {
-  setTimeout(() => { folded.value = false; }, 100);
+  setTimeout(() => {
+    folded.value = false
+  }, 100)
   // If already authenticated, skip login
-  await auth.fetchMe();
-  if (auth.isAuthenticated.value) router.push("/admin");
-});
+  await auth.fetchMe()
+  if (auth.isAuthenticated.value) router.push('/admin')
+})
 
-async function handleSubmit() {
-  if (submitting.value) return;
-  error.value = "";
-  submitting.value = true;
+async function _handleSubmit() {
+  if (submitting.value) return
+  error.value = ''
+  submitting.value = true
   try {
-    await auth.login(email.value, password.value);
-    router.push("/admin");
+    await auth.login(email.value, password.value)
+    router.push('/admin')
   } catch {
-    error.value = locale.t("admin.loginError");
+    error.value = locale.t('admin.loginError')
   } finally {
-    submitting.value = false;
+    submitting.value = false
   }
 }
 </script>

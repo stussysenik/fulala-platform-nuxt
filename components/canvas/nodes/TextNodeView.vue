@@ -3,14 +3,18 @@
  * Text node — renders a role-styled string through the typography engine.
  * Faithful port of the reference TextNodeView.svelte.
  */
-import { computed } from "vue";
-import type { TextNode } from "~/utils/canvas/document.ts";
-import { scaleStyleToFrame, styleToInline } from "~/utils/canvas/typography.ts";
+import { computed } from 'vue'
+import type { TextNode } from '~/utils/canvas/document.ts'
+import { scaleStyleToFrame, styleToInline } from '~/utils/canvas/typography.ts'
 
-const props = defineProps<{ node: TextNode; frameWidth?: number }>();
-const scaled = computed(() => scaleStyleToFrame(props.node.style, props.frameWidth ?? 1080));
-const inline = computed(() => styleToInline(scaled.value) + (props.node.color ? `;color:${props.node.color}` : ""));
-const showLocal = computed(() => !!props.node.textLocal && props.node.textLocal !== props.node.text);
+const props = defineProps<{ node: TextNode; frameWidth?: number }>()
+const scaled = computed(() => scaleStyleToFrame(props.node.style, props.frameWidth ?? 1080))
+const _inline = computed(
+  () => styleToInline(scaled.value) + (props.node.color ? `;color:${props.node.color}` : ''),
+)
+const _showLocal = computed(
+  () => !!props.node.textLocal && props.node.textLocal !== props.node.text,
+)
 </script>
 
 <template>

@@ -2,39 +2,57 @@
 // Canvas demo — hosts the live CanvasEditor authoring surface against the real
 // menu, with save/publish wired to the canvas API endpoints. Faithful port of
 // the reference canvas-demo route (dev verification surface).
-definePageMeta({ layout: "ordering" });
-import { ref, computed, onMounted } from "vue";
-import { menuDataSourceFromCategories, type LiveMenuCategory } from "~/utils/canvas/data.ts";
-import CanvasEditor from "~/components/canvas/CanvasEditor.vue";
-import type { CanvasDoc } from "~/utils/canvas/document.ts";
+definePageMeta({ layout: 'ordering' })
 
-const slug = "tv-noodles";
-const loading = ref(true);
-const error = ref<string | null>(null);
-const doc = ref<CanvasDoc | null>(null);
+import { computed, onMounted, ref } from 'vue'
+import { type LiveMenuCategory, menuDataSourceFromCategories } from '~/utils/canvas/data.ts'
+import type { CanvasDoc } from '~/utils/canvas/document.ts'
 
-const data = computed(() => menuDataSourceFromCategories(menuRows.value, (n) => `${n} Kč`));
-const menuRows = ref<LiveMenuCategory[]>([]);
+const slug = 'tv-noodles'
+const loading = ref(true)
+const error = ref<string | null>(null)
+const doc = ref<CanvasDoc | null>(null)
+
+const _data = computed(() => menuDataSourceFromCategories(menuRows.value, n => `${n} Kč`))
+const menuRows = ref<LiveMenuCategory[]>([])
 
 onMounted(async () => {
   try {
-    const [menuRes, canvasRes] = await Promise.all([fetch("/api/menu"), fetch(`/api/canvas/${slug}`)]);
-    menuRows.value = await menuRes.json();
-    const canvas = await canvasRes.json();
-    doc.value = canvas.doc ?? { version: 1, slug, name: slug, formatId: "portrait-9x16", mode: "canvas", nodes: [] };
+    const [menuRes, canvasRes] = await Promise.all([
+      fetch('/api/menu'),
+      fetch(`/api/canvas/${slug}`),
+    ])
+    menuRows.value = await menuRes.json()
+    const canvas = await canvasRes.json()
+    doc.value = canvas.doc ?? {
+      version: 1,
+      slug,
+      name: slug,
+      formatId: 'portrait-9x16',
+      mode: 'canvas',
+      nodes: [],
+    }
   } catch (e) {
-    error.value = e instanceof Error ? e.message : String(e);
+    error.value = e instanceof Error ? e.message : String(e)
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-});
+})
 
 async function save(d: CanvasDoc) {
-  await fetch(`/api/canvas/${slug}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ doc: d }) });
+  await fetch(`/api/canvas/${slug}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ doc: d }),
+  })
 }
-async function publish(d: CanvasDoc) {
-  await save(d);
-  await fetch(`/api/canvas/${slug}/publish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ publish: true }) });
+async function _publish(d: CanvasDoc) {
+  await save(d)
+  await fetch(`/api/canvas/${slug}/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ publish: true }),
+  })
 }
 </script>
 

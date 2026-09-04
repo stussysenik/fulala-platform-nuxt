@@ -1,74 +1,72 @@
 // Breadcrumb bar — shows the current admin path with clickable parent segments
 // and a back button. Sits at the top of the paper-content area.
 <script setup lang="ts">
-import { computed } from "vue";
-import { useNavCustomization } from "~/composables/useNavCustomization.ts";
-import { useLocale } from "~/composables/useLocale.ts";
+import { computed } from 'vue'
+import { useLocale } from '~/composables/useLocale.ts'
+import { useNavCustomization } from '~/composables/useNavCustomization.ts'
 
-const route = useRoute();
-const nav = useNavCustomization();
-const locale = useLocale();
+const route = useRoute()
+const _nav = useNavCustomization()
+const locale = useLocale()
 
 interface Crumb {
-  label: string;
-  to: string;
-  isCurrent: boolean;
+  label: string
+  to: string
+  isCurrent: boolean
 }
 
 const crumbs = computed<Crumb[]>(() => {
-  const parts = route.path.split("/").filter(Boolean);
-  const result: Crumb[] = [];
-  let cumulative = "";
+  const parts = route.path.split('/').filter(Boolean)
+  const result: Crumb[] = []
+  let cumulative = ''
 
   for (let i = 0; i < parts.length; i++) {
-    cumulative += "/" + parts[i];
-    const isCurrent = i === parts.length - 1;
+    cumulative += `/${parts[i]}`
+    const isCurrent = i === parts.length - 1
 
     // Try to resolve a label
-    let label = "";
+    let label = ''
 
     // Check nav items for a match
-    const navMatch = navDefaults.find((n) => n.to === cumulative);
+    const navMatch = navDefaults.find(n => n.to === cumulative)
     if (navMatch) {
-      label = locale.t(navMatch.labelKey);
-    } else if (i === 0 && parts[0] === "admin") {
-      label = "Admin";
-    } else if (parts[i].startsWith("tv-")) {
-      label = parts[i]; // keep TV slugs as-is
+      label = locale.t(navMatch.labelKey)
+    } else if (i === 0 && parts[0] === 'admin') {
+      label = 'Admin'
+    } else if (parts[i].startsWith('tv-')) {
+      label = parts[i] // keep TV slugs as-is
     } else {
       // Dynamic segment or unknown — humanize
-      label = parts[i]
-        .replace(/-/g, " ")
-        .replace(/\b\w/g, (c) => c.toUpperCase());
+      label = parts[i].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
     }
 
-    result.push({ label, to: cumulative, isCurrent });
+    result.push({ label, to: cumulative, isCurrent })
   }
 
-  return result;
-});
+  return result
+})
 
 // Parent route for the back button
-const parentRoute = computed(() => {
-  if (crumbs.value.length <= 1) return null;
-  return crumbs.value[crumbs.value.length - 2].to;
-});
+const _parentRoute = computed(() => {
+  if (crumbs.value.length <= 1) return null
+  return crumbs.value[crumbs.value.length - 2].to
+})
 
 // Default nav for label resolution
 const navDefaults = [
-  { to: "/admin", labelKey: "admin.dashboard" },
-  { to: "/admin/menu", labelKey: "admin.menuEditor" },
-  { to: "/admin/board", labelKey: "admin.board" },
-  { to: "/admin/walk-in", labelKey: "admin.walkIn" },
-  { to: "/admin/displays", labelKey: "admin.displays" },
-  { to: "/admin/visual-builder", labelKey: "admin.visualBuilder" },
-  { to: "/admin/qr", labelKey: "admin.qrCodes" },
-  { to: "/admin/seating", labelKey: "admin.seating" },
-  { to: "/admin/reservations", labelKey: "admin.reservations" },
-  { to: "/admin/analytics", labelKey: "admin.analytics" },
-  { to: "/admin/history", labelKey: "admin.historyTitle" },
-  { to: "/admin/settings", labelKey: "admin.settings" },
-];
+  { to: '/admin', labelKey: 'admin.dashboard' },
+  { to: '/admin/menu', labelKey: 'admin.menuEditor' },
+  { to: '/admin/board', labelKey: 'admin.board' },
+  { to: '/admin/walk-in', labelKey: 'admin.walkIn' },
+  { to: '/admin/displays', labelKey: 'admin.displays' },
+  { to: '/admin/visual-builder', labelKey: 'admin.visualBuilder' },
+  { to: '/admin/qr', labelKey: 'admin.qrCodes' },
+  { to: '/admin/seating', labelKey: 'admin.seating' },
+  { to: '/admin/reservations', labelKey: 'admin.reservations' },
+  { to: '/admin/analytics', labelKey: 'admin.analytics' },
+  { to: '/admin/history', labelKey: 'admin.historyTitle' },
+  { to: '/admin/settings', labelKey: 'admin.settings' },
+]
 </script>
 
 <template>

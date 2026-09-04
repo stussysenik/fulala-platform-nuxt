@@ -2,58 +2,62 @@
 // QR table landing — guest scans a table code and lands here. Resolves the
 // token to a table, binds the session, then redirects to the menu.
 // No intermediate step — scanning anywhere goes straight to ordering.
-import { useLocale } from "~/composables/useLocale.ts";
-import { useTableSession } from "~/composables/useTableSession.ts";
+import { useLocale } from '~/composables/useLocale.ts'
+import { useTableSession } from '~/composables/useTableSession.ts'
 
-definePageMeta({ layout: "ordering" });
-const locale = useLocale();
-const route = useRoute();
-const tableSession = useTableSession();
-const token = route.params.token as string;
+definePageMeta({ layout: 'ordering' })
+const _locale = useLocale()
+const route = useRoute()
+const tableSession = useTableSession()
+const token = route.params.token as string
 
-type ScanState = "loading" | "invalid" | "valid";
-const state = ref<ScanState>("loading");
-const tableLabel = ref("");
-const invalidCode = ref("");
+type ScanState = 'loading' | 'invalid' | 'valid'
+const state = ref<ScanState>('loading')
+const tableLabel = ref('')
+const invalidCode = ref('')
 
 function readTableFromUrl() {
-  const t = route.query.t as string | undefined;
-  const s = route.query.s as string | undefined;
+  const t = route.query.t as string | undefined
+  const s = route.query.s as string | undefined
   if (t) {
-    tableLabel.value = `${t}${s ? ` · ${s} seats` : ""}`;
-    return true;
+    tableLabel.value = `${t}${s ? ` · ${s} seats` : ''}`
+    return true
   }
-  return false;
+  return false
 }
 
-const router = useRouter();
+const router = useRouter()
 
 async function resolve() {
-  const hasUrlInfo = readTableFromUrl();
+  const hasUrlInfo = readTableFromUrl()
 
   try {
-    const res = await $fetch<{ table: { id: string; label: string; seats: number; status: string }; session: { token: string }; isNew: boolean }>(
-      "/api/qr/scan",
-      { method: "POST", body: { token } },
-    );
-    tableLabel.value = res.table?.label ? `${res.table.label}${res.table.seats ? ` · ${res.table.seats} seats` : ""}` : tableLabel.value;
-    if (res.session?.token) tableSession.setSession(res.session.token, tableLabel.value);
-    router.push("/order");
-    return;
+    const res = await $fetch<{
+      table: { id: string; label: string; seats: number; status: string }
+      session: { token: string }
+      isNew: boolean
+    }>('/api/qr/scan', { method: 'POST', body: { token } })
+    tableLabel.value = res.table?.label
+      ? `${res.table.label}${res.table.seats ? ` · ${res.table.seats} seats` : ''}`
+      : tableLabel.value
+    if (res.session?.token) tableSession.setSession(res.session.token, tableLabel.value)
+    router.push('/order')
+    return
   } catch (e) {
     if (hasUrlInfo) {
-      router.push("/order");
-      return;
+      router.push('/order')
+      return
     }
-    const msg = (e as { statusMessage?: string; data?: { statusMessage?: string } }).statusMessage
-      ?? (e as { data?: { statusMessage?: string } })?.data?.statusMessage
-      ?? "";
-    invalidCode.value = msg.toLowerCase().includes("inactive") ? "inactive" : "invalid";
-    state.value = "invalid";
+    const msg =
+      (e as { statusMessage?: string; data?: { statusMessage?: string } }).statusMessage ??
+      (e as { data?: { statusMessage?: string } })?.data?.statusMessage ??
+      ''
+    invalidCode.value = msg.toLowerCase().includes('inactive') ? 'inactive' : 'invalid'
+    state.value = 'invalid'
   }
 }
 
-onMounted(resolve);
+onMounted(resolve)
 </script>
 
 <template>

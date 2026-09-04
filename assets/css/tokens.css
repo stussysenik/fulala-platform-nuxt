@@ -11,23 +11,23 @@
 
 :root {
   /* Fonts — @fontsource/poppins + @fontsource/outfit loaded in nuxt.config.ts */
-  --font-headline: 'Poppins', sans-serif;
-  --font-body: 'Outfit', sans-serif;
-  --price-font: 'Outfit', sans-serif;
+  --font-headline: "Poppins", sans-serif;
+  --font-body: "Outfit", sans-serif;
+  --price-font: "Outfit", sans-serif;
 
   /* Colors — reference brand palette (marketing) */
-  --color-fulala-red: #E83636;
-  --color-tiger-orange: #FCEBDC;
-  --color-dough-white: #FFFFFF;
-  --color-soy-brown: #6B3900;
+  --color-fulala-red: #e83636;
+  --color-tiger-orange: #fcebdc;
+  --color-dough-white: #ffffff;
+  --color-soy-brown: #6b3900;
   --color-ink-black: #000000;
   --color-text: #1a1a1a;
   --color-text-muted: #525252;
-  --color-price: #6B3900;
-  --color-bg: #FFFFFF;
-  --color-surface: #FFFFFF;
-  --color-accent: #E83636;
-  --color-accent-2: #FCEBDC;
+  --color-price: #6b3900;
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-accent: #e83636;
+  --color-accent-2: #fcebdc;
   --color-info: #2563eb;
   --color-available: #16a34a;
   --color-unavailable: #dc2626;
@@ -79,15 +79,15 @@
    ===========================================================================*/
 [data-design="ordering"] {
   /* Fonts — Helvetica stack for both headline and body */
-  --font-headline: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --font-body: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --price-font: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-headline: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-body: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --price-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
 
   /* Colors — blue accent, 15:1 contrast text (ordering) */
   --color-text: #1a1a1a;
   --color-text-muted: #525252;
-  --color-bg: #FFFFFF;
-  --color-surface: #FFFFFF;
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
   --color-accent: #2563eb;
   --color-info: #2563eb;
   --color-available: #16a34a;
@@ -117,7 +117,9 @@
   --text-3xl: 2.5rem;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -130,36 +132,65 @@ body {
   overflow-x: hidden;
 }
 
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+}
 
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   font-family: var(--font-headline);
   font-weight: 600;
   line-height: 1.1;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 @keyframes card-entrance {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .animate-card-in {
   animation: card-entrance var(--anim-duration-normal) var(--anim-ease-enter) forwards;
 }
 
 @keyframes pop {
-  0% { transform: scale(0.6); opacity: 0; }
-  60% { transform: scale(1.15); opacity: 1; }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
 }
-.animate-pop { animation: pop 0.35s var(--anim-ease-enter); }
+.animate-pop {
+  animation: pop 0.35s var(--anim-ease-enter);
+}
 
 @keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -186,9 +217,13 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
-  transition: transform var(--transition-normal, 200ms) ease, opacity 200ms ease;
+  transition:
+    transform var(--transition-normal, 200ms) ease,
+    opacity 200ms ease;
 }
-.btn-primary:hover { transform: translateY(-1px); }
+.btn-primary:hover {
+  transform: translateY(-1px);
+}
 .btn-secondary {
   display: inline-flex;
   align-items: center;
@@ -203,9 +238,13 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
-  transition: transform var(--transition-normal, 200ms) ease, opacity 200ms ease;
+  transition:
+    transform var(--transition-normal, 200ms) ease,
+    opacity 200ms ease;
 }
-.btn-secondary:hover { transform: translateY(-1px); }
+.btn-secondary:hover {
+  transform: translateY(-1px);
+}
 
 /* ---------------------------------------------------------------------------
    Marketing color utilities — the reference web-site defines these via Tailwind
@@ -216,47 +255,129 @@ h1, h2, h3, h4, h5, h6 {
    These resolve against the marketing :root tokens; ordering pages don't use
    them (and the L3 check guards against leakage).
    ---------------------------------------------------------------------------*/
-.text-fulala-red { color: var(--color-fulala-red); }
-.text-ink-black { color: var(--color-ink-black); }
-.text-soy-brown { color: var(--color-soy-brown); }
-.text-soy-brown\/50 { color: color-mix(in srgb, var(--color-soy-brown) 50%, transparent); }
-.text-soy-brown\/60 { color: color-mix(in srgb, var(--color-soy-brown) 60%, transparent); }
-.text-soy-brown\/70 { color: color-mix(in srgb, var(--color-soy-brown) 70%, transparent); }
-.text-soy-brown\/80 { color: color-mix(in srgb, var(--color-soy-brown) 80%, transparent); }
-.bg-tiger-orange\/15 { background: color-mix(in srgb, var(--color-tiger-orange) 15%, transparent); }
-.bg-tiger-orange\/20 { background: color-mix(in srgb, var(--color-tiger-orange) 20%, transparent); }
-.bg-tiger-orange\/30 { background: color-mix(in srgb, var(--color-tiger-orange) 30%, transparent); }
-.bg-tiger-orange\/40 { background: color-mix(in srgb, var(--color-tiger-orange) 40%, transparent); }
-.bg-tiger-orange\/50 { background: color-mix(in srgb, var(--color-tiger-orange) 50%, transparent); }
-.border-tiger-orange\/20 { border-color: color-mix(in srgb, var(--color-tiger-orange) 20%, transparent); }
-.border-tiger-orange\/30 { border-color: color-mix(in srgb, var(--color-tiger-orange) 30%, transparent); }
-.border-tiger-orange\/40 { border-color: color-mix(in srgb, var(--color-tiger-orange) 40%, transparent); }
-.bg-fulala-red { background: var(--color-fulala-red); }
-.text-white { color: #ffffff; }
-.bg-surface { background: var(--color-surface); }
-.border-tiger-orange { border-color: var(--color-tiger-orange); }
-.bg-white { background: #ffffff; }
-.text-text-muted { color: var(--color-text-muted); }
-.bg-transparent { background: transparent; }
+.text-fulala-red {
+  color: var(--color-fulala-red);
+}
+.text-ink-black {
+  color: var(--color-ink-black);
+}
+.text-soy-brown {
+  color: var(--color-soy-brown);
+}
+.text-soy-brown\/50 {
+  color: color-mix(in srgb, var(--color-soy-brown) 50%, transparent);
+}
+.text-soy-brown\/60 {
+  color: color-mix(in srgb, var(--color-soy-brown) 60%, transparent);
+}
+.text-soy-brown\/70 {
+  color: color-mix(in srgb, var(--color-soy-brown) 70%, transparent);
+}
+.text-soy-brown\/80 {
+  color: color-mix(in srgb, var(--color-soy-brown) 80%, transparent);
+}
+.bg-tiger-orange\/15 {
+  background: color-mix(in srgb, var(--color-tiger-orange) 15%, transparent);
+}
+.bg-tiger-orange\/20 {
+  background: color-mix(in srgb, var(--color-tiger-orange) 20%, transparent);
+}
+.bg-tiger-orange\/30 {
+  background: color-mix(in srgb, var(--color-tiger-orange) 30%, transparent);
+}
+.bg-tiger-orange\/40 {
+  background: color-mix(in srgb, var(--color-tiger-orange) 40%, transparent);
+}
+.bg-tiger-orange\/50 {
+  background: color-mix(in srgb, var(--color-tiger-orange) 50%, transparent);
+}
+.border-tiger-orange\/20 {
+  border-color: color-mix(in srgb, var(--color-tiger-orange) 20%, transparent);
+}
+.border-tiger-orange\/30 {
+  border-color: color-mix(in srgb, var(--color-tiger-orange) 30%, transparent);
+}
+.border-tiger-orange\/40 {
+  border-color: color-mix(in srgb, var(--color-tiger-orange) 40%, transparent);
+}
+.bg-fulala-red {
+  background: var(--color-fulala-red);
+}
+.text-white {
+  color: #ffffff;
+}
+.bg-surface {
+  background: var(--color-surface);
+}
+.border-tiger-orange {
+  border-color: var(--color-tiger-orange);
+}
+.bg-white {
+  background: #ffffff;
+}
+.text-text-muted {
+  color: var(--color-text-muted);
+}
+.bg-transparent {
+  background: transparent;
+}
 /* Base text + semantic foregrounds (reservations/contact form states) */
-.text-soy-brown { color: var(--color-soy-brown); }
-.text-text { color: var(--color-text); }
-.text-available { color: var(--color-available); }
-.bg-fulala-red\/10 { background: color-mix(in srgb, var(--color-fulala-red) 10%, transparent); }
-.bg-available\/20 { background: color-mix(in srgb, var(--color-available) 20%, transparent); }
+.text-soy-brown {
+  color: var(--color-soy-brown);
+}
+.text-text {
+  color: var(--color-text);
+}
+.text-available {
+  color: var(--color-available);
+}
+.bg-fulala-red\/10 {
+  background: color-mix(in srgb, var(--color-fulala-red) 10%, transparent);
+}
+.bg-available\/20 {
+  background: color-mix(in srgb, var(--color-available) 20%, transparent);
+}
 /* Neutral palette — reference form borders + empty/disabled states */
-.border-neutral-200 { border-color: #e5e7eb; }
-.border-neutral-300 { border-color: #d4d4d8; }
-.bg-neutral-100 { background: #f5f5f5; }
-.bg-neutral-200 { background: #e5e7eb; }
-.text-neutral-400 { color: #a3a3a3; }
+.border-neutral-200 {
+  border-color: #e5e7eb;
+}
+.border-neutral-300 {
+  border-color: #d4d4d8;
+}
+.bg-neutral-100 {
+  background: #f5f5f5;
+}
+.bg-neutral-200 {
+  background: #e5e7eb;
+}
+.text-neutral-400 {
+  color: #a3a3a3;
+}
 /* Status tints — reference availability + manage badges */
-.bg-red-50 { background: #fef2f2; }
-.text-red-600 { color: #dc2626; }
-.bg-green-50 { background: #f0fdf4; }
-.bg-green-100 { background: #dcfce7; }
-.text-green-700 { color: #15803d; }
-.bg-yellow-50 { background: #fefce8; }
-.text-yellow-800 { color: #a16207; }
-.border-fulala-red { border-color: var(--color-fulala-red); }
-.border-border { border-color: var(--color-border); }
+.bg-red-50 {
+  background: #fef2f2;
+}
+.text-red-600 {
+  color: #dc2626;
+}
+.bg-green-50 {
+  background: #f0fdf4;
+}
+.bg-green-100 {
+  background: #dcfce7;
+}
+.text-green-700 {
+  color: #15803d;
+}
+.bg-yellow-50 {
+  background: #fefce8;
+}
+.text-yellow-800 {
+  color: #a16207;
+}
+.border-fulala-red {
+  border-color: var(--color-fulala-red);
+}
+.border-border {
+  border-color: var(--color-border);
+}

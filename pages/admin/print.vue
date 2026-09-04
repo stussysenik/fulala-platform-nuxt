@@ -5,25 +5,27 @@
 // toolbar Print button (window.print) that triggers the browser print dialog.
 // Scoped to the admin shell; @media print strips the chrome.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import PrintableMenu from "~/components/PrintableMenu.vue";
-import type { Category, MenuItem } from "~/utils/types.ts";
 
-definePageMeta({ layout: "admin" });
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
+import type { Category, MenuItem } from '~/utils/types.ts'
 
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+definePageMeta({ layout: 'admin' })
+
+const auth = useAuth()
+const _locale = useLocale()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
-const { data: groups } = await useFetch<{ category: Category; items: MenuItem[] }[]>("/api/menu");
+const { data: groups } = await useFetch<{ category: Category; items: MenuItem[] }[]>('/api/menu')
 
-function doPrint() { window.print(); }
+function _doPrint() {
+  window.print()
+}
 </script>
 
 <template>

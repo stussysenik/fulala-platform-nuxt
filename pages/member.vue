@@ -4,56 +4,100 @@
  * Shows their card, points, tier progress, transaction history, achievements.
  * This is the "membership card experience" — personal, rewarding, sticky.
  */
-import { useGameBus } from "~/composables/useGameBus.ts";
-import MemberCard from "~/components/member/MemberCard.vue";
 
-definePageMeta({ layout: "ordering" });
+import { useGameBus } from '~/composables/useGameBus.ts'
 
-const route = useRoute();
-const game = useGameBus();
+definePageMeta({ layout: 'ordering' })
 
-const member = ref<any>(null);
-const transactions = ref<any[]>([]);
-const activeTab = ref<"card" | "history" | "achievements">("card");
+const route = useRoute()
+const _game = useGameBus()
+
+const member = ref<any>(null)
+const transactions = ref<any[]>([])
+const _activeTab = ref<'card' | 'history' | 'achievements'>('card')
 
 onMounted(async () => {
-  const memberId = route.query.member as string;
-  if (!memberId) return;
+  const memberId = route.query.member as string
+  if (!memberId) return
 
   try {
-    const res = await $fetch<{ member: any; transactions: any[] }>(`/api/members/${memberId}`);
-    member.value = res.member;
-    transactions.value = res.transactions;
+    const res = await $fetch<{ member: any; transactions: any[] }>(`/api/members/${memberId}`)
+    member.value = res.member
+    transactions.value = res.transactions
   } catch {
     // Demo data
     member.value = {
-      id: memberId, name: "Tereza", cardUid: "DEMO001", tier: "dumpling",
-      points: 340, lifetimePoints: 840, visits: 12, streak: 3, avatarEmoji: "🥟",
-      createdAt: Date.now() - 90 * 86400000, storeId: "store-main",
-    };
+      id: memberId,
+      name: 'Tereza',
+      cardUid: 'DEMO001',
+      tier: 'dumpling',
+      points: 340,
+      lifetimePoints: 840,
+      visits: 12,
+      streak: 3,
+      avatarEmoji: '🥟',
+      createdAt: Date.now() - 90 * 86400000,
+      storeId: 'store-main',
+    }
     transactions.value = [
-      { id: "1", type: "order", pointsDelta: 45, description: "Order #128", at: Date.now() - 86400000 },
-      { id: "2", type: "visit", pointsDelta: 5, description: "Visit streak x3", at: Date.now() - 86400000 },
-      { id: "3", type: "order", pointsDelta: 32, description: "Order #121", at: Date.now() - 3 * 86400000 },
-      { id: "4", type: "achievement", pointsDelta: 50, description: "First Dumpling!", at: Date.now() - 7 * 86400000 },
-    ];
+      {
+        id: '1',
+        type: 'order',
+        pointsDelta: 45,
+        description: 'Order #128',
+        at: Date.now() - 86400000,
+      },
+      {
+        id: '2',
+        type: 'visit',
+        pointsDelta: 5,
+        description: 'Visit streak x3',
+        at: Date.now() - 86400000,
+      },
+      {
+        id: '3',
+        type: 'order',
+        pointsDelta: 32,
+        description: 'Order #121',
+        at: Date.now() - 3 * 86400000,
+      },
+      {
+        id: '4',
+        type: 'achievement',
+        pointsDelta: 50,
+        description: 'First Dumpling!',
+        at: Date.now() - 7 * 86400000,
+      },
+    ]
   }
-});
+})
 
-const achievements = [
-  { id: "first_order", name: "First Bite", icon: "🥟", desc: "Place your first order", unlocked: true },
-  { id: "streak_3", name: "On Fire", icon: "🔥", desc: "3-visit streak", unlocked: true },
-  { id: "streak_7", name: "Weekly Regular", icon: "📅", desc: "7-visit streak", unlocked: false },
-  { id: "spend_1000", name: "Big Spender", icon: "💎", desc: "Spend 1000 Kč total", unlocked: false },
-  { id: "try_10", name: "Explorer", icon: "🗺️", desc: "Try 10 different dishes", unlocked: false },
-  { id: "night_owl", name: "Night Owl", icon: "🦉", desc: "Order after 21:00", unlocked: false },
-];
+const _achievements = [
+  {
+    id: 'first_order',
+    name: 'First Bite',
+    icon: '🥟',
+    desc: 'Place your first order',
+    unlocked: true,
+  },
+  { id: 'streak_3', name: 'On Fire', icon: '🔥', desc: '3-visit streak', unlocked: true },
+  { id: 'streak_7', name: 'Weekly Regular', icon: '📅', desc: '7-visit streak', unlocked: false },
+  {
+    id: 'spend_1000',
+    name: 'Big Spender',
+    icon: '💎',
+    desc: 'Spend 1000 Kč total',
+    unlocked: false,
+  },
+  { id: 'try_10', name: 'Explorer', icon: '🗺️', desc: 'Try 10 different dishes', unlocked: false },
+  { id: 'night_owl', name: 'Night Owl', icon: '🦉', desc: 'Order after 21:00', unlocked: false },
+]
 
-function formatTime(at: number): string {
-  const diff = Date.now() - at;
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
-  return `${Math.floor(diff / 86400000)}d ago`;
+function _formatTime(at: number): string {
+  const diff = Date.now() - at
+  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`
+  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`
+  return `${Math.floor(diff / 86400000)}d ago`
 }
 </script>
 

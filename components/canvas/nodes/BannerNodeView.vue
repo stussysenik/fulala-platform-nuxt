@@ -3,11 +3,13 @@
  * Banner node — bilingual announcement strip. Faithful port of the reference
  * BannerNodeView.svelte.
  */
-import { computed } from "vue";
-import type { BannerNode } from "~/utils/canvas/document.ts";
+import { computed } from 'vue'
+import type { BannerNode } from '~/utils/canvas/document.ts'
 
-const props = defineProps<{ node: BannerNode }>();
-const showLocal = computed(() => !!props.node.textLocal && props.node.textLocal !== props.node.text);
+const props = defineProps<{ node: BannerNode }>()
+const _showLocal = computed(
+  () => !!props.node.textLocal && props.node.textLocal !== props.node.text,
+)
 </script>
 
 <template>

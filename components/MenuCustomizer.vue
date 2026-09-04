@@ -1,58 +1,62 @@
 <script setup lang="ts">
 // Menu customizer — drag-and-drop menu builder.
-import { useLocale } from "~/composables/useLocale.ts";
-import type { Category, MenuItem } from "~/utils/types.ts";
+import { useLocale } from '~/composables/useLocale.ts'
+import type { Category, MenuItem } from '~/utils/types.ts'
 
-const locale = useLocale();
+const _locale = useLocale()
 
-const { data: groups, refresh } = await useFetch<{ category: Category; items: MenuItem[] }[]>("/api/menu");
+const { data: groups, refresh } =
+  await useFetch<{ category: Category; items: MenuItem[] }[]>('/api/menu')
 
-const selectedItem = ref<MenuItem | null>(null);
-const editPrice = ref(0);
-const editName = ref("");
-const dragId = ref<string | null>(null);
-const saved = ref(false);
+const selectedItem = ref<MenuItem | null>(null)
+const editPrice = ref(0)
+const editName = ref('')
+const dragId = ref<string | null>(null)
+const saved = ref(false)
 
-function openEdit(item: MenuItem) {
-  selectedItem.value = item;
-  editPrice.value = item.price;
-  editName.value = item.name;
+function _openEdit(item: MenuItem) {
+  selectedItem.value = item
+  editPrice.value = item.price
+  editName.value = item.name
 }
 
-async function saveItem() {
-  if (!selectedItem.value) return;
-  await $fetch(`/api/customizer/${selectedItem.value.id}`, { method: "PATCH", body: { name: editName.value, price: editPrice.value } });
-  saved.value = true;
-  setTimeout(() => (saved.value = false), 1200);
-  await refresh();
-  selectedItem.value = null;
+async function _saveItem() {
+  if (!selectedItem.value) return
+  await $fetch(`/api/customizer/${selectedItem.value.id}`, {
+    method: 'PATCH',
+    body: { name: editName.value, price: editPrice.value },
+  })
+  saved.value = true
+  setTimeout(() => (saved.value = false), 1200)
+  await refresh()
+  selectedItem.value = null
 }
 
-async function toggleAvailable(item: MenuItem) {
-  await $fetch(`/api/customizer/${item.id}/toggle`, { method: "PATCH" });
-  await refresh();
+async function _toggleAvailable(item: MenuItem) {
+  await $fetch(`/api/customizer/${item.id}/toggle`, { method: 'PATCH' })
+  await refresh()
 }
 
-function onDragStart(id: string) {
-  dragId.value = id;
+function _onDragStart(id: string) {
+  dragId.value = id
 }
 
-async function onDrop(targetId: string) {
-  const src = dragId.value;
-  if (!src || src === targetId) return;
+async function _onDrop(targetId: string) {
+  const src = dragId.value
+  if (!src || src === targetId) return
   // Swap within the reactive data
   for (const g of groups.value ?? []) {
-    const ids = g.items.map((i) => i.id);
-    const from = ids.indexOf(src);
-    const to = ids.indexOf(targetId);
-    if (from === -1 || to === -1) continue;
-    const next = [...ids];
-    next.splice(to, 0, next.splice(from, 1)[0]!);
-    g.items = next.map((id) => g.items.find((i) => i.id === id)!);
+    const ids = g.items.map(i => i.id)
+    const from = ids.indexOf(src)
+    const to = ids.indexOf(targetId)
+    if (from === -1 || to === -1) continue
+    const next = [...ids]
+    next.splice(to, 0, next.splice(from, 1)[0]!)
+    g.items = next.map(id => g.items.find(i => i.id === id)!)
   }
-  dragId.value = null;
-  const allIds = (groups.value ?? []).flatMap((g) => g.items.map((i) => i.id));
-  await $fetch("/api/customizer/reorder", { method: "POST", body: { orderedIds: allIds } });
+  dragId.value = null
+  const allIds = (groups.value ?? []).flatMap(g => g.items.map(i => i.id))
+  await $fetch('/api/customizer/reorder', { method: 'POST', body: { orderedIds: allIds } })
 }
 </script>
 

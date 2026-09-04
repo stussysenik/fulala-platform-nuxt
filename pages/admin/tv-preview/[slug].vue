@@ -1,34 +1,41 @@
 // Admin TV preview — embeds the public TV display in a framed preview with
 // controls to toggle display on/off, jump to composer, and open in new tab.
 <script setup lang="ts">
-import { computed, watch } from "vue";
-import { useAuth } from "~/composables/useAuth.ts";
+import { computed, watch } from 'vue'
+import { useAuth } from '~/composables/useAuth.ts'
 
-definePageMeta({ layout: "admin" });
-const auth = useAuth();
-const router = useRouter();
-const route = useRoute();
-const slug = route.params.slug as string;
+definePageMeta({ layout: 'admin' })
+const auth = useAuth()
+const router = useRouter()
+const route = useRoute()
+const slug = route.params.slug as string
 
-onMounted(async () => { await auth.fetchMe(); if (!auth.isAuthenticated.value) router.push("/admin/login"); });
+onMounted(async () => {
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
-const { data: screen } = await useFetch<{ title: string; subtitle: string | null }>(`/api/tv/${slug}`);
+const { data: screen } = await useFetch<{ title: string; subtitle: string | null }>(
+  `/api/tv/${slug}`,
+)
 
 // Display active toggle
 const { data: displayData, refresh: refreshDisplay } = await useFetch<{ displayActive: boolean }>(
   `/api/tv/${slug}`,
-  { transform: (r) => ({ displayActive: r.displayActive }) },
-);
-const displayActive = computed(() => displayData.value?.displayActive ?? true);
+  { transform: r => ({ displayActive: r.displayActive }) },
+)
+const displayActive = computed(() => displayData.value?.displayActive ?? true)
 
-async function toggleDisplay() {
-  await $fetch(`/api/admin/displays/${slug}/toggle-active`, { method: "POST" });
-  await refreshDisplay();
+async function _toggleDisplay() {
+  await $fetch(`/api/admin/displays/${slug}/toggle-active`, { method: 'POST' })
+  await refreshDisplay()
 }
 
 // iframe key to force reload after toggle
-const iframeKey = ref(0);
-watch(displayActive, () => { iframeKey.value++ });
+const iframeKey = ref(0)
+watch(displayActive, () => {
+  iframeKey.value++
+})
 </script>
 
 <template>

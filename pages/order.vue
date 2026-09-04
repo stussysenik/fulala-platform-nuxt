@@ -1,65 +1,63 @@
 <script setup lang="ts">
 // Guest order — professional visual ordering surface.
 // Image-forward menu with smooth cart experience. Mobile-first.
-definePageMeta({ layout: "ordering" });
+definePageMeta({ layout: 'ordering' })
 
-import { ref, computed, onMounted, nextTick } from "vue";
-import { useCart } from "~/composables/useCart.ts";
-import { useGame } from "~/composables/useGame.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import type { MenuItem } from "~/utils/types.ts";
-import { useDishes } from "~/composables/useDishes.ts";
-import CartDrawer from "~/components/CartDrawer.vue";
-import LanguageToggle from "~/components/LanguageToggle.vue";
-import MenuCategory from "~/components/MenuCategory.vue";
-import MenuSearch from "~/components/MenuSearch.vue";
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { useCart } from '~/composables/useCart.ts'
+import { useDishes } from '~/composables/useDishes.ts'
+import { useGame } from '~/composables/useGame.ts'
+import { useLocale } from '~/composables/useLocale.ts'
+import type { MenuItem } from '~/utils/types.ts'
 
-const cart = useCart();
-const game = useGame();
-const locale = useLocale();
-const dishes = useDishes();
+const cart = useCart()
+const game = useGame()
+const _locale = useLocale()
+const dishes = useDishes()
 
 // Game profile always available (guest mode for now)
-onMounted(() => { if (!game.profile.value) game.initProfile(); });
-await dishes.load();
+onMounted(() => {
+  if (!game.profile.value) game.initProfile()
+})
+await dishes.load()
 
-function handleAdd(item: MenuItem) {
-  cart.add({ id: item.id, name: item.name, price: item.price, signatureEmoji: item.signatureEmoji });
+function _handleAdd(item: MenuItem) {
+  cart.add({ id: item.id, name: item.name, price: item.price, signatureEmoji: item.signatureEmoji })
 }
 
-const cartOpen = ref(false);
-const searchOpen = ref(false);
+const _cartOpen = ref(false)
+const _searchOpen = ref(false)
 
 // Category navigation
-const categoryRefs = ref<Record<string, HTMLElement>>({});
-const activeCategory = ref<string | null>(null);
-const showCategoryNav = ref(false);
+const categoryRefs = ref<Record<string, HTMLElement>>({})
+const activeCategory = ref<string | null>(null)
+const _showCategoryNav = ref(false)
 
-const categories = computed(() => dishes.byCategory.value.map((g) => g.category));
+const _categories = computed(() => dishes.byCategory.value.map(g => g.category))
 
 onMounted(() => {
   // Sticky category nav appears on scroll
   const observer = new IntersectionObserver(
-    (entries) => {
+    entries => {
       for (const entry of entries) {
         if (entry.isIntersecting) {
-          activeCategory.value = entry.target.getAttribute("data-category-id");
+          activeCategory.value = entry.target.getAttribute('data-category-id')
         }
       }
     },
-    { rootMargin: "-100px 0px -60% 0px", threshold: 0 },
-  );
+    { rootMargin: '-100px 0px -60% 0px', threshold: 0 },
+  )
   nextTick(() => {
-    Object.values(categoryRefs.value).forEach((el) => {
-      if (el) observer.observe(el);
-    });
-  });
-});
+    Object.values(categoryRefs.value).forEach(el => {
+      if (el) observer.observe(el)
+    })
+  })
+})
 
-function scrollToCategory(categoryId: string) {
-  const el = categoryRefs.value[categoryId];
+function _scrollToCategory(categoryId: string) {
+  const el = categoryRefs.value[categoryId]
   if (el) {
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 }
 </script>

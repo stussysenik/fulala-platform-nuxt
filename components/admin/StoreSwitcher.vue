@@ -4,31 +4,54 @@
  * Only visible to actors with store:read capability (manager+).
  * Switches the active store context for all management operations.
  */
-import { useActor } from "~/composables/useActor.ts";
-import type { Store } from "~/utils/actor.ts";
+import { useActor } from '~/composables/useActor.ts'
+import type { Store } from '~/utils/actor.ts'
 
-const actor = useActor();
-const stores = ref<Store[]>([]);
-const isOpen = ref(false);
+const actor = useActor()
+const stores = ref<Store[]>([])
+const isOpen = ref(false)
 
 // Load stores on mount (only if actor can manage stores)
 async function loadStores() {
-  if (!actor.can('store:read')) return;
+  if (!actor.can('store:read')) return
   try {
-    const res = await $fetch<{ stores: Store[] }>("/api/admin/stores");
-    stores.value = res.stores;
+    const res = await $fetch<{ stores: Store[] }>('/api/admin/stores')
+    stores.value = res.stores
   } catch {
     // API not yet implemented — use default
-    stores.value = [{ id: 'store-main', name: 'FULALA — Staré Město', slug: 'main', timezone: 'Europe/Prague', currency: 'CZK', isActive: true, settings: { logoUrl: '/logo-round.jpg', primaryColor: '#E83636', accentColor: '#FCEBDC', features: { ordering: true, reservations: true, gameMechanics: true, kitchenDisplay: true, multiLanguage: true } }, createdAt: Date.now(), updatedAt: Date.now() }];
+    stores.value = [
+      {
+        id: 'store-main',
+        name: 'FULALA — Staré Město',
+        slug: 'main',
+        timezone: 'Europe/Prague',
+        currency: 'CZK',
+        isActive: true,
+        settings: {
+          logoUrl: '/logo-round.jpg',
+          primaryColor: '#E83636',
+          accentColor: '#FCEBDC',
+          features: {
+            ordering: true,
+            reservations: true,
+            gameMechanics: true,
+            kitchenDisplay: true,
+            multiLanguage: true,
+          },
+        },
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+    ]
   }
 }
 
-function selectStore(store: Store) {
-  actor.setStore(store);
-  isOpen.value = false;
+function _selectStore(store: Store) {
+  actor.setStore(store)
+  isOpen.value = false
 }
 
-onMounted(loadStores);
+onMounted(loadStores)
 </script>
 
 <template>

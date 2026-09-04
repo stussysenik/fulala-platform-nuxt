@@ -1,105 +1,108 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, computed } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
-const props = withDefaults(defineProps<{
-  /** Initial position / size (px). */
-  x?: number;
-  y?: number;
-  width?: number;
-  height?: number;
-  /** Constraints. */
-  minWidth?: number;
-  minHeight?: number;
-  /** When true, remembers position in localStorage. */
-  persist?: string;
-}>(), {
-  x: 24,
-  y: 24,
-  width: 360,
-  height: 240,
-  minWidth: 120,
-  minHeight: 80,
-});
+const props = withDefaults(
+  defineProps<{
+    /** Initial position / size (px). */
+    x?: number
+    y?: number
+    width?: number
+    height?: number
+    /** Constraints. */
+    minWidth?: number
+    minHeight?: number
+    /** When true, remembers position in localStorage. */
+    persist?: string
+  }>(),
+  {
+    x: 24,
+    y: 24,
+    width: 360,
+    height: 240,
+    minWidth: 120,
+    minHeight: 80,
+  },
+)
 
 const emit = defineEmits<{
-  (e: "move", v: { x: number; y: number }): void;
-  (e: "resize", v: { width: number; height: number }): void;
-}>();
+  (e: 'move', v: { x: number; y: number }): void
+  (e: 'resize', v: { width: number; height: number }): void
+}>()
 
-const el = ref<HTMLElement>();
-const pos = ref({ x: props.x, y: props.y });
-const size = ref({ width: props.width, height: props.height });
-const dragging = ref(false);
-const resizing = ref(false);
+const _el = ref<HTMLElement>()
+const pos = ref({ x: props.x, y: props.y })
+const size = ref({ width: props.width, height: props.height })
+const dragging = ref(false)
+const resizing = ref(false)
 
-const STORAGE_KEY = props.persist;
+const STORAGE_KEY = props.persist
 
 function loadPersisted() {
-  if (!STORAGE_KEY) return;
+  if (!STORAGE_KEY) return
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
-      const s = JSON.parse(raw);
-      if (s.x != null) pos.value = { x: s.x, y: s.y };
-      if (s.width != null) size.value = { width: s.width, height: s.height };
+      const s = JSON.parse(raw)
+      if (s.x != null) pos.value = { x: s.x, y: s.y }
+      if (s.width != null) size.value = { width: s.width, height: s.height }
     }
   } catch {}
 }
 
 function persist() {
-  if (!STORAGE_KEY) return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...pos.value, ...size.value }));
+  if (!STORAGE_KEY) return
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...pos.value, ...size.value }))
 }
 
 // ── Drag ────────────────────────────────────────────────────────────────
-let dragOffX = 0;
-let dragOffY = 0;
+let dragOffX = 0
+let dragOffY = 0
 
-function onDragStart(e: PointerEvent) {
-  if ((e.target as HTMLElement).dataset.resizer) return;
-  dragging.value = true;
-  dragOffX = e.clientX - pos.value.x;
-  dragOffY = e.clientY - pos.value.y;
-  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  e.preventDefault();
+function _onDragStart(e: PointerEvent) {
+  if ((e.target as HTMLElement).dataset.resizer) return
+  dragging.value = true
+  dragOffX = e.clientX - pos.value.x
+  dragOffY = e.clientY - pos.value.y
+  ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  e.preventDefault()
 }
 
-function onDragMove(e: PointerEvent) {
-  if (!dragging.value && !resizing.value) return;
+function _onDragMove(e: PointerEvent) {
+  if (!dragging.value && !resizing.value) return
   if (dragging.value) {
-    pos.value = { x: e.clientX - dragOffX, y: e.clientY - dragOffY };
-    emit("move", pos.value);
+    pos.value = { x: e.clientX - dragOffX, y: e.clientY - dragOffY }
+    emit('move', pos.value)
   } else {
     size.value = {
       width: Math.max(props.minWidth!, e.clientX - pos.value.x),
       height: Math.max(props.minHeight!, e.clientY - pos.value.y),
-    };
-    emit("resize", size.value);
+    }
+    emit('resize', size.value)
   }
-  persist();
+  persist()
 }
 
-function onDragEnd() {
-  dragging.value = false;
-  resizing.value = false;
+function _onDragEnd() {
+  dragging.value = false
+  resizing.value = false
 }
 
-function onResizerDown(e: PointerEvent) {
-  resizing.value = true;
-  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  e.preventDefault();
-  e.stopPropagation();
+function _onResizerDown(e: PointerEvent) {
+  resizing.value = true
+  ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  e.preventDefault()
+  e.stopPropagation()
 }
 
-const style = computed(() => ({
+const _style = computed(() => ({
   left: `${pos.value.x}px`,
   top: `${pos.value.y}px`,
   width: `${size.value.width}px`,
   height: `${size.value.height}px`,
-}));
+}))
 
-onMounted(loadPersisted);
-onBeforeUnmount(persist);
+onMounted(loadPersisted)
+onBeforeUnmount(persist)
 </script>
 
 <template>

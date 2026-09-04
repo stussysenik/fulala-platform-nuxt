@@ -4,29 +4,33 @@
 // toggle (portrait / valentine), a scale slider, and three iframes showing the
 // TV routes. Faithful port of the reference /admin/preview. No data calls.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
 
-definePageMeta({ layout: "admin" });
+definePageMeta({ layout: 'admin' })
 
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+const auth = useAuth()
+const _locale = useLocale()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
-type Theme = "portrait" | "valentine";
-const theme = ref<Theme>("portrait");
-const scale = ref(25);
+type Theme = 'portrait' | 'valentine'
+const theme = ref<Theme>('portrait')
+const _scale = ref(25)
 
 const routes: Record<Theme, { dumplings: string; noodles: string; info: string }> = {
-  portrait: { dumplings: "/tv/tv-dumplings", noodles: "/tv/tv-noodles", info: "/tv/tv-info" },
-  valentine: { dumplings: "/tv/tv-dumplings-valentine", noodles: "/tv/tv-noodles-valentine", info: "/tv/tv-info-valentine" },
-};
-const current = computed(() => routes[theme.value]);
+  portrait: { dumplings: '/tv/tv-dumplings', noodles: '/tv/tv-noodles', info: '/tv/tv-info' },
+  valentine: {
+    dumplings: '/tv/tv-dumplings-valentine',
+    noodles: '/tv/tv-noodles-valentine',
+    info: '/tv/tv-info-valentine',
+  },
+}
+const _current = computed(() => routes[theme.value])
 </script>
 
 <template>

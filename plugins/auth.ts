@@ -8,10 +8,10 @@
 export default defineNuxtPlugin(() => {
   globalThis.$fetch = $fetch.create({
     onRequest({ options }) {
-      if (typeof window !== "undefined") {
-        const token = window.localStorage.getItem("fulala_token");
-        if (token) options.headers.set("Authorization", `Bearer ${token}`);
+      if (typeof window !== 'undefined') {
+        const token = window.localStorage.getItem('fulala_token')
+        if (token) options.headers.set('Authorization', `Bearer ${token}`)
       }
     },
-  });
-});
+  })
+})

@@ -5,46 +5,50 @@
  * FitStage.svelte (Svelte bind:clientWidth → Vue ResizeObserver).
  * Exposes `scale` so the editor can convert pointer px → design px.
  */
-import { ref, onMounted, onUnmounted } from "vue";
+import { onMounted, onUnmounted, ref } from 'vue'
 
-const props = withDefaults(defineProps<{
-  width: number;
-  height: number;
-  maxScale?: number;
-}>(), { maxScale: 1 });
+const props = withDefaults(
+  defineProps<{
+    width: number
+    height: number
+    maxScale?: number
+  }>(),
+  { maxScale: 1 },
+)
 
-const emit = defineEmits<{ (e: "update:scale", value: number): void }>();
+const emit = defineEmits<(e: 'update:scale', value: number) => void>()
 
-const stageW = ref(0);
-const stageH = ref(0);
+const stageW = ref(0)
+const stageH = ref(0)
 
-const scale = ref(0);
-const offsetX = ref(0);
-const offsetY = ref(0);
+const scale = ref(0)
+const offsetX = ref(0)
+const offsetY = ref(0)
 
-let ro: ResizeObserver | null = null;
+let ro: ResizeObserver | null = null
 
 function measure() {
-  const el = stageEl.value;
-  if (!el) return;
-  stageW.value = el.clientWidth;
-  stageH.value = el.clientHeight;
-  const s = stageW.value && stageH.value && props.width && props.height
-    ? Math.min(stageW.value / props.width, stageH.value / props.height, props.maxScale)
-    : 0;
-  scale.value = s;
-  offsetX.value = Math.max(0, (stageW.value - props.width * s) / 2);
-  offsetY.value = Math.max(0, (stageH.value - props.height * s) / 2);
-  emit("update:scale", s);
+  const el = stageEl.value
+  if (!el) return
+  stageW.value = el.clientWidth
+  stageH.value = el.clientHeight
+  const s =
+    stageW.value && stageH.value && props.width && props.height
+      ? Math.min(stageW.value / props.width, stageH.value / props.height, props.maxScale)
+      : 0
+  scale.value = s
+  offsetX.value = Math.max(0, (stageW.value - props.width * s) / 2)
+  offsetY.value = Math.max(0, (stageH.value - props.height * s) / 2)
+  emit('update:scale', s)
 }
 
-const stageEl = ref<HTMLDivElement | null>(null);
+const stageEl = ref<HTMLDivElement | null>(null)
 onMounted(() => {
-  measure();
-  ro = new ResizeObserver(measure);
-  if (stageEl.value) ro.observe(stageEl.value);
-});
-onUnmounted(() => ro?.disconnect());
+  measure()
+  ro = new ResizeObserver(measure)
+  if (stageEl.value) ro.observe(stageEl.value)
+})
+onUnmounted(() => ro?.disconnect())
 </script>
 
 <template>

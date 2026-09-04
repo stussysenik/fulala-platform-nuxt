@@ -1,123 +1,128 @@
 // Admin settings — customize sidebar navigation + white-label branding.
 <script setup lang="ts">
-import { useNavCustomization } from "~/composables/useNavCustomization.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import { useWhiteLabel } from "~/composables/useWhiteLabel.ts";
-import PhIcon from "~/components/PhIcon.vue";
+import { useLocale } from '~/composables/useLocale.ts'
+import { useNavCustomization } from '~/composables/useNavCustomization.ts'
+import { useWhiteLabel } from '~/composables/useWhiteLabel.ts'
 
-const nav = useNavCustomization();
-const locale = useLocale();
-const brand = useWhiteLabel();
+const nav = useNavCustomization()
+const _locale = useLocale()
+const brand = useWhiteLabel()
 
 // Local editable copies for the branding form
-const brandForm = ref({ ...brand.settings.value });
-const brandSaved = ref(false);
+const brandForm = ref({ ...brand.settings.value })
+const brandSaved = ref(false)
 
-function saveBrand() {
-  brand.updateSettings(brandForm.value);
-  brandSaved.value = true;
-  setTimeout(() => { brandSaved.value = false; }, 2000);
+function _saveBrand() {
+  brand.updateSettings(brandForm.value)
+  brandSaved.value = true
+  setTimeout(() => {
+    brandSaved.value = false
+  }, 2000)
 }
 
-function resetBrand() {
-  brandForm.value = { ...brand.defaults };
-  brand.updateSettings(brandForm.value);
+function _resetBrand() {
+  brandForm.value = { ...brand.defaults }
+  brand.updateSettings(brandForm.value)
 }
 
 // Sync form when settings load from API
-watch(brand.settings, (val) => {
-  brandForm.value = { ...val };
-}, { deep: true });
+watch(
+  brand.settings,
+  val => {
+    brandForm.value = { ...val }
+  },
+  { deep: true },
+)
 
 // Drag state
-const dragId = ref<string | null>(null);
-const dragOverId = ref<string | null>(null);
-const iconPickerId = ref<string | null>(null);
+const dragId = ref<string | null>(null)
+const dragOverId = ref<string | null>(null)
+const iconPickerId = ref<string | null>(null)
 
-function onDragStart(id: string) {
-  dragId.value = id;
+function _onDragStart(id: string) {
+  dragId.value = id
 }
 
-function onDragOver(e: DragEvent, id: string) {
-  e.preventDefault();
-  dragOverId.value = id;
+function _onDragOver(e: DragEvent, id: string) {
+  e.preventDefault()
+  dragOverId.value = id
 }
 
-function onDragLeave() {
-  dragOverId.value = null;
+function _onDragLeave() {
+  dragOverId.value = null
 }
 
-function onDrop(targetId: string) {
-  if (!dragId.value || dragId.value === targetId) return;
-  const ids = nav.items.value.map((i) => i.id);
-  const fromIdx = ids.indexOf(dragId.value);
-  const toIdx = ids.indexOf(targetId);
-  if (fromIdx === -1 || toIdx === -1) return;
-  ids.splice(fromIdx, 1);
-  ids.splice(toIdx, 0, dragId.value);
-  nav.reorder(ids);
-  dragId.value = null;
-  dragOverId.value = null;
+function _onDrop(targetId: string) {
+  if (!dragId.value || dragId.value === targetId) return
+  const ids = nav.items.value.map(i => i.id)
+  const fromIdx = ids.indexOf(dragId.value)
+  const toIdx = ids.indexOf(targetId)
+  if (fromIdx === -1 || toIdx === -1) return
+  ids.splice(fromIdx, 1)
+  ids.splice(toIdx, 0, dragId.value)
+  nav.reorder(ids)
+  dragId.value = null
+  dragOverId.value = null
 }
 
-function onDragEnd() {
-  dragId.value = null;
-  dragOverId.value = null;
+function _onDragEnd() {
+  dragId.value = null
+  dragOverId.value = null
 }
 
 // Keyboard reorder: move with arrow keys
-function onKeydown(e: KeyboardEvent, id: string) {
-  if (e.key === "ArrowUp") {
-    e.preventDefault();
-    nav.move(id, -1);
-  } else if (e.key === "ArrowDown") {
-    e.preventDefault();
-    nav.move(id, 1);
+function _onKeydown(e: KeyboardEvent, id: string) {
+  if (e.key === 'ArrowUp') {
+    e.preventDefault()
+    nav.move(id, -1)
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault()
+    nav.move(id, 1)
   }
 }
 
-function toggleIconPicker(id: string) {
-  iconPickerId.value = iconPickerId.value === id ? null : id;
+function _toggleIconPicker(id: string) {
+  iconPickerId.value = iconPickerId.value === id ? null : id
 }
 
 // Inline label editing
-const editingLabelId = ref<string | null>(null);
-const editLabelInput = ref("");
+const editingLabelId = ref<string | null>(null)
+const editLabelInput = ref('')
 
-function startEditLabel(id: string, currentLabel: string) {
-  editingLabelId.value = id;
-  editLabelInput.value = currentLabel;
+function _startEditLabel(id: string, currentLabel: string) {
+  editingLabelId.value = id
+  editLabelInput.value = currentLabel
 }
 
-function saveLabel(id: string) {
+function _saveLabel(id: string) {
   if (editLabelInput.value.trim()) {
-    nav.setLabel(id, editLabelInput.value.trim());
+    nav.setLabel(id, editLabelInput.value.trim())
   }
-  editingLabelId.value = null;
+  editingLabelId.value = null
 }
 
-function cancelEditLabel() {
-  editingLabelId.value = null;
+function _cancelEditLabel() {
+  editingLabelId.value = null
 }
 
-function resetLabel(id: string) {
-  nav.setLabel(id, undefined);
+function _resetLabel(id: string) {
+  nav.setLabel(id, undefined)
 }
 
-function pickIcon(id: string, icon: string) {
-  nav.setIcon(id, icon);
-  iconPickerId.value = null;
+function _pickIcon(id: string, icon: string) {
+  nav.setIcon(id, icon)
+  iconPickerId.value = null
 }
 
 // Close icon picker on outside click
-function closePicker() {
-  iconPickerId.value = null;
+function _closePicker() {
+  iconPickerId.value = null
 }
 
 // Auto-focus directive for the label input
-const vFocus = {
+const _vFocus = {
   mounted: (el: HTMLElement) => el.focus(),
-};
+}
 </script>
 
 <template>

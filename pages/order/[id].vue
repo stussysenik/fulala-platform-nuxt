@@ -1,84 +1,106 @@
 <script setup lang="ts">
 // Order status tracker — after placing an order the guest lands
 // here to watch it advance through the kitchen in real time.
-definePageMeta({ layout: "ordering" });
-import { useLocale } from "~/composables/useLocale.ts";
+definePageMeta({ layout: 'ordering' })
 
-const locale = useLocale();
-const route = useRoute();
-const id = route.params.id as string;
+import { useLocale } from '~/composables/useLocale.ts'
 
-interface OrderLine { id: string; name: string; quantity: number; unitPrice: number; options: unknown[] }
+const _locale = useLocale()
+const route = useRoute()
+const id = route.params.id as string
+
+interface OrderLine {
+  id: string
+  name: string
+  quantity: number
+  unitPrice: number
+  options: unknown[]
+}
 interface OrderStatus {
-  id: string; status: string; channel: string; dailyNumber: number | null;
-  dayKey: string | null; tableLabel: string | null;
-  lines: OrderLine[]; subtotal: number; tax: number; total: number;
-  createdAt: number; paid: boolean; refunded: boolean;
+  id: string
+  status: string
+  channel: string
+  dailyNumber: number | null
+  dayKey: string | null
+  tableLabel: string | null
+  lines: OrderLine[]
+  subtotal: number
+  tax: number
+  total: number
+  createdAt: number
+  paid: boolean
+  refunded: boolean
 }
 
-const STEPS = [
-  { key: "new", icon: "📝", en: "Received", cs: "Přijato" },
-  { key: "preparing", icon: "🍳", en: "Cooking", cs: "Vaříme" },
-  { key: "ready", icon: "🔔", en: "Ready", cs: "Hotovo" },
-  { key: "served", icon: "✨", en: "Served", cs: "Podáno" },
-] as const;
+const _STEPS = [
+  { key: 'new', icon: '📝', en: 'Received', cs: 'Přijato' },
+  { key: 'preparing', icon: '🍳', en: 'Cooking', cs: 'Vaříme' },
+  { key: 'ready', icon: '🔔', en: 'Ready', cs: 'Hotovo' },
+  { key: 'served', icon: '✨', en: 'Served', cs: 'Podáno' },
+] as const
 
-const order = ref<OrderStatus | null>(null);
-const loading = ref(true);
-const error = ref(false);
-let timer: ReturnType<typeof setInterval> | undefined;
+const order = ref<OrderStatus | null>(null)
+const loading = ref(true)
+const error = ref(false)
+let timer: ReturnType<typeof setInterval> | undefined
 
 function stageIndex(status: string): number {
-  if (status === "ready" || status === "collected") return 2;
-  if (status === "served") return 3;
-  if (status === "preparing") return 1;
-  return 0;
+  if (status === 'ready' || status === 'collected') return 2
+  if (status === 'served') return 3
+  if (status === 'preparing') return 1
+  return 0
 }
-const activeIndex = computed(() => stageIndex(order.value?.status ?? "new"));
-const isReady = computed(() => order.value?.status === "ready");
-const isServed = computed(() => order.value?.status === "served" || order.value?.status === "collected");
+const activeIndex = computed(() => stageIndex(order.value?.status ?? 'new'))
+const _isReady = computed(() => order.value?.status === 'ready')
+const _isServed = computed(
+  () => order.value?.status === 'served' || order.value?.status === 'collected',
+)
 
-const headlines = computed(() => {
-  const i = activeIndex.value;
+const _headlines = computed(() => {
+  const i = activeIndex.value
   return [
-    { title: "Received", sub: "Your order has been sent to the kitchen" },
-    { title: "Cooking", sub: "The kitchen is preparing your dishes" },
-    { title: "Ready", sub: "Your order is ready to be served" },
-    { title: "Served", sub: "Enjoy your meal!" },
-  ][i];
-});
+    { title: 'Received', sub: 'Your order has been sent to the kitchen' },
+    { title: 'Cooking', sub: 'The kitchen is preparing your dishes' },
+    { title: 'Ready', sub: 'Your order is ready to be served' },
+    { title: 'Served', sub: 'Enjoy your meal!' },
+  ][i]
+})
 
-const refLabel = computed(() => {
-  const o = order.value;
-  if (!o) return "···";
-  if (o.dailyNumber == null) return o.id.slice(0, 6).toUpperCase();
-  const prefix = o.channel === "special" ? "SP" : "Q";
-  return `${prefix}${o.dailyNumber}`;
-});
+const _refLabel = computed(() => {
+  const o = order.value
+  if (!o) return '···'
+  if (o.dailyNumber == null) return o.id.slice(0, 6).toUpperCase()
+  const prefix = o.channel === 'special' ? 'SP' : 'Q'
+  return `${prefix}${o.dailyNumber}`
+})
 
 async function load() {
   try {
-    order.value = await $fetch<OrderStatus>(`/api/orders/${id}`);
-    error.value = false;
-    if (["served", "collected", "cancelled"].includes(order.value.status)) {
-      if (timer) clearInterval(timer);
+    order.value = await $fetch<OrderStatus>(`/api/orders/${id}`)
+    error.value = false
+    if (['served', 'collected', 'cancelled'].includes(order.value.status)) {
+      if (timer) clearInterval(timer)
     }
   } catch {
-    error.value = true;
-    if (timer) clearInterval(timer);
+    error.value = true
+    if (timer) clearInterval(timer)
   } finally {
-    loading.value = false;
+    loading.value = false
   }
 }
 
 onMounted(() => {
-  load();
-  timer = setInterval(load, 5000);
-});
-onUnmounted(() => { if (timer) clearInterval(timer); });
+  load()
+  timer = setInterval(load, 5000)
+})
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
+})
 
-const router = useRouter();
-function newOrder() { router.push("/order"); }
+const router = useRouter()
+function _newOrder() {
+  router.push('/order')
+}
 </script>
 
 <template>

@@ -8,59 +8,79 @@
  * Tiers: Dough → Dumpling → Noodle → Dragon
  * Points: earned per spend, streak bonuses, achievement unlocks
  */
-import { computed } from "vue";
+import { computed } from 'vue'
 
 const props = defineProps<{
-  cardUid: string;
-  name: string;
-  tier: string;
-  points: number;
-  lifetimePoints: number;
-  visits: number;
-  streak: number;
-  avatarEmoji?: string;
-  memberSince?: number;
-}>();
+  cardUid: string
+  name: string
+  tier: string
+  points: number
+  lifetimePoints: number
+  visits: number
+  streak: number
+  avatarEmoji?: string
+  memberSince?: number
+}>()
 
-const tierConfig = computed(() => {
+const _tierConfig = computed(() => {
   const tiers: Record<string, { label: string; color: string; gradient: string; icon: string }> = {
-    dough: { label: "Dough", color: "#D4A574", gradient: "linear-gradient(135deg, #F5E6D3 0%, #D4A574 100%)", icon: "🫓" },
-    dumpling: { label: "Dumpling", color: "#E83636", gradient: "linear-gradient(135deg, #FCEBDC 0%, #E83636 100%)", icon: "🥟" },
-    noodle: { label: "Noodle", color: "#D97706", gradient: "linear-gradient(135deg, #FEF3C7 0%, #D97706 100%)", icon: "🍜" },
-    dragon: { label: "Dragon", color: "#7C3AED", gradient: "linear-gradient(135deg, #EDE9FE 0%, #7C3AED 100%)", icon: "🐉" },
-  };
-  return tiers[props.tier] ?? tiers.dough;
-});
+    dough: {
+      label: 'Dough',
+      color: '#D4A574',
+      gradient: 'linear-gradient(135deg, #F5E6D3 0%, #D4A574 100%)',
+      icon: '🫓',
+    },
+    dumpling: {
+      label: 'Dumpling',
+      color: '#E83636',
+      gradient: 'linear-gradient(135deg, #FCEBDC 0%, #E83636 100%)',
+      icon: '🥟',
+    },
+    noodle: {
+      label: 'Noodle',
+      color: '#D97706',
+      gradient: 'linear-gradient(135deg, #FEF3C7 0%, #D97706 100%)',
+      icon: '🍜',
+    },
+    dragon: {
+      label: 'Dragon',
+      color: '#7C3AED',
+      gradient: 'linear-gradient(135deg, #EDE9FE 0%, #7C3AED 100%)',
+      icon: '🐉',
+    },
+  }
+  return tiers[props.tier] ?? tiers.dough
+})
 
 const nextTier = computed(() => {
   const tiers = [
-    { id: "dough", min: 0 },
-    { id: "dumpling", min: 500 },
-    { id: "noodle", min: 1500 },
-    { id: "dragon", min: 5000 },
-  ];
-  const current = tiers.findIndex((t) => t.id === props.tier);
-  return tiers[current + 1] ?? null;
-});
+    { id: 'dough', min: 0 },
+    { id: 'dumpling', min: 500 },
+    { id: 'noodle', min: 1500 },
+    { id: 'dragon', min: 5000 },
+  ]
+  const current = tiers.findIndex(t => t.id === props.tier)
+  return tiers[current + 1] ?? null
+})
 
-const progress = computed(() => {
-  if (!nextTier.value) return 100;
+const _progress = computed(() => {
+  if (!nextTier.value) return 100
   const tiers = [
-    { id: "dough", min: 0 },
-    { id: "dumpling", min: 500 },
-    { id: "noodle", min: 1500 },
-    { id: "dragon", min: 5000 },
-  ];
-  const current = tiers.findIndex((t) => t.id === props.tier);
-  const range = nextTier.value.min - tiers[current].min;
-  const progress = props.lifetimePoints - tiers[current].min;
-  return Math.min(100, Math.round((progress / range) * 100));
-});
+    { id: 'dough', min: 0 },
+    { id: 'dumpling', min: 500 },
+    { id: 'noodle', min: 1500 },
+    { id: 'dragon', min: 5000 },
+  ]
+  const current = tiers.findIndex(t => t.id === props.tier)
+  const range = nextTier.value.min - tiers[current].min
+  const progress = props.lifetimePoints - tiers[current].min
+  return Math.min(100, Math.round((progress / range) * 100))
+})
 
-const displayUid = computed(() => {
+const _displayUid = computed(() => {
   // Show last 4 chars of card UID — like a real card number
-  return props.cardUid.slice(-4).toUpperCase();
-});
+  return props.cardUid.slice(-4).toUpperCase()
+})
 </script>
 
 <template>

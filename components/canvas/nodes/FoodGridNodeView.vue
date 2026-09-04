@@ -3,27 +3,30 @@
  * Food-grid node — a category rendered as a grid/list of dishes. Faithful port
  * of the reference FoodGridNodeView.svelte.
  */
-import { computed } from "vue";
-import type { FoodGridNode } from "~/utils/canvas/document.ts";
-import type { MenuDataSource, MenuItemView } from "~/utils/canvas/data.ts";
-import FoodCard from "./FoodCard.vue";
+import { computed } from 'vue'
+import type { MenuDataSource, MenuItemView } from '~/utils/canvas/data.ts'
+import type { FoodGridNode } from '~/utils/canvas/document.ts'
 
-const props = defineProps<{ node: FoodGridNode; data: MenuDataSource }>();
+const props = defineProps<{ node: FoodGridNode; data: MenuDataSource }>()
 
 function ordered(items: MenuItemView[], order: string[]): MenuItemView[] {
-  if (order.length === 0) return items;
-  const byId = new Map(items.map((i) => [i.id, i]));
-  const picked = order.map((id) => byId.get(id)).filter((i): i is MenuItemView => Boolean(i));
-  const rest = items.filter((i) => !order.includes(i.id));
-  return [...picked, ...rest];
+  if (order.length === 0) return items
+  const byId = new Map(items.map(i => [i.id, i]))
+  const picked = order.map(id => byId.get(id)).filter((i): i is MenuItemView => Boolean(i))
+  const rest = items.filter(i => !order.includes(i.id))
+  return [...picked, ...rest]
 }
 
-const all = computed(() => (props.node.categoryName ? props.data.itemsInCategory(props.node.categoryName).filter((i) => i.available) : []));
-const items = computed(() => {
-  const o = ordered(all.value, props.node.itemOrder);
-  return props.node.maxItems > 0 ? o.slice(0, props.node.maxItems) : o;
-});
-const columns = computed(() => (props.node.columns > 0 ? props.node.columns : 1));
+const all = computed(() =>
+  props.node.categoryName
+    ? props.data.itemsInCategory(props.node.categoryName).filter(i => i.available)
+    : [],
+)
+const _items = computed(() => {
+  const o = ordered(all.value, props.node.itemOrder)
+  return props.node.maxItems > 0 ? o.slice(0, props.node.maxItems) : o
+})
+const _columns = computed(() => (props.node.columns > 0 ? props.node.columns : 1))
 </script>
 
 <template>

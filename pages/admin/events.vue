@@ -5,187 +5,340 @@
 // create/edit form with a dish picker (left) + live MenuCardPreview (right),
 // toggle-active + delete. Wires to /api/admin/events/**.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import MenuCardPreview from "~/components/MenuCardPreview.vue";
-import type { Category, MenuItem } from "~/utils/types.ts";
 
-definePageMeta({ layout: "admin" });
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
+import type { Category, MenuItem } from '~/utils/types.ts'
 
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+definePageMeta({ layout: 'admin' })
+
+const auth = useAuth()
+const locale = useLocale()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
-type Tab = "events" | "catering" | "schools";
-const activeTab = ref<Tab>("events");
+type Tab = 'events' | 'catering' | 'schools'
+const _activeTab = ref<Tab>('events')
 
 interface PackageRow {
-  id: string; name: string; description: string | null; minGuests: number; maxGuests: number;
-  pricePerPerson: number; depositRequired: number; includedItems: string[]; isActive: boolean;
+  id: string
+  name: string
+  description: string | null
+  minGuests: number
+  maxGuests: number
+  pricePerPerson: number
+  depositRequired: number
+  includedItems: string[]
+  isActive: boolean
 }
 interface CateringRow {
-  id: string; name: string; description: string | null; minOrderAmount: number;
-  deliveryRadius: number | null; items: string[]; isActive: boolean;
+  id: string
+  name: string
+  description: string | null
+  minOrderAmount: number
+  deliveryRadius: number | null
+  items: string[]
+  isActive: boolean
 }
-type DayOfWeek = "monday" | "tuesday" | "wednesday" | "thursday" | "friday";
+type DayOfWeek = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday'
 interface SchoolRow {
-  id: string; weekNumber: number; year: number; dayOfWeek: DayOfWeek; items: string[];
-  pricePerMeal: number; isActive: boolean;
+  id: string
+  weekNumber: number
+  year: number
+  dayOfWeek: DayOfWeek
+  items: string[]
+  pricePerMeal: number
+  isActive: boolean
 }
 interface EventsData {
-  packages: PackageRow[]; catering: CateringRow[]; schools: SchoolRow[];
-  menu: { category: Category; items: MenuItem[] }[];
+  packages: PackageRow[]
+  catering: CateringRow[]
+  schools: SchoolRow[]
+  menu: { category: Category; items: MenuItem[] }[]
 }
 
-const { data, refresh } = await useFetch<EventsData>("/api/admin/events", { server: false });
+const { data, refresh } = await useFetch<EventsData>('/api/admin/events', { server: false })
 
-const packages = computed(() => data.value?.packages ?? []);
-const catering = computed(() => data.value?.catering ?? []);
-const schools = computed(() => data.value?.schools ?? []);
-const menuCategories = computed(() => data.value?.menu ?? []);
+const _packages = computed(() => data.value?.packages ?? [])
+const _catering = computed(() => data.value?.catering ?? [])
+const _schools = computed(() => data.value?.schools ?? [])
+const menuCategories = computed(() => data.value?.menu ?? [])
 
 const itemNameById = computed(() => {
-  const m = new Map<string, string>();
-  for (const c of menuCategories.value) for (const it of c.items) m.set(it.id, it.nameLocal || it.name);
-  return m;
-});
-function pickedNames(ids: string[]): string { return ids.map((id) => itemNameById.value.get(id) ?? "?").join(", "); }
+  const m = new Map<string, string>()
+  for (const c of menuCategories.value)
+    for (const it of c.items) m.set(it.id, it.nameLocal || it.name)
+  return m
+})
+function _pickedNames(ids: string[]): string {
+  return ids.map(id => itemNameById.value.get(id) ?? '?').join(', ')
+}
 
 // ---------------------------------------------------------------------------
 // Toast
 // ---------------------------------------------------------------------------
-let toastTimer: ReturnType<typeof setTimeout> | null = null;
-const toast = ref<{ message: string; type: "success" | "error" } | null>(null);
-function showToast(message: string, type: "success" | "error" = "success") {
-  toast.value = { message, type };
-  if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (toast.value = null), 3000);
+let toastTimer: ReturnType<typeof setTimeout> | null = null
+const toast = ref<{ message: string; type: 'success' | 'error' } | null>(null)
+function showToast(message: string, type: 'success' | 'error' = 'success') {
+  toast.value = { message, type }
+  if (toastTimer) clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => (toast.value = null), 3000)
 }
 
 // ---------------------------------------------------------------------------
 // Dish picker — one buffer shared by whichever form is open
 // ---------------------------------------------------------------------------
-const pickedItemIds = ref<string[]>([]);
-function toggleItem(id: string) {
+const pickedItemIds = ref<string[]>([])
+function _toggleItem(id: string) {
   pickedItemIds.value = pickedItemIds.value.includes(id)
-    ? pickedItemIds.value.filter((x) => x !== id)
-    : [...pickedItemIds.value, id];
+    ? pickedItemIds.value.filter(x => x !== id)
+    : [...pickedItemIds.value, id]
 }
 
 // ---------------------------------------------------------------------------
 // Event package form
 // ---------------------------------------------------------------------------
-const showEventForm = ref(false);
-const editingEventId = ref<string | null>(null);
-function emptyEvent() { return { name: "", description: "", minGuests: 10, maxGuests: 50, pricePerPerson: 2500, depositRequired: 5000, isActive: true }; }
-const eventForm = ref(emptyEvent());
+const showEventForm = ref(false)
+const editingEventId = ref<string | null>(null)
+function emptyEvent() {
+  return {
+    name: '',
+    description: '',
+    minGuests: 10,
+    maxGuests: 50,
+    pricePerPerson: 2500,
+    depositRequired: 5000,
+    isActive: true,
+  }
+}
+const eventForm = ref(emptyEvent())
 
-function openEventForm(pkg: PackageRow | null = null) {
-  editingEventId.value = pkg?.id ?? null;
-  eventForm.value = pkg ? { name: pkg.name, description: pkg.description ?? "", minGuests: pkg.minGuests, maxGuests: pkg.maxGuests, pricePerPerson: pkg.pricePerPerson, depositRequired: pkg.depositRequired, isActive: pkg.isActive } : emptyEvent();
-  pickedItemIds.value = pkg ? [...pkg.includedItems] : [];
-  showEventForm.value = true;
+function _openEventForm(pkg: PackageRow | null = null) {
+  editingEventId.value = pkg?.id ?? null
+  eventForm.value = pkg
+    ? {
+        name: pkg.name,
+        description: pkg.description ?? '',
+        minGuests: pkg.minGuests,
+        maxGuests: pkg.maxGuests,
+        pricePerPerson: pkg.pricePerPerson,
+        depositRequired: pkg.depositRequired,
+        isActive: pkg.isActive,
+      }
+    : emptyEvent()
+  pickedItemIds.value = pkg ? [...pkg.includedItems] : []
+  showEventForm.value = true
 }
-async function submitEvent() {
-  const body = { ...eventForm.value, includedItems: pickedItemIds.value };
-  const url = editingEventId.value ? `/api/admin/events/packages/${editingEventId.value}` : "/api/admin/events/packages";
+async function _submitEvent() {
+  const body = { ...eventForm.value, includedItems: pickedItemIds.value }
+  const url = editingEventId.value
+    ? `/api/admin/events/packages/${editingEventId.value}`
+    : '/api/admin/events/packages'
   try {
-    await $fetch(url, { method: editingEventId.value ? "PUT" : "POST", body });
-    showToast(editingEventId.value ? locale.t("admin.acEvEventUpdated") : locale.t("admin.acEvEventCreated"));
-    closeEventForm(); await refresh();
-  } catch { showToast(locale.t("admin.acEvEventSaveFailed"), "error"); }
+    await $fetch(url, { method: editingEventId.value ? 'PUT' : 'POST', body })
+    showToast(
+      editingEventId.value
+        ? locale.t('admin.acEvEventUpdated')
+        : locale.t('admin.acEvEventCreated'),
+    )
+    closeEventForm()
+    await refresh()
+  } catch {
+    showToast(locale.t('admin.acEvEventSaveFailed'), 'error')
+  }
 }
-function closeEventForm() { showEventForm.value = false; editingEventId.value = null; eventForm.value = emptyEvent(); pickedItemIds.value = []; }
-async function toggleEventActive(id: string, isActive: boolean) {
-  try { await $fetch(`/api/admin/events/packages/${id}`, { method: "PUT", body: { isActive: !isActive } }); showToast(isActive ? locale.t("admin.acEvPackageDeactivated") : locale.t("admin.acEvPackageActivated")); await refresh(); }
-  catch { showToast(locale.t("admin.acEvPackageUpdateFailed"), "error"); }
+function closeEventForm() {
+  showEventForm.value = false
+  editingEventId.value = null
+  eventForm.value = emptyEvent()
+  pickedItemIds.value = []
 }
-async function deleteEvent(id: string) {
-  if (!confirm(locale.t("admin.acEvDeleteEventConfirm"))) return;
-  try { await $fetch(`/api/admin/events/packages/${id}`, { method: "DELETE" }); showToast(locale.t("admin.acEvPackageDeleted")); await refresh(); }
-  catch { showToast(locale.t("admin.acEvPackageDeleteFailed"), "error"); }
+async function _toggleEventActive(id: string, isActive: boolean) {
+  try {
+    await $fetch(`/api/admin/events/packages/${id}`, {
+      method: 'PUT',
+      body: { isActive: !isActive },
+    })
+    showToast(
+      isActive ? locale.t('admin.acEvPackageDeactivated') : locale.t('admin.acEvPackageActivated'),
+    )
+    await refresh()
+  } catch {
+    showToast(locale.t('admin.acEvPackageUpdateFailed'), 'error')
+  }
+}
+async function _deleteEvent(id: string) {
+  if (!confirm(locale.t('admin.acEvDeleteEventConfirm'))) return
+  try {
+    await $fetch(`/api/admin/events/packages/${id}`, { method: 'DELETE' })
+    showToast(locale.t('admin.acEvPackageDeleted'))
+    await refresh()
+  } catch {
+    showToast(locale.t('admin.acEvPackageDeleteFailed'), 'error')
+  }
 }
 
 // ---------------------------------------------------------------------------
 // Catering form
 // ---------------------------------------------------------------------------
-const showCateringForm = ref(false);
-const editingCateringId = ref<string | null>(null);
-function emptyCatering() { return { name: "", description: "", minOrderAmount: 10000, deliveryRadius: 20, isActive: true }; }
-const cateringForm = ref(emptyCatering());
+const showCateringForm = ref(false)
+const editingCateringId = ref<string | null>(null)
+function emptyCatering() {
+  return { name: '', description: '', minOrderAmount: 10000, deliveryRadius: 20, isActive: true }
+}
+const cateringForm = ref(emptyCatering())
 
-function openCateringForm(menu: CateringRow | null = null) {
-  editingCateringId.value = menu?.id ?? null;
-  cateringForm.value = menu ? { name: menu.name, description: menu.description ?? "", minOrderAmount: menu.minOrderAmount, deliveryRadius: menu.deliveryRadius ?? 20, isActive: menu.isActive } : emptyCatering();
-  pickedItemIds.value = menu ? [...menu.items] : [];
-  showCateringForm.value = true;
+function _openCateringForm(menu: CateringRow | null = null) {
+  editingCateringId.value = menu?.id ?? null
+  cateringForm.value = menu
+    ? {
+        name: menu.name,
+        description: menu.description ?? '',
+        minOrderAmount: menu.minOrderAmount,
+        deliveryRadius: menu.deliveryRadius ?? 20,
+        isActive: menu.isActive,
+      }
+    : emptyCatering()
+  pickedItemIds.value = menu ? [...menu.items] : []
+  showCateringForm.value = true
 }
-async function submitCatering() {
-  const body = { ...cateringForm.value, items: pickedItemIds.value };
-  const url = editingCateringId.value ? `/api/admin/events/catering/${editingCateringId.value}` : "/api/admin/events/catering";
+async function _submitCatering() {
+  const body = { ...cateringForm.value, items: pickedItemIds.value }
+  const url = editingCateringId.value
+    ? `/api/admin/events/catering/${editingCateringId.value}`
+    : '/api/admin/events/catering'
   try {
-    await $fetch(url, { method: editingCateringId.value ? "PUT" : "POST", body });
-    showToast(editingCateringId.value ? locale.t("admin.acEvCateringUpdated") : locale.t("admin.acEvCateringCreated"));
-    closeCateringForm(); await refresh();
-  } catch { showToast(locale.t("admin.acEvCateringSaveFailed"), "error"); }
+    await $fetch(url, { method: editingCateringId.value ? 'PUT' : 'POST', body })
+    showToast(
+      editingCateringId.value
+        ? locale.t('admin.acEvCateringUpdated')
+        : locale.t('admin.acEvCateringCreated'),
+    )
+    closeCateringForm()
+    await refresh()
+  } catch {
+    showToast(locale.t('admin.acEvCateringSaveFailed'), 'error')
+  }
 }
-function closeCateringForm() { showCateringForm.value = false; editingCateringId.value = null; cateringForm.value = emptyCatering(); pickedItemIds.value = []; }
-async function toggleCateringActive(id: string, isActive: boolean) {
-  try { await $fetch(`/api/admin/events/catering/${id}`, { method: "PUT", body: { isActive: !isActive } }); showToast(isActive ? locale.t("admin.acEvMenuDeactivated") : locale.t("admin.acEvMenuActivated")); await refresh(); }
-  catch { showToast(locale.t("admin.acEvMenuUpdateFailed"), "error"); }
+function closeCateringForm() {
+  showCateringForm.value = false
+  editingCateringId.value = null
+  cateringForm.value = emptyCatering()
+  pickedItemIds.value = []
 }
-async function deleteCatering(id: string) {
-  if (!confirm(locale.t("admin.acEvDeleteCateringConfirm"))) return;
-  try { await $fetch(`/api/admin/events/catering/${id}`, { method: "DELETE" }); showToast(locale.t("admin.acEvMenuDeleted")); await refresh(); }
-  catch { showToast(locale.t("admin.acEvMenuDeleteFailed"), "error"); }
+async function _toggleCateringActive(id: string, isActive: boolean) {
+  try {
+    await $fetch(`/api/admin/events/catering/${id}`, {
+      method: 'PUT',
+      body: { isActive: !isActive },
+    })
+    showToast(
+      isActive ? locale.t('admin.acEvMenuDeactivated') : locale.t('admin.acEvMenuActivated'),
+    )
+    await refresh()
+  } catch {
+    showToast(locale.t('admin.acEvMenuUpdateFailed'), 'error')
+  }
+}
+async function _deleteCatering(id: string) {
+  if (!confirm(locale.t('admin.acEvDeleteCateringConfirm'))) return
+  try {
+    await $fetch(`/api/admin/events/catering/${id}`, { method: 'DELETE' })
+    showToast(locale.t('admin.acEvMenuDeleted'))
+    await refresh()
+  } catch {
+    showToast(locale.t('admin.acEvMenuDeleteFailed'), 'error')
+  }
 }
 
 // ---------------------------------------------------------------------------
 // School meal form
 // ---------------------------------------------------------------------------
-const showSchoolForm = ref(false);
-const editingSchoolId = ref<string | null>(null);
-const schoolForm = ref({ weekNumber: 1, year: new Date().getFullYear(), dayOfWeek: "monday" as DayOfWeek, pricePerMeal: 1500, isActive: true });
-const daysOfWeek = computed(() => [
-  { value: "monday", label: locale.t("admin.acEvMonday") },
-  { value: "tuesday", label: locale.t("admin.acEvTuesday") },
-  { value: "wednesday", label: locale.t("admin.acEvWednesday") },
-  { value: "thursday", label: locale.t("admin.acEvThursday") },
-  { value: "friday", label: locale.t("admin.acEvFriday") },
-]);
+const showSchoolForm = ref(false)
+const editingSchoolId = ref<string | null>(null)
+const schoolForm = ref({
+  weekNumber: 1,
+  year: new Date().getFullYear(),
+  dayOfWeek: 'monday' as DayOfWeek,
+  pricePerMeal: 1500,
+  isActive: true,
+})
+const _daysOfWeek = computed(() => [
+  { value: 'monday', label: locale.t('admin.acEvMonday') },
+  { value: 'tuesday', label: locale.t('admin.acEvTuesday') },
+  { value: 'wednesday', label: locale.t('admin.acEvWednesday') },
+  { value: 'thursday', label: locale.t('admin.acEvThursday') },
+  { value: 'friday', label: locale.t('admin.acEvFriday') },
+])
 
-function openSchoolForm(meal: SchoolRow | null = null) {
-  editingSchoolId.value = meal?.id ?? null;
-  if (meal) schoolForm.value = { weekNumber: meal.weekNumber, year: meal.year, dayOfWeek: meal.dayOfWeek, pricePerMeal: meal.pricePerMeal, isActive: meal.isActive };
-  pickedItemIds.value = meal ? [...meal.items] : [];
-  showSchoolForm.value = true;
+function _openSchoolForm(meal: SchoolRow | null = null) {
+  editingSchoolId.value = meal?.id ?? null
+  if (meal)
+    schoolForm.value = {
+      weekNumber: meal.weekNumber,
+      year: meal.year,
+      dayOfWeek: meal.dayOfWeek,
+      pricePerMeal: meal.pricePerMeal,
+      isActive: meal.isActive,
+    }
+  pickedItemIds.value = meal ? [...meal.items] : []
+  showSchoolForm.value = true
 }
-async function submitSchool() {
-  const body = { ...schoolForm.value, items: pickedItemIds.value };
-  const url = editingSchoolId.value ? `/api/admin/events/schools/${editingSchoolId.value}` : "/api/admin/events/schools";
+async function _submitSchool() {
+  const body = { ...schoolForm.value, items: pickedItemIds.value }
+  const url = editingSchoolId.value
+    ? `/api/admin/events/schools/${editingSchoolId.value}`
+    : '/api/admin/events/schools'
   try {
-    await $fetch(url, { method: editingSchoolId.value ? "PUT" : "POST", body });
-    showToast(editingSchoolId.value ? locale.t("admin.acEvSchoolUpdated") : locale.t("admin.acEvSchoolCreated"));
-    closeSchoolForm(); await refresh();
-  } catch { showToast(locale.t("admin.acEvSchoolSaveFailed"), "error"); }
+    await $fetch(url, { method: editingSchoolId.value ? 'PUT' : 'POST', body })
+    showToast(
+      editingSchoolId.value
+        ? locale.t('admin.acEvSchoolUpdated')
+        : locale.t('admin.acEvSchoolCreated'),
+    )
+    closeSchoolForm()
+    await refresh()
+  } catch {
+    showToast(locale.t('admin.acEvSchoolSaveFailed'), 'error')
+  }
 }
-function closeSchoolForm() { showSchoolForm.value = false; editingSchoolId.value = null; pickedItemIds.value = []; }
-async function toggleSchoolActive(id: string, isActive: boolean) {
-  try { await $fetch(`/api/admin/events/schools/${id}`, { method: "PUT", body: { isActive: !isActive } }); showToast(isActive ? locale.t("admin.acEvMealDeactivated") : locale.t("admin.acEvMealActivated")); await refresh(); }
-  catch { showToast(locale.t("admin.acEvMealUpdateFailed"), "error"); }
+function closeSchoolForm() {
+  showSchoolForm.value = false
+  editingSchoolId.value = null
+  pickedItemIds.value = []
 }
-async function deleteSchool(id: string) {
-  if (!confirm(locale.t("admin.acEvDeleteSchoolConfirm"))) return;
-  try { await $fetch(`/api/admin/events/schools/${id}`, { method: "DELETE" }); showToast(locale.t("admin.acEvMealDeleted")); await refresh(); }
-  catch { showToast(locale.t("admin.acEvMealDeleteFailed"), "error"); }
+async function _toggleSchoolActive(id: string, isActive: boolean) {
+  try {
+    await $fetch(`/api/admin/events/schools/${id}`, {
+      method: 'PUT',
+      body: { isActive: !isActive },
+    })
+    showToast(
+      isActive ? locale.t('admin.acEvMealDeactivated') : locale.t('admin.acEvMealActivated'),
+    )
+    await refresh()
+  } catch {
+    showToast(locale.t('admin.acEvMealUpdateFailed'), 'error')
+  }
+}
+async function _deleteSchool(id: string) {
+  if (!confirm(locale.t('admin.acEvDeleteSchoolConfirm'))) return
+  try {
+    await $fetch(`/api/admin/events/schools/${id}`, { method: 'DELETE' })
+    showToast(locale.t('admin.acEvMealDeleted'))
+    await refresh()
+  } catch {
+    showToast(locale.t('admin.acEvMealDeleteFailed'), 'error')
+  }
 }
 
-function price(cents: number): string { return (cents / 100).toFixed(2); }
+function _price(cents: number): string {
+  return (cents / 100).toFixed(2)
+}
 </script>
 
 <template>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Game toasts — floating level-up / achievement notifications.
-import { useGame } from "~/composables/useGame.ts";
+import { useGame } from '~/composables/useGame.ts'
 
-const game = useGame();
+const _game = useGame()
 </script>
 
 <template>

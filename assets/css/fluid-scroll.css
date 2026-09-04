@@ -138,14 +138,30 @@
 }
 
 /* Stagger children — gentle wave, not a grid */
-.fluid-reveal-group > .fluid-reveal:nth-child(1) { transition-delay: 0ms; }
-.fluid-reveal-group > .fluid-reveal:nth-child(2) { transition-delay: 50ms; }
-.fluid-reveal-group > .fluid-reveal:nth-child(3) { transition-delay: 100ms; }
-.fluid-reveal-group > .fluid-reveal:nth-child(4) { transition-delay: 150ms; }
-.fluid-reveal-group > .fluid-reveal:nth-child(5) { transition-delay: 200ms; }
-.fluid-reveal-group > .fluid-reveal:nth-child(6) { transition-delay: 250ms; }
-.fluid-reveal-group > .fluid-reveal:nth-child(7) { transition-delay: 300ms; }
-.fluid-reveal-group > .fluid-reveal:nth-child(8) { transition-delay: 350ms; }
+.fluid-reveal-group > .fluid-reveal:nth-child(1) {
+  transition-delay: 0ms;
+}
+.fluid-reveal-group > .fluid-reveal:nth-child(2) {
+  transition-delay: 50ms;
+}
+.fluid-reveal-group > .fluid-reveal:nth-child(3) {
+  transition-delay: 100ms;
+}
+.fluid-reveal-group > .fluid-reveal:nth-child(4) {
+  transition-delay: 150ms;
+}
+.fluid-reveal-group > .fluid-reveal:nth-child(5) {
+  transition-delay: 200ms;
+}
+.fluid-reveal-group > .fluid-reveal:nth-child(6) {
+  transition-delay: 250ms;
+}
+.fluid-reveal-group > .fluid-reveal:nth-child(7) {
+  transition-delay: 300ms;
+}
+.fluid-reveal-group > .fluid-reveal:nth-child(8) {
+  transition-delay: 350ms;
+}
 
 /* ── Large typography for one-page feel ── */
 .fluid-hero-title {
@@ -198,8 +214,15 @@
 }
 
 @keyframes scroll-hint-bob {
-  0%, 100% { transform: translateX(-50%) translateY(0); opacity: 0.6; }
-  50% { transform: translateX(-50%) translateY(8px); opacity: 1; }
+  0%,
+  100% {
+    transform: translateX(-50%) translateY(0);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translateX(-50%) translateY(8px);
+    opacity: 1;
+  }
 }
 
 /* ── Reduced motion ── */

@@ -4,277 +4,281 @@
 // Drag items between categories, reorder, hide/show categories — and see
 // exactly how it'll look on the TV display in real time.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import type { Category, MenuItem } from "~/utils/types.ts";
-import LayoutRenderer from "~/components/admin/LayoutRenderer.vue";
 
-definePageMeta({ layout: "admin" });
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
+import type { Category, MenuItem } from '~/utils/types.ts'
 
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+definePageMeta({ layout: 'admin' })
+
+const auth = useAuth()
+const _locale = useLocale()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-  await loadData();
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+  await loadData()
+})
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 interface CategoryGroup {
-  category: Category;
-  items: MenuItem[];
+  category: Category
+  items: MenuItem[]
 }
 
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
-const groups = ref<CategoryGroup[]>([]);
-const loading = ref(true);
-const saving = ref(false);
+const groups = ref<CategoryGroup[]>([])
+const loading = ref(true)
+const _saving = ref(false)
 
 // Drag state
-const dragItem = ref<{ itemId: string; fromCatId: string } | null>(null);
-const dragOverCatId = ref<string | null>(null);
-const dragOverItemIndex = ref<number | null>(null);
-const dragCategoryId = ref<string | null>(null);
-const dragOverCategoryId = ref<string | null>(null);
+const dragItem = ref<{ itemId: string; fromCatId: string } | null>(null)
+const dragOverCatId = ref<string | null>(null)
+const dragOverItemIndex = ref<number | null>(null)
+const dragCategoryId = ref<string | null>(null)
+const dragOverCategoryId = ref<string | null>(null)
 
 // ---------------------------------------------------------------------------
 // Data loading
 // ---------------------------------------------------------------------------
 async function loadData() {
-  loading.value = true;
+  loading.value = true
   try {
-    const data = await $fetch<{ category: Category; items: MenuItem[] }[]>("/api/menu?all=1");
+    const data = await $fetch<{ category: Category; items: MenuItem[] }[]>('/api/menu?all=1')
     // Also load inactive categories
-    const allCats = await $fetch<Category[]>("/api/menu/categories/all");
-    const activeIds = new Set(data.map((d) => d.category.id));
+    const allCats = await $fetch<Category[]>('/api/menu/categories/all')
+    const _activeIds = new Set(data.map(d => d.category.id))
     // Merge: include inactive categories with empty items
-    const merged: CategoryGroup[] = [];
+    const merged: CategoryGroup[] = []
     for (const cat of allCats.sort((a, b) => a.sortOrder - b.sortOrder)) {
-      const existing = data.find((d) => d.category.id === cat.id);
+      const existing = data.find(d => d.category.id === cat.id)
       merged.push({
         category: cat,
         items: existing?.items ?? [],
-      });
+      })
     }
-    groups.value = merged;
+    groups.value = merged
   } catch {
     // silent
   } finally {
-    loading.value = false;
+    loading.value = false
   }
 }
 
 // ---------------------------------------------------------------------------
 // Computed: TV preview data (only active categories, sorted)
 // ---------------------------------------------------------------------------
-const tvPreviewData = computed(() => {
+const _tvPreviewData = computed(() => {
   return groups.value
-    .filter((g) => g.category.isActive)
-    .map((g) => ({
+    .filter(g => g.category.isActive)
+    .map(g => ({
       category: g.category,
-      items: g.items.filter((i) => i.isAvailable),
-    }));
-});
+      items: g.items.filter(i => i.isAvailable),
+    }))
+})
 
 // ---------------------------------------------------------------------------
 // Item drag & drop
 // ---------------------------------------------------------------------------
-function onItemDragStart(e: DragEvent, itemId: string, fromCatId: string) {
-  dragItem.value = { itemId, fromCatId };
-  dragCategoryId.value = null;
+function _onItemDragStart(e: DragEvent, itemId: string, fromCatId: string) {
+  dragItem.value = { itemId, fromCatId }
+  dragCategoryId.value = null
   if (e.dataTransfer) {
-    e.dataTransfer.effectAllowed = "move";
-    e.dataTransfer.setData("text/plain", itemId);
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', itemId)
   }
 }
 
-function onItemDragOver(e: DragEvent, catId: string, itemIndex: number) {
-  e.preventDefault();
+function _onItemDragOver(e: DragEvent, catId: string, itemIndex: number) {
+  e.preventDefault()
   if (dragItem.value) {
-    e.dataTransfer && (e.dataTransfer.dropEffect = "move");
-    dragOverCatId.value = catId;
-    dragOverItemIndex.value = itemIndex;
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
+    dragOverCatId.value = catId
+    dragOverItemIndex.value = itemIndex
   }
 }
 
-function onCatDragOver(e: DragEvent, catId: string) {
-  e.preventDefault();
+function _onCatDragOver(e: DragEvent, catId: string) {
+  e.preventDefault()
   if (dragItem.value) {
-    e.dataTransfer && (e.dataTransfer.dropEffect = "move");
-    dragOverCatId.value = catId;
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
+    dragOverCatId.value = catId
     // If we're dragging over the category header area (not an item), append to end
   }
 }
 
-async function onItemDrop(e: DragEvent, toCatId: string, toIndex: number) {
-  e.preventDefault();
-  const { itemId, fromCatId } = dragItem.value ?? {};
-  if (!itemId) return;
+async function _onItemDrop(e: DragEvent, toCatId: string, toIndex: number) {
+  e.preventDefault()
+  const { itemId, fromCatId } = dragItem.value ?? {}
+  if (!itemId) return
 
   // Find source
-  const fromGroup = groups.value.find((g) => g.category.id === fromCatId);
-  const toGroup = groups.value.find((g) => g.category.id === toCatId);
-  if (!fromGroup || !toGroup) return;
+  const fromGroup = groups.value.find(g => g.category.id === fromCatId)
+  const toGroup = groups.value.find(g => g.category.id === toCatId)
+  if (!fromGroup || !toGroup) return
 
-  const itemIdx = fromGroup.items.findIndex((i) => i.id === itemId);
-  if (itemIdx === -1) return;
+  const itemIdx = fromGroup.items.findIndex(i => i.id === itemId)
+  if (itemIdx === -1) return
 
-  const [item] = fromGroup.items.splice(itemIdx, 1);
+  const [item] = fromGroup.items.splice(itemIdx, 1)
 
   // Adjust index if moving within same category
-  let insertAt = toIndex;
+  let insertAt = toIndex
   if (fromCatId === toCatId && itemIdx < toIndex) {
-    insertAt = Math.max(0, toIndex - 1);
+    insertAt = Math.max(0, toIndex - 1)
   }
 
   // Clamp
-  insertAt = Math.min(insertAt, toGroup.items.length);
-  toGroup.items.splice(insertAt, 0, { ...item, categoryId: toCatId });
+  insertAt = Math.min(insertAt, toGroup.items.length)
+  toGroup.items.splice(insertAt, 0, { ...item, categoryId: toCatId })
 
   // Reindex and persist
-  await persistItemOrder(toCatId);
+  await persistItemOrder(toCatId)
   if (fromCatId !== toCatId) {
-    await persistItemOrder(fromCatId);
+    await persistItemOrder(fromCatId)
   }
 
-  dragItem.value = null;
-  dragOverCatId.value = null;
-  dragOverItemIndex.value = null;
+  dragItem.value = null
+  dragOverCatId.value = null
+  dragOverItemIndex.value = null
 }
 
-function onItemDragEnd() {
-  dragItem.value = null;
-  dragOverCatId.value = null;
-  dragOverItemIndex.value = null;
-  dragCategoryId.value = null;
-  dragOverCategoryId.value = null;
+function _onItemDragEnd() {
+  dragItem.value = null
+  dragOverCatId.value = null
+  dragOverItemIndex.value = null
+  dragCategoryId.value = null
+  dragOverCategoryId.value = null
 }
 
 // ---------------------------------------------------------------------------
 // Category drag & drop (reorder)
 // ---------------------------------------------------------------------------
-function onCategoryDragStart(e: DragEvent, catId: string) {
-  dragCategoryId.value = catId;
-  dragItem.value = null;
+function _onCategoryDragStart(e: DragEvent, catId: string) {
+  dragCategoryId.value = catId
+  dragItem.value = null
   if (e.dataTransfer) {
-    e.dataTransfer.effectAllowed = "move";
-    e.dataTransfer.setData("text/plain", catId);
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', catId)
   }
 }
 
-function onCategoryDragOver(e: DragEvent, catId: string) {
-  e.preventDefault();
+function _onCategoryDragOver(e: DragEvent, catId: string) {
+  e.preventDefault()
   if (dragCategoryId.value && dragCategoryId.value !== catId) {
-    e.dataTransfer && (e.dataTransfer.dropEffect = "move");
-    dragOverCategoryId.value = catId;
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
+    dragOverCategoryId.value = catId
   }
 }
 
-async function onCategoryDrop(e: DragEvent, toCatId: string) {
-  e.preventDefault();
-  const fromCatId = dragCategoryId.value;
-  if (!fromCatId || fromCatId === toCatId) return;
+async function _onCategoryDrop(e: DragEvent, toCatId: string) {
+  e.preventDefault()
+  const fromCatId = dragCategoryId.value
+  if (!fromCatId || fromCatId === toCatId) return
 
-  const sorted = [...groups.value];
-  const fromIdx = sorted.findIndex((g) => g.category.id === fromCatId);
-  const toIdx = sorted.findIndex((g) => g.category.id === toCatId);
-  if (fromIdx === -1 || toIdx === -1) return;
+  const sorted = [...groups.value]
+  const fromIdx = sorted.findIndex(g => g.category.id === fromCatId)
+  const toIdx = sorted.findIndex(g => g.category.id === toCatId)
+  if (fromIdx === -1 || toIdx === -1) return
 
-  const [moved] = sorted.splice(fromIdx, 1);
-  sorted.splice(toIdx, 0, moved);
-  groups.value = sorted;
+  const [moved] = sorted.splice(fromIdx, 1)
+  sorted.splice(toIdx, 0, moved)
+  groups.value = sorted
 
-  await persistCategoryOrder();
+  await persistCategoryOrder()
 
-  dragCategoryId.value = null;
-  dragOverCategoryId.value = null;
+  dragCategoryId.value = null
+  dragOverCategoryId.value = null
 }
 
 // ---------------------------------------------------------------------------
 // Persistence
 // ---------------------------------------------------------------------------
 async function persistItemOrder(catId: string) {
-  const group = groups.value.find((g) => g.category.id === catId);
-  if (!group) return;
+  const group = groups.value.find(g => g.category.id === catId)
+  if (!group) return
   // Update sortOrder locally
-  group.items.forEach((item, i) => { item.sortOrder = i; });
+  group.items.forEach((item, i) => {
+    item.sortOrder = i
+  })
   try {
-    await $fetch("/api/customizer/reorder", {
-      method: "POST",
-      body: { orderedIds: group.items.map((i) => i.id) },
-    });
+    await $fetch('/api/customizer/reorder', {
+      method: 'POST',
+      body: { orderedIds: group.items.map(i => i.id) },
+    })
   } catch {
-    await loadData();
+    await loadData()
   }
 }
 
 async function persistCategoryOrder() {
-  const orderedIds = groups.value.map((g) => g.category.id);
-  groups.value.forEach((g, i) => { g.category.sortOrder = i; });
+  const orderedIds = groups.value.map(g => g.category.id)
+  groups.value.forEach((g, i) => {
+    g.category.sortOrder = i
+  })
   try {
-    await $fetch("/api/menu/categories/reorder", {
-      method: "POST",
+    await $fetch('/api/menu/categories/reorder', {
+      method: 'POST',
       body: { orderedIds },
-    });
+    })
   } catch {
-    await loadData();
+    await loadData()
   }
 }
 
-async function toggleCategoryActive(catId: string) {
-  const group = groups.value.find((g) => g.category.id === catId);
-  if (!group) return;
-  const newVal = !group.category.isActive;
-  group.category.isActive = newVal;
+async function _toggleCategoryActive(catId: string) {
+  const group = groups.value.find(g => g.category.id === catId)
+  if (!group) return
+  const newVal = !group.category.isActive
+  group.category.isActive = newVal
   try {
     await $fetch(`/api/menu/categories/${catId}/toggle`, {
-      method: "PATCH",
+      method: 'PATCH',
       body: { isActive: newVal },
-    });
+    })
   } catch {
-    group.category.isActive = !newVal; // rollback
+    group.category.isActive = !newVal // rollback
   }
 }
 
 // ---------------------------------------------------------------------------
 // Quick add item
 // ---------------------------------------------------------------------------
-const quickAddCatId = ref<string | null>(null);
-const quickAddName = ref("");
-const quickAddPrice = ref<number>(0);
+const quickAddCatId = ref<string | null>(null)
+const quickAddName = ref('')
+const quickAddPrice = ref<number>(0)
 
-function startQuickAdd(catId: string) {
-  quickAddCatId.value = catId;
-  quickAddName.value = "";
-  quickAddPrice.value = 0;
+function _startQuickAdd(catId: string) {
+  quickAddCatId.value = catId
+  quickAddName.value = ''
+  quickAddPrice.value = 0
 }
 
-async function submitQuickAdd() {
-  if (!quickAddCatId.value || !quickAddName.value.trim()) return;
-  const catId = quickAddCatId.value;
+async function _submitQuickAdd() {
+  if (!quickAddCatId.value || !quickAddName.value.trim()) return
+  const catId = quickAddCatId.value
   try {
-    const res = await $fetch<{ item: MenuItem }>("/api/menu", {
-      method: "POST",
+    const res = await $fetch<{ item: MenuItem }>('/api/menu', {
+      method: 'POST',
       body: {
         name: quickAddName.value.trim(),
         price: quickAddPrice.value,
         categoryId: catId,
         isAvailable: true,
       },
-    });
-    const group = groups.value.find((g) => g.category.id === catId);
+    })
+    const group = groups.value.find(g => g.category.id === catId)
     if (group) {
-      group.items.push(res.item);
+      group.items.push(res.item)
     }
-    quickAddCatId.value = null;
-    quickAddName.value = "";
-    quickAddPrice.value = 0;
+    quickAddCatId.value = null
+    quickAddName.value = ''
+    quickAddPrice.value = 0
   } catch {
     // silent
   }
@@ -283,26 +287,26 @@ async function submitQuickAdd() {
 // ---------------------------------------------------------------------------
 // Toggle item availability
 // ---------------------------------------------------------------------------
-async function toggleItemAvailable(item: MenuItem) {
-  const newVal = !item.isAvailable;
-  item.isAvailable = newVal;
+async function _toggleItemAvailable(item: MenuItem) {
+  const newVal = !item.isAvailable
+  item.isAvailable = newVal
   try {
-    await $fetch(`/api/customizer/${item.id}/toggle`, { method: "PATCH" });
+    await $fetch(`/api/customizer/${item.id}/toggle`, { method: 'PATCH' })
   } catch {
-    item.isAvailable = !newVal;
+    item.isAvailable = !newVal
   }
 }
 
 // ---------------------------------------------------------------------------
 // Delete item
 // ---------------------------------------------------------------------------
-async function deleteItem(itemId: string) {
-  if (!confirm("Archive this item? It will be hidden but kept in the database.")) return;
+async function _deleteItem(_itemId: string) {
+  if (!confirm('Archive this item? It will be hidden but kept in the database.')) return
   try {
-    await $fetch(`/api/customizer/${item.itemId}`, { method: "DELETE" });
+    await $fetch(`/api/customizer/${item.itemId}`, { method: 'DELETE' })
     for (const group of groups.value) {
-      const idx = group.items.findIndex((i) => i.id === item.itemId);
-      if (idx !== -1) group.items.splice(idx, 1);
+      const idx = group.items.findIndex(i => i.id === item.itemId)
+      if (idx !== -1) group.items.splice(idx, 1)
     }
   } catch {
     // silent
@@ -312,56 +316,62 @@ async function deleteItem(itemId: string) {
 // ---------------------------------------------------------------------------
 // Category management
 // ---------------------------------------------------------------------------
-const showCatModal = ref(false);
-const editingCat = ref<Category | null>(null);
-const catForm = ref({ name: "", displayName: "", displayNameLocal: "", subtitle: "" });
+const showCatModal = ref(false)
+const editingCat = ref<Category | null>(null)
+const catForm = ref({ name: '', displayName: '', displayNameLocal: '', subtitle: '' })
 
-function openCreateCategory() {
-  editingCat.value = null;
-  catForm.value = { name: "", displayName: "", displayNameLocal: "", subtitle: "" };
-  showCatModal.value = true;
+function _openCreateCategory() {
+  editingCat.value = null
+  catForm.value = { name: '', displayName: '', displayNameLocal: '', subtitle: '' }
+  showCatModal.value = true
 }
 
-function openEditCategory(cat: Category) {
-  editingCat.value = cat;
+function _openEditCategory(cat: Category) {
+  editingCat.value = cat
   catForm.value = {
-    name: cat.name, displayName: cat.displayName,
-    displayNameLocal: cat.displayNameLocal ?? "", subtitle: cat.subtitle ?? "",
-  };
-  showCatModal.value = true;
+    name: cat.name,
+    displayName: cat.displayName,
+    displayNameLocal: cat.displayNameLocal ?? '',
+    subtitle: cat.subtitle ?? '',
+  }
+  showCatModal.value = true
 }
 
-async function saveCategory() {
-  const f = catForm.value;
-  if (!f.name || !f.displayName) return;
+async function _saveCategory() {
+  const f = catForm.value
+  if (!f.name || !f.displayName) return
   try {
     if (editingCat.value) {
       await $fetch(`/api/menu/categories/${editingCat.value.id}`, {
-        method: "PATCH",
+        method: 'PATCH',
         body: {
-          name: f.name, displayName: f.displayName,
-          displayNameLocal: f.displayNameLocal || undefined, subtitle: f.subtitle || undefined,
+          name: f.name,
+          displayName: f.displayName,
+          displayNameLocal: f.displayNameLocal || undefined,
+          subtitle: f.subtitle || undefined,
         },
-      });
-      const group = groups.value.find((g) => g.category.id === editingCat.value!.id);
+      })
+      const group = groups.value.find(g => g.category.id === editingCat.value?.id)
       if (group) {
-        group.category.name = f.name;
-        group.category.displayName = f.displayName;
-        group.category.displayNameLocal = f.displayNameLocal || undefined;
-        group.category.subtitle = f.subtitle || undefined;
+        group.category.name = f.name
+        group.category.displayName = f.displayName
+        group.category.displayNameLocal = f.displayNameLocal || undefined
+        group.category.subtitle = f.subtitle || undefined
       }
     } else {
-      const res = await $fetch<{ category: Category }>("/api/menu/categories", {
-        method: "POST",
+      const res = await $fetch<{ category: Category }>('/api/menu/categories', {
+        method: 'POST',
         body: {
-          name: f.name, displayName: f.displayName,
-          displayNameLocal: f.displayNameLocal || undefined, subtitle: f.subtitle || undefined,
+          name: f.name,
+          displayName: f.displayName,
+          displayNameLocal: f.displayNameLocal || undefined,
+          subtitle: f.subtitle || undefined,
           sortOrder: groups.value.length,
         },
-      });
-      groups.value.push({ category: res.category, items: [] });
+      })
+      groups.value.push({ category: res.category, items: [] })
     }
-    showCatModal.value = false;
+    showCatModal.value = false
   } catch {
     // silent
   }
@@ -370,58 +380,86 @@ async function saveCategory() {
 // ---------------------------------------------------------------------------
 // Full item edit modal
 // ---------------------------------------------------------------------------
-const showItemModal = ref(false);
-const editingItem = ref<MenuItem | null>(null);
+const showItemModal = ref(false)
+const editingItem = ref<MenuItem | null>(null)
 const itemForm = ref({
-  name: "", nameLocal: "", nameChinese: "", nameGerman: "", description: "",
-  price: 0, categoryId: "", quantity: "", signatureEmoji: "", imageUrl: "",
-  isAvailable: true, isFeatured: false, isSweet: false, isGlutenFree: false,
-});
+  name: '',
+  nameLocal: '',
+  nameChinese: '',
+  nameGerman: '',
+  description: '',
+  price: 0,
+  categoryId: '',
+  quantity: '',
+  signatureEmoji: '',
+  imageUrl: '',
+  isAvailable: true,
+  isFeatured: false,
+  isSweet: false,
+  isGlutenFree: false,
+})
 
-function openEditItem(item: MenuItem) {
-  editingItem.value = item;
+function _openEditItem(item: MenuItem) {
+  editingItem.value = item
   itemForm.value = {
-    name: item.name, nameLocal: item.nameLocal ?? "", nameChinese: item.nameChinese ?? "",
-    nameGerman: item.nameGerman ?? "", description: item.description ?? "",
-    price: item.price, categoryId: item.categoryId,
-    quantity: item.quantity ?? "", signatureEmoji: item.signatureEmoji ?? "",
-    imageUrl: item.imageUrl ?? "", isAvailable: item.isAvailable,
-    isFeatured: !!item.isFeatured, isSweet: !!item.isSweet, isGlutenFree: !!item.isGlutenFree,
-  };
-  showItemModal.value = true;
+    name: item.name,
+    nameLocal: item.nameLocal ?? '',
+    nameChinese: item.nameChinese ?? '',
+    nameGerman: item.nameGerman ?? '',
+    description: item.description ?? '',
+    price: item.price,
+    categoryId: item.categoryId,
+    quantity: item.quantity ?? '',
+    signatureEmoji: item.signatureEmoji ?? '',
+    imageUrl: item.imageUrl ?? '',
+    isAvailable: item.isAvailable,
+    isFeatured: !!item.isFeatured,
+    isSweet: !!item.isSweet,
+    isGlutenFree: !!item.isGlutenFree,
+  }
+  showItemModal.value = true
 }
 
-async function saveItem() {
-  const f = itemForm.value;
-  if (!f.name || !f.categoryId || !editingItem.value) return;
-  const id = editingItem.value.id;
+async function _saveItem() {
+  const f = itemForm.value
+  if (!f.name || !f.categoryId || !editingItem.value) return
+  const id = editingItem.value.id
   try {
     await $fetch(`/api/customizer/${id}`, {
-      method: "PATCH",
+      method: 'PATCH',
       body: {
-        name: f.name, nameLocal: f.nameLocal || undefined, nameChinese: f.nameChinese || undefined,
-        nameGerman: f.nameGerman || undefined, description: f.description || undefined,
-        price: f.price, categoryId: f.categoryId, quantity: f.quantity || undefined,
-        signatureEmoji: f.signatureEmoji || undefined, imageUrl: f.imageUrl || undefined,
-        isAvailable: f.isAvailable, isFeatured: f.isFeatured, isSweet: f.isSweet, isGlutenFree: f.isGlutenFree,
+        name: f.name,
+        nameLocal: f.nameLocal || undefined,
+        nameChinese: f.nameChinese || undefined,
+        nameGerman: f.nameGerman || undefined,
+        description: f.description || undefined,
+        price: f.price,
+        categoryId: f.categoryId,
+        quantity: f.quantity || undefined,
+        signatureEmoji: f.signatureEmoji || undefined,
+        imageUrl: f.imageUrl || undefined,
+        isAvailable: f.isAvailable,
+        isFeatured: f.isFeatured,
+        isSweet: f.isSweet,
+        isGlutenFree: f.isGlutenFree,
       },
-    });
-    await loadData();
-    showItemModal.value = false;
+    })
+    await loadData()
+    showItemModal.value = false
   } catch {
     // silent
   }
 }
 
-const stats = computed(() => {
-  const allItems = groups.value.flatMap((g) => g.items);
+const _stats = computed(() => {
+  const allItems = groups.value.flatMap(g => g.items)
   return {
     total: allItems.length,
-    available: allItems.filter((i) => i.isAvailable).length,
-    categories: groups.value.filter((g) => g.category.isActive).length,
-    hidden: groups.value.filter((g) => !g.category.isActive).length,
-  };
-});
+    available: allItems.filter(i => i.isAvailable).length,
+    categories: groups.value.filter(g => g.category.isActive).length,
+    hidden: groups.value.filter(g => !g.category.isActive).length,
+  }
+})
 </script>
 
 <template>

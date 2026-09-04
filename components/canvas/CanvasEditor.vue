@@ -12,51 +12,52 @@
  *
  * Faithful port of the reference CanvasEditor.svelte.
  */
-import { ref, computed, onMounted, onBeforeUnmount, onUpdated, nextTick } from "vue";
-import CanvasRenderer from "./CanvasRenderer.vue";
-import FitStage from "./FitStage.vue";
-import PreviewStage from "~/components/PreviewStage.vue";
-import { createNode, overflowNodes, uniqueNodeId } from "~/utils/canvas/document.ts";
-import type { CanvasDoc, CanvasNode, LayoutMode, NodeType } from "~/utils/canvas/document.ts";
-import { PAGE_FORMATS, getFormatOrDefault } from "~/utils/canvas/formats.ts";
-import { fieldsFor, sharedFieldsFor } from "~/utils/canvas/properties.ts";
-import { styleForRole } from "~/utils/canvas/typography.ts";
-import type { TypeRole } from "~/utils/canvas/typography.ts";
-import type { MenuDataSource } from "~/utils/canvas/data.ts";
-import { isLocked, transition } from "~/utils/canvas/machine.ts";
-import type { EditorPhase } from "~/utils/canvas/machine.ts";
-import { createHistory } from "~/utils/canvas/history.ts";
+import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref } from 'vue'
+import type { MenuDataSource } from '~/utils/canvas/data.ts'
+import type { CanvasDoc, CanvasNode, LayoutMode, NodeType } from '~/utils/canvas/document.ts'
+import { createNode, overflowNodes, uniqueNodeId } from '~/utils/canvas/document.ts'
+import { getFormatOrDefault } from '~/utils/canvas/formats.ts'
+import { createHistory } from '~/utils/canvas/history.ts'
+import type { EditorPhase } from '~/utils/canvas/machine.ts'
+import { isLocked, transition } from '~/utils/canvas/machine.ts'
+import type { TypeRole } from '~/utils/canvas/typography.ts'
+import { styleForRole } from '~/utils/canvas/typography.ts'
 
-const doc = defineModel("doc", { required: true });
+const doc = defineModel('doc', { required: true })
 const props = defineProps<{
-  data: MenuDataSource;
+  data: MenuDataSource
   /** Persistence callbacks — the editor stays decoupled from the backend. */
-  onSave?: (d: CanvasDoc) => void;
-  onPublish?: (d: CanvasDoc) => void;
+  onSave?: (d: CanvasDoc) => void
+  onPublish?: (d: CanvasDoc) => void
   /**
    * Persist a SHARED menu-item edit (title, etc.). Writes the menuItems record,
    * so it propagates to every screen + the public menu. Left undefined (e.g.
    * offline demo) disables shared editing — the inspector shows the fields
    * read-only.
    */
-  onEditMenuItem?: (menuItemId: string, patch: Record<string, unknown>) => void | Promise<void>;
-  saveLabel?: string;
-}>();
-const saveLabel = computed(() => props.saveLabel ?? "Up to date");
+  onEditMenuItem?: (menuItemId: string, patch: Record<string, unknown>) => void | Promise<void>
+  saveLabel?: string
+}>()
+const _saveLabel = computed(() => props.saveLabel ?? 'Up to date')
 
-const phase = ref<EditorPhase>("editing");
-const selectedId = ref<string | null>(null);
+const phase = ref<EditorPhase>('editing')
+const selectedId = ref<string | null>(null)
 
-const format = computed(() => getFormatOrDefault(doc.value.formatId));
-const selected = computed(() => doc.value.nodes.find((n) => n.id === selectedId.value) ?? null);
-const overflow = computed(() => overflowNodes(doc.value, format.value));
-const locked = computed(() => isLocked(phase.value));
+const format = computed(() => getFormatOrDefault(doc.value.formatId))
+const selected = computed(() => doc.value.nodes.find(n => n.id === selectedId.value) ?? null)
+const _overflow = computed(() => overflowNodes(doc.value, format.value))
+const locked = computed(() => isLocked(phase.value))
 
-const ADD_TYPES: NodeType[] = ["text", "foodGrid", "foodItem", "banner", "image", "shape"];
-const NODE_LABEL: Record<NodeType, string> = {
-  text: "Text", foodGrid: "Food grid", foodItem: "Dish", banner: "Banner",
-  image: "Image", shape: "Shape", section: "Section",
-};
+const _ADD_TYPES: NodeType[] = ['text', 'foodGrid', 'foodItem', 'banner', 'image', 'shape']
+const _NODE_LABEL: Record<NodeType, string> = {
+  text: 'Text',
+  foodGrid: 'Food grid',
+  foodItem: 'Dish',
+  banner: 'Banner',
+  image: 'Image',
+  shape: 'Shape',
+  section: 'Section',
+}
 
 // --- Edit history (in-session undo/redo) -----------------------------------
 // Every mutation funnels through commit(), so commit() is the single place that
@@ -66,195 +67,259 @@ const NODE_LABEL: Record<NodeType, string> = {
 // Destructure so the history *wrapper object* is never a top-level binding: a
 // plain object wrapping a Vue ref breaks Nuxt's SSR structured-clone. Only the
 // `state` ref + bare method fns are exposed (functions drop from the payload).
-const { state: historyState, push: historyPush, undo: historyUndo, redo: historyRedo, seal: historySeal, reset: historyReset } = createHistory(doc.value);
+const {
+  state: historyState,
+  push: historyPush,
+  undo: historyUndo,
+  redo: historyRedo,
+  seal: historySeal,
+  reset: historyReset,
+} = createHistory(doc.value)
 
 function applySnapshot(d: CanvasDoc | null) {
-  if (d) doc.value = d;
+  if (d) doc.value = d
 }
-function undo() { applySnapshot(historyUndo()); }
-function redo() { applySnapshot(historyRedo()); }
+function undo() {
+  applySnapshot(historyUndo())
+}
+function redo() {
+  applySnapshot(historyRedo())
+}
 
 // --- Mutation helpers (immutable doc updates trigger Vue + autosave) --------
 function commit(nodes: CanvasNode[], coalesceKey?: string) {
-  doc.value = { ...doc.value, nodes };
-  historyPush(doc.value, coalesceKey);
+  doc.value = { ...doc.value, nodes }
+  historyPush(doc.value, coalesceKey)
 }
 function patchNode(id: string, patch: Partial<CanvasNode>, coalesceKey?: string) {
   commit(
-    doc.value.nodes.map((n) => (n.id === id ? ({ ...n, ...patch } as CanvasNode) : n)),
+    doc.value.nodes.map(n => (n.id === id ? ({ ...n, ...patch } as CanvasNode) : n)),
     coalesceKey,
-  );
+  )
 }
-function getPath(node: CanvasNode, path: string): unknown {
-  if (path.includes(".")) {
-    const [a, b] = path.split(".");
-    const sub = (node as Record<string, unknown>)[a] as Record<string, unknown> | undefined;
-    return sub?.[b];
+function _getPath(node: CanvasNode, path: string): unknown {
+  if (path.includes('.')) {
+    const [a, b] = path.split('.')
+    const sub = (node as Record<string, unknown>)[a] as Record<string, unknown> | undefined
+    return sub?.[b]
   }
-  return (node as unknown as Record<string, unknown>)[path];
+  return (node as unknown as Record<string, unknown>)[path]
 }
-function setPath(id: string, path: string, value: unknown) {
-  const node = doc.value.nodes.find((n) => n.id === id);
-  if (!node) return;
+function _setPath(id: string, path: string, value: unknown) {
+  const node = doc.value.nodes.find(n => n.id === id)
+  if (!node) return
   // Continuous typing into one field collapses to a single undo step; the
   // field's change (blur/commit) seals it so a later edit is a new step.
-  const key = `field:${id}.${path}`;
-  if (path === "role") {
-    patchNode(id, { role: value as TypeRole, style: styleForRole(value as TypeRole) } as Partial<CanvasNode>, key);
-    return;
+  const key = `field:${id}.${path}`
+  if (path === 'role') {
+    patchNode(
+      id,
+      { role: value as TypeRole, style: styleForRole(value as TypeRole) } as Partial<CanvasNode>,
+      key,
+    )
+    return
   }
-  if (path.includes(".")) {
-    const [a, b] = path.split(".");
-    const sub = { ...(((node as Record<string, unknown>)[a] as Record<string, unknown>) ?? {}), [b]: value };
-    patchNode(id, { [a]: sub } as Partial<CanvasNode>, key);
-    return;
+  if (path.includes('.')) {
+    const [a, b] = path.split('.')
+    const sub = {
+      ...(((node as Record<string, unknown>)[a] as Record<string, unknown>) ?? {}),
+      [b]: value,
+    }
+    patchNode(id, { [a]: sub } as Partial<CanvasNode>, key)
+    return
   }
-  patchNode(id, { [path]: value } as Partial<CanvasNode>, key);
+  patchNode(id, { [path]: value } as Partial<CanvasNode>, key)
 }
 
-function addNode(type: NodeType) {
-  const id = uniqueNodeId(doc.value, type);
-  const node = createNode(type, { id });
-  if (doc.value.mode === "canvas") {
-    node.x = Math.round((format.value.px.width - node.w) / 2);
-    node.y = 80;
-    node.z = doc.value.nodes.length;
+function _addNode(type: NodeType) {
+  const id = uniqueNodeId(doc.value, type)
+  const node = createNode(type, { id })
+  if (doc.value.mode === 'canvas') {
+    node.x = Math.round((format.value.px.width - node.w) / 2)
+    node.y = 80
+    node.z = doc.value.nodes.length
   } else {
-    node.z = doc.value.nodes.length;
+    node.z = doc.value.nodes.length
   }
-  commit([...doc.value.nodes, node]);
-  selectedId.value = id;
+  commit([...doc.value.nodes, node])
+  selectedId.value = id
 }
-function deleteNode(id: string) {
-  commit(doc.value.nodes.filter((n) => n.id !== id));
-  if (selectedId.value === id) selectedId.value = null;
+function _deleteNode(id: string) {
+  commit(doc.value.nodes.filter(n => n.id !== id))
+  if (selectedId.value === id) selectedId.value = null
 }
-function moveLayer(id: string, delta: number) {
-  const i = doc.value.nodes.findIndex((n) => n.id === id);
-  const j = i + delta;
-  if (i < 0 || j < 0 || j >= doc.value.nodes.length) return;
-  const nodes = [...doc.value.nodes];
-  [nodes[i], nodes[j]] = [nodes[j], nodes[i]];
-  nodes.forEach((n, k) => (n.z = k));
-  commit(nodes);
+function _moveLayer(id: string, delta: number) {
+  const i = doc.value.nodes.findIndex(n => n.id === id)
+  const j = i + delta
+  if (i < 0 || j < 0 || j >= doc.value.nodes.length) return
+  const nodes = [...doc.value.nodes]
+  ;[nodes[i], nodes[j]] = [nodes[j], nodes[i]]
+  nodes.forEach((n, k) => {
+    n.z = k
+  })
+  commit(nodes)
 }
-function toggleVisible(id: string) {
-  const n = doc.value.nodes.find((x) => x.id === id);
-  if (n) patchNode(id, { visible: !n.visible });
+function _toggleVisible(id: string) {
+  const n = doc.value.nodes.find(x => x.id === id)
+  if (n) patchNode(id, { visible: !n.visible })
 }
 
-function setMode(mode: LayoutMode) {
-  doc.value = { ...doc.value, mode };
-  historyPush(doc.value);
+function _setMode(mode: LayoutMode) {
+  doc.value = { ...doc.value, mode }
+  historyPush(doc.value)
 }
-function setFormat(formatId: string) {
-  doc.value = { ...doc.value, formatId };
-  historyPush(doc.value);
+function _setFormat(formatId: string) {
+  doc.value = { ...doc.value, formatId }
+  historyPush(doc.value)
 }
 
 // --- Selection box: measured from the live DOM, animated via CSS ------------
-const stageEl = ref<HTMLDivElement | null>(null);
-const scale = ref(0);
-const selBox = ref<{ x: number; y: number; w: number; h: number } | null>(null);
+const stageEl = ref<HTMLDivElement | null>(null)
+const scale = ref(0)
+const selBox = ref<{ x: number; y: number; w: number; h: number } | null>(null)
 
 function measure() {
   if (!stageEl.value || !selectedId.value) {
-    selBox.value = null;
-    return;
+    selBox.value = null
+    return
   }
-  const el = stageEl.value.querySelector(`[data-node-id="${selectedId.value}"]`) as HTMLElement | null;
-  if (!el) { selBox.value = null; return; }
-  const s = stageEl.value.getBoundingClientRect();
-  const r = el.getBoundingClientRect();
-  selBox.value = { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height };
+  const el = stageEl.value.querySelector(
+    `[data-node-id="${selectedId.value}"]`,
+  ) as HTMLElement | null
+  if (!el) {
+    selBox.value = null
+    return
+  }
+  const s = stageEl.value.getBoundingClientRect()
+  const r = el.getBoundingClientRect()
+  selBox.value = { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }
 }
-onUpdated(measure);
+onUpdated(measure)
 
-function onStageClick(e: MouseEvent) {
-  const el = (e.target as HTMLElement).closest("[data-node-id]") as HTMLElement | null;
-  selectedId.value = el?.dataset.nodeId ?? null;
+function _onStageClick(e: MouseEvent) {
+  const el = (e.target as HTMLElement).closest('[data-node-id]') as HTMLElement | null
+  selectedId.value = el?.dataset.nodeId ?? null
 }
 
 // --- Canvas-mode direct manipulation (move + SE resize) ---------------------
 // Each drag gets a unique gesture key so its many intermediate moves collapse
 // to ONE undo step, yet two separate drags of the same node stay distinct.
-type Drag = { kind: "move" | "resize"; id: string; key: string; sx: number; sy: number; ox: number; oy: number; ow: number; oh: number };
-const drag = ref<Drag | null>(null);
-let dragSeq = 0;
+type Drag = {
+  kind: 'move' | 'resize'
+  id: string
+  key: string
+  sx: number
+  sy: number
+  ox: number
+  oy: number
+  ow: number
+  oh: number
+}
+const drag = ref<Drag | null>(null)
+let dragSeq = 0
 
 function onDrag(e: PointerEvent) {
-  if (!drag.value || !scale.value) return;
-  const d = drag.value;
-  const dx = Math.round((e.clientX - d.sx) / scale.value);
-  const dy = Math.round((e.clientY - d.sy) / scale.value);
-  if (d.kind === "move") {
-    patchNode(d.id, { x: d.ox + dx, y: d.oy + dy } as Partial<CanvasNode>, d.key);
+  if (!drag.value || !scale.value) return
+  const d = drag.value
+  const dx = Math.round((e.clientX - d.sx) / scale.value)
+  const dy = Math.round((e.clientY - d.sy) / scale.value)
+  if (d.kind === 'move') {
+    patchNode(d.id, { x: d.ox + dx, y: d.oy + dy } as Partial<CanvasNode>, d.key)
   } else {
-    patchNode(d.id, { w: Math.max(20, d.ow + dx), h: Math.max(20, d.oh + dy) } as Partial<CanvasNode>, d.key);
+    patchNode(
+      d.id,
+      { w: Math.max(20, d.ow + dx), h: Math.max(20, d.oh + dy) } as Partial<CanvasNode>,
+      d.key,
+    )
   }
 }
 function endDrag() {
-  drag.value = null;
-  historySeal();
-  window.removeEventListener("pointermove", onDrag);
+  drag.value = null
+  historySeal()
+  window.removeEventListener('pointermove', onDrag)
 }
-function startDrag(kind: "move" | "resize", e: PointerEvent) {
-  if (doc.value.mode !== "canvas" || !selected.value || locked.value) return;
-  e.preventDefault();
-  dragSeq += 1;
-  const sel = selected.value;
-  drag.value = { kind, id: sel.id, key: `drag:${sel.id}:${dragSeq}`, sx: e.clientX, sy: e.clientY, ox: sel.x, oy: sel.y, ow: sel.w, oh: sel.h };
-  window.addEventListener("pointermove", onDrag);
-  window.addEventListener("pointerup", endDrag, { once: true });
+function _startDrag(kind: 'move' | 'resize', e: PointerEvent) {
+  if (doc.value.mode !== 'canvas' || !selected.value || locked.value) return
+  e.preventDefault()
+  dragSeq += 1
+  const sel = selected.value
+  drag.value = {
+    kind,
+    id: sel.id,
+    key: `drag:${sel.id}:${dragSeq}`,
+    sx: e.clientX,
+    sy: e.clientY,
+    ox: sel.x,
+    oy: sel.y,
+    ow: sel.w,
+    oh: sel.h,
+  }
+  window.addEventListener('pointermove', onDrag)
+  window.addEventListener('pointerup', endDrag, { once: true })
 }
 
 // --- Phase + persistence -----------------------------------------------------
-function preview() {
-  phase.value = transition(phase.value, { type: phase.value === "previewing" ? "edit" : "preview" });
-  if (phase.value !== "editing") selectedId.value = null;
+function _preview() {
+  phase.value = transition(phase.value, { type: phase.value === 'previewing' ? 'edit' : 'preview' })
+  if (phase.value !== 'editing') selectedId.value = null
 }
-function save() { props.onSave?.(doc.value); }
-function publish() { props.onPublish?.(doc.value); }
+function _save() {
+  props.onSave?.(doc.value)
+}
+function _publish() {
+  props.onPublish?.(doc.value)
+}
 
 // --- Shared menu-item editing (writes backend; affects every screen) --------
 // These are NOT design-local and so are intentionally absent from the undo stack
 // — "undo" of a shared change is editing the value back.
-const foodNode = computed(() => (selected.value && selected.value.type === "foodItem") ? selected.value : null);
+const foodNode = computed(() =>
+  selected.value && selected.value.type === 'foodItem' ? selected.value : null,
+)
 const boundItem = computed(() => {
-  const fn = foodNode.value;
-  return fn && fn.menuItemId ? props.data.item(fn.menuItemId) : undefined;
-});
+  const fn = foodNode.value
+  return fn?.menuItemId ? props.data.item(fn.menuItemId) : undefined
+})
 
 function sharedValue(key: string): string {
-  const bi = boundItem.value;
-  return bi ? String((bi as unknown as Record<string, unknown>)[key] ?? "") : "";
+  const bi = boundItem.value
+  return bi ? String((bi as unknown as Record<string, unknown>)[key] ?? '') : ''
 }
-async function editShared(menuItemId: string, label: string, key: string, e: Event) {
-  const input = e.currentTarget as HTMLInputElement;
-  const next = input.value;
-  const prev = sharedValue(key);
-  if (next === prev) return;
-  const ok = typeof window !== "undefined"
-    && window.confirm(`Change ${label} to "${next}" on every screen and the public menu?`);
-  if (!ok) { input.value = prev; return; } // cancel reverts to the stored value
-  await props.onEditMenuItem?.(menuItemId, { [key]: next });
+async function _editShared(menuItemId: string, label: string, key: string, e: Event) {
+  const input = e.currentTarget as HTMLInputElement
+  const next = input.value
+  const prev = sharedValue(key)
+  if (next === prev) return
+  const ok =
+    typeof window !== 'undefined' &&
+    window.confirm(`Change ${label} to "${next}" on every screen and the public menu?`)
+  if (!ok) {
+    input.value = prev
+    return
+  } // cancel reverts to the stored value
+  await props.onEditMenuItem?.(menuItemId, { [key]: next })
 }
 
-async function selectFromLayer(id: string) {
-  selectedId.value = id;
-  await nextTick();
-  measure();
+async function _selectFromLayer(id: string) {
+  selectedId.value = id
+  await nextTick()
+  measure()
 }
 
 // --- Keyboard: Ctrl/Cmd+Z undo, Ctrl+Shift+Z / Ctrl+Y redo ------------------
 function onKeydown(e: KeyboardEvent) {
-  if (!(e.metaKey || e.ctrlKey) || e.isComposing) return;
-  const k = e.key.toLowerCase();
-  if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
-  else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redo(); }
+  if (!(e.metaKey || e.ctrlKey) || e.isComposing) return
+  const k = e.key.toLowerCase()
+  if (k === 'z' && !e.shiftKey) {
+    e.preventDefault()
+    undo()
+  } else if ((k === 'z' && e.shiftKey) || k === 'y') {
+    e.preventDefault()
+    redo()
+  }
 }
-onMounted(() => window.addEventListener("keydown", onKeydown));
-onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>

@@ -3,39 +3,48 @@
 // TypographyPanel — font family + size + line-spacing controls for the theme
 // editor. Faithful port of the reference admin/TypographyPanel.
 // ============================================================================
-import { useLocale } from "~/composables/useLocale.ts";
-import type { ThemeConfig } from "~/utils/theme/defaults.ts";
+import { useLocale } from '~/composables/useLocale.ts'
+import type { ThemeConfig } from '~/utils/theme/defaults.ts'
 
-const props = defineProps<{ typography: ThemeConfig["typography"]; fonts: ThemeConfig["fonts"] }>();
-const emit = defineEmits<{ changeTypography: [key: keyof ThemeConfig["typography"], value: string | number]; changeFonts: [key: keyof ThemeConfig["fonts"], value: string] }>();
-const locale = useLocale();
+const _props = defineProps<{ typography: ThemeConfig['typography']; fonts: ThemeConfig['fonts'] }>()
+const emit = defineEmits<{
+  changeTypography: [key: keyof ThemeConfig['typography'], value: string | number]
+  changeFonts: [key: keyof ThemeConfig['fonts'], value: string]
+}>()
+const locale = useLocale()
 
-const fontOptions = [
-  { label: locale.t("admin.atTypSystemDefault"), value: "Helvetica Neue, Arial, sans-serif" },
-  { label: "Georgia (Serif)", value: "Georgia, serif" },
-  { label: "Inter", value: "Inter, sans-serif" },
-  { label: "Playfair Display", value: "Playfair Display, serif" },
-  { label: "Lato", value: "Lato, sans-serif" },
-  { label: "Roboto", value: "Roboto, sans-serif" },
-  { label: "Open Sans", value: "Open Sans, sans-serif" },
-  { label: "Merriweather", value: "Merriweather, serif" },
-  { label: "Montserrat", value: "Montserrat, sans-serif" },
-  { label: "Source Sans Pro", value: "Source Sans Pro, sans-serif" },
-];
-const sizeOptions = [
-  { label: locale.t("admin.atTypXS"), value: "0.75rem" },
-  { label: locale.t("admin.atTypS"), value: "0.875rem" },
-  { label: locale.t("admin.atTypBase"), value: "1rem" },
-  { label: locale.t("admin.atTypL"), value: "1.125rem" },
-  { label: locale.t("admin.atTypXL"), value: "1.25rem" },
-  { label: "2XL", value: "1.5rem" },
-  { label: "3XL", value: "1.875rem" },
-  { label: "4XL", value: "2.25rem" },
-];
+const _fontOptions = [
+  { label: locale.t('admin.atTypSystemDefault'), value: 'Helvetica Neue, Arial, sans-serif' },
+  { label: 'Georgia (Serif)', value: 'Georgia, serif' },
+  { label: 'Inter', value: 'Inter, sans-serif' },
+  { label: 'Playfair Display', value: 'Playfair Display, serif' },
+  { label: 'Lato', value: 'Lato, sans-serif' },
+  { label: 'Roboto', value: 'Roboto, sans-serif' },
+  { label: 'Open Sans', value: 'Open Sans, sans-serif' },
+  { label: 'Merriweather', value: 'Merriweather, serif' },
+  { label: 'Montserrat', value: 'Montserrat, sans-serif' },
+  { label: 'Source Sans Pro', value: 'Source Sans Pro, sans-serif' },
+]
+const _sizeOptions = [
+  { label: locale.t('admin.atTypXS'), value: '0.75rem' },
+  { label: locale.t('admin.atTypS'), value: '0.875rem' },
+  { label: locale.t('admin.atTypBase'), value: '1rem' },
+  { label: locale.t('admin.atTypL'), value: '1.125rem' },
+  { label: locale.t('admin.atTypXL'), value: '1.25rem' },
+  { label: '2XL', value: '1.5rem' },
+  { label: '3XL', value: '1.875rem' },
+  { label: '4XL', value: '2.25rem' },
+]
 
-function onFont(key: keyof ThemeConfig["fonts"], e: Event) { emit("changeFonts", key, (e.target as HTMLSelectElement).value); }
-function onSize(key: keyof ThemeConfig["typography"], e: Event) { emit("changeTypography", key, (e.target as HTMLSelectElement).value); }
-function onLine(e: Event) { emit("changeTypography", "lineSpacing", parseFloat((e.target as HTMLInputElement).value)); }
+function _onFont(key: keyof ThemeConfig['fonts'], e: Event) {
+  emit('changeFonts', key, (e.target as HTMLSelectElement).value)
+}
+function _onSize(key: keyof ThemeConfig['typography'], e: Event) {
+  emit('changeTypography', key, (e.target as HTMLSelectElement).value)
+}
+function _onLine(e: Event) {
+  emit('changeTypography', 'lineSpacing', parseFloat((e.target as HTMLInputElement).value))
+}
 </script>
 
 <template>

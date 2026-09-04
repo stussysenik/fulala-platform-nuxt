@@ -47,11 +47,12 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'Comfort Chinese dishes in Prague. Handmade dumplings with love.' },
+        {
+          name: 'description',
+          content: 'Comfort Chinese dishes in Prague. Handmade dumplings with love.',
+        },
       ],
-      link: [
-        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
-      ],
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     },
   },
 
@@ -71,7 +72,7 @@ export default defineNuxtConfig({
 
   nitro: {
     rollupConfig: {
-      external: ["node:sqlite"],
+      external: ['node:sqlite'],
     },
   },
 })

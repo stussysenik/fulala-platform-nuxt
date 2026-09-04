@@ -4,58 +4,64 @@
 // /admin/board: New / Preparing / Ready / Served, aging cues, advance actions.
 // Wires to /api/board + /api/order/:id PATCH.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import type { Order } from "~/utils/types.ts";
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
 
-definePageMeta({ layout: "admin" });
+definePageMeta({ layout: 'admin' })
 
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+const auth = useAuth()
+const _locale = useLocale()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
-const { data: board, refresh } = await useFetch("/api/board");
+const { data: board, refresh } = await useFetch('/api/board')
 
 // Poll every 5s for live updates
-let timer: ReturnType<typeof setInterval> | null = null;
-onMounted(() => { timer = setInterval(refresh, 5000); });
-onUnmounted(() => { if (timer) clearInterval(timer); });
+let timer: ReturnType<typeof setInterval> | null = null
+onMounted(() => {
+  timer = setInterval(refresh, 5000)
+})
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
+})
 
-type Stage = "confirmed" | "preparing" | "ready" | "served";
-const columns: { key: Stage; labelKey: string }[] = [
-  { key: "confirmed", labelKey: "admin.colNew" },
-  { key: "preparing", labelKey: "admin.colPreparing" },
-  { key: "ready", labelKey: "admin.colReady" },
-  { key: "served", labelKey: "admin.colServed" },
-];
+type Stage = 'confirmed' | 'preparing' | 'ready' | 'served'
+const _columns: { key: Stage; labelKey: string }[] = [
+  { key: 'confirmed', labelKey: 'admin.colNew' },
+  { key: 'preparing', labelKey: 'admin.colPreparing' },
+  { key: 'ready', labelKey: 'admin.colReady' },
+  { key: 'served', labelKey: 'admin.colServed' },
+]
 
-const titleKey: Record<Stage, string> = {
-  confirmed: "admin.btnStart", preparing: "admin.btnReady", ready: "admin.btnServe", served: "admin.btnComplete",
-};
-
-function orderNum(o: { dailyNumber: number | null }): string {
-  return o.dailyNumber != null ? `#${o.dailyNumber}` : "—";
+const _titleKey: Record<Stage, string> = {
+  confirmed: 'admin.btnStart',
+  preparing: 'admin.btnReady',
+  ready: 'admin.btnServe',
+  served: 'admin.btnComplete',
 }
 
-function mins(ts: number): number {
-  return Math.floor(((board.value?.now ?? Date.now()) - ts) / 60000);
+function _orderNum(o: { dailyNumber: number | null }): string {
+  return o.dailyNumber != null ? `#${o.dailyNumber}` : '—'
 }
 
-function byStage(s: Stage) {
-  return (board.value?.orders ?? []).filter((o) => {
-    if (s === "served") return o.status === "served" || o.status === "collected";
-    return o.status === s;
-  });
+function _mins(ts: number): number {
+  return Math.floor(((board.value?.now ?? Date.now()) - ts) / 60000)
 }
 
-async function advance(orderId: string, to: string) {
-  await $fetch(`/api/order/${orderId}`, { method: "PATCH", body: { status: to } });
-  await refresh();
+function _byStage(s: Stage) {
+  return (board.value?.orders ?? []).filter(o => {
+    if (s === 'served') return o.status === 'served' || o.status === 'collected'
+    return o.status === s
+  })
+}
+
+async function _advance(orderId: string, to: string) {
+  await $fetch(`/api/order/${orderId}`, { method: 'PATCH', body: { status: to } })
+  await refresh()
 }
 </script>
 

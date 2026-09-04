@@ -4,32 +4,35 @@
 // component renders it, marking every full/closed slot unavailable with the
 // reason. There is no second capacity implementation — the numbers are exactly
 // what the binding mutation enforces. Faithful port of the reference Calendar.
-import { useLocale } from "~/composables/useLocale.ts";
-import type { CalendarDay } from "~/utils/slots.ts";
+import { useLocale } from '~/composables/useLocale.ts'
+import type { CalendarDay } from '~/utils/slots.ts'
 
-const props = defineProps<{
-  days: CalendarDay[];
-  selected: { date: string; time: string } | null;
-}>();
+const _props = defineProps<{
+  days: CalendarDay[]
+  selected: { date: string; time: string } | null
+}>()
 
-const emit = defineEmits<{ (e: "select", value: { date: string; time: string }): void }>();
+const _emit = defineEmits<(e: 'select', value: { date: string; time: string }) => void>()
 
-const locale = useLocale();
+const locale = useLocale()
 
 // Why a slot is unavailable, in priority order. Tables are the guest's
 // constraint first ("no table"), then the kitchen ("food can't be cooked").
 // Returns null for a bookable slot.
-function reason(day: CalendarDay, slot: { remainingKitchen: number; remainingTables: number }): string | null {
-  if (day.closed) return locale.t("reserve.closed");
-  if (slot.remainingTables <= 0) return locale.t("reserve.noTables");
-  if (slot.remainingKitchen <= 0) return locale.t("reserve.kitchenFull");
-  return null;
+function _reason(
+  day: CalendarDay,
+  slot: { remainingKitchen: number; remainingTables: number },
+): string | null {
+  if (day.closed) return locale.t('reserve.closed')
+  if (slot.remainingTables <= 0) return locale.t('reserve.noTables')
+  if (slot.remainingKitchen <= 0) return locale.t('reserve.kitchenFull')
+  return null
 }
 
-function fmtDate(date: string): string {
+function _fmtDate(date: string): string {
   // "Tue 12 Aug" — short, locale-aware, no heavy date lib.
-  const d = new Date(`${date}T00:00:00`);
-  return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  const d = new Date(`${date}T00:00:00`)
+  return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 }
 </script>
 

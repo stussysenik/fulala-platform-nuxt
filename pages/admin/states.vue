@@ -10,56 +10,68 @@
 // TheDaily/Weekly/Canvas backends (archive cron, canvas docs) are not yet built;
 // those tabs show structured empty states. Published reads real data.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
 
-definePageMeta({ layout: "admin" });
+definePageMeta({ layout: 'admin' })
 
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+const auth = useAuth()
+const _locale = useLocale()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
-type Source = "daily" | "weekly" | "published" | "canvas";
-const source = ref<Source>("published");
+type Source = 'daily' | 'weekly' | 'published' | 'canvas'
+const _source = ref<Source>('published')
 
-const SOURCES: { key: Source; labelKey: "admin.statesDaily" | "admin.statesWeekly" | "admin.statesPublished" | "admin.statesCanvas" }[] = [
-  { key: "daily", labelKey: "admin.statesDaily" },
-  { key: "weekly", labelKey: "admin.statesWeekly" },
-  { key: "published", labelKey: "admin.statesPublished" },
-  { key: "canvas", labelKey: "admin.statesCanvas" },
-];
+const _SOURCES: {
+  key: Source
+  labelKey:
+    | 'admin.statesDaily'
+    | 'admin.statesWeekly'
+    | 'admin.statesPublished'
+    | 'admin.statesCanvas'
+}[] = [
+  { key: 'daily', labelKey: 'admin.statesDaily' },
+  { key: 'weekly', labelKey: 'admin.statesWeekly' },
+  { key: 'published', labelKey: 'admin.statesPublished' },
+  { key: 'canvas', labelKey: 'admin.statesCanvas' },
+]
 
 // --- Published: real display_sections data --------------------------------
-interface SectionVersion { id: string; slug: string; sortOrder: number; config: Record<string, unknown>; }
-const SLUGS = ["tv-noodles", "tv-dumplings", "tv-info"];
-const selectedSlug = ref("tv-noodles");
-const versions = ref<(SectionVersion & { publishedAt: number })[]>([]);
-const loading = ref(false);
+interface SectionVersion {
+  id: string
+  slug: string
+  sortOrder: number
+  config: Record<string, unknown>
+}
+const _SLUGS = ['tv-noodles', 'tv-dumplings', 'tv-info']
+const selectedSlug = ref('tv-noodles')
+const versions = ref<(SectionVersion & { publishedAt: number })[]>([])
+const loading = ref(false)
 
 async function loadVersions(slug: string) {
-  selectedSlug.value = slug;
-  loading.value = true;
+  selectedSlug.value = slug
+  loading.value = true
   try {
     // display_sections has no version history table yet; treat the current
     // composed sections as the single live "version" so the tab is real.
-    const rows = await $fetch<SectionVersion[]>(`/api/admin/displays/${slug}/sections`);
-    versions.value = rows.map((r, i) => ({ ...r, publishedAt: Date.now() - i }));
+    const rows = await $fetch<SectionVersion[]>(`/api/admin/displays/${slug}/sections`)
+    versions.value = rows.map((r, i) => ({ ...r, publishedAt: Date.now() - i }))
   } finally {
-    loading.value = false;
+    loading.value = false
   }
 }
 
-const selectedSections = ref<Record<string, unknown> | null>(null);
-function selectVersion(v: SectionVersion) {
-  selectedSections.value = v.config;
+const selectedSections = ref<Record<string, unknown> | null>(null)
+function _selectVersion(v: SectionVersion) {
+  selectedSections.value = v.config
 }
 
-onMounted(() => loadVersions(selectedSlug.value));
+onMounted(() => loadVersions(selectedSlug.value))
 </script>
 
 <template>

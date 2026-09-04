@@ -8,45 +8,54 @@
 //            export is reachable at all costs. Badge reads "100%".
 // Faithful port of the reference PreviewStage. The locked content goes in the
 // default slot; the host passes the design size (width/height).
-import { ref, computed, onMounted, onUnmounted } from "vue";
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 
-const props = withDefaults(defineProps<{
-  width: number;
-  height: number;
-  mode?: "fit" | "actual";
-  controls?: boolean;
-}>(), { mode: "fit", controls: true });
+const props = withDefaults(
+  defineProps<{
+    width: number
+    height: number
+    mode?: 'fit' | 'actual'
+    controls?: boolean
+  }>(),
+  { mode: 'fit', controls: true },
+)
 
-const emit = defineEmits<{ (e: "mode", value: "fit" | "actual"): void }>();
+const emit = defineEmits<(e: 'mode', value: 'fit' | 'actual') => void>()
 
-const PAD = 16;
-const stageW = ref(0);
-const stageH = ref(0);
-const mode = ref<"fit" | "actual">(props.mode);
+const PAD = 16
+const stageW = ref(0)
+const stageH = ref(0)
+const mode = ref<'fit' | 'actual'>(props.mode)
 
-const availW = computed(() => Math.max(0, stageW.value - PAD * 2));
-const availH = computed(() => Math.max(0, stageH.value - PAD * 2));
+const availW = computed(() => Math.max(0, stageW.value - PAD * 2))
+const availH = computed(() => Math.max(0, stageH.value - PAD * 2))
 const fitScale = computed(() =>
   availW.value && availH.value && props.width && props.height
     ? Math.min(availW.value / props.width, availH.value / props.height, 1)
     : 0,
-);
-const scale = computed(() => (mode.value === "actual" ? 1 : fitScale.value));
-const zoomPct = computed(() => Math.round(scale.value * 100));
+)
+const scale = computed(() => (mode.value === 'actual' ? 1 : fitScale.value))
+const _zoomPct = computed(() => Math.round(scale.value * 100))
 
-let ro: ResizeObserver | null = null;
+let ro: ResizeObserver | null = null
 onMounted(() => {
-  const el = stageEl.value;
-  if (!el) return;
-  const measure = () => { stageW.value = el.clientWidth; stageH.value = el.clientHeight; };
-  measure();
-  ro = new ResizeObserver(measure);
-  ro.observe(el);
-});
-onUnmounted(() => ro?.disconnect());
+  const el = stageEl.value
+  if (!el) return
+  const measure = () => {
+    stageW.value = el.clientWidth
+    stageH.value = el.clientHeight
+  }
+  measure()
+  ro = new ResizeObserver(measure)
+  ro.observe(el)
+})
+onUnmounted(() => ro?.disconnect())
 
-const stageEl = ref<HTMLDivElement | null>(null);
-function setMode(m: "fit" | "actual") { mode.value = m; emit("mode", m); }
+const stageEl = ref<HTMLDivElement | null>(null)
+function _setMode(m: 'fit' | 'actual') {
+  mode.value = m
+  emit('mode', m)
+}
 </script>
 
 <template>

@@ -3,8 +3,9 @@
  * Shape node — rect / ellipse / line. Faithful port of the reference
  * ShapeNodeView.svelte.
  */
-import type { ShapeNode } from "~/utils/canvas/document.ts";
-defineProps<{ node: ShapeNode }>();
+import type { ShapeNode } from '~/utils/canvas/document.ts'
+
+defineProps<{ node: ShapeNode }>()
 </script>
 
 <template>

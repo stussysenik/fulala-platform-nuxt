@@ -1,50 +1,51 @@
 <script setup lang="ts">
 // MenuItemCard — professional image-forward dish card.
 // Large hero image, clean typography, satisfying add interaction.
-import { ref, onMounted, onUnmounted } from "vue";
-import type { MenuItem } from "~/utils/types.ts";
-import { useLocale } from "~/composables/useLocale.ts";
+import { onMounted, onUnmounted, ref } from 'vue'
+import { useLocale } from '~/composables/useLocale.ts'
+import type { MenuItem } from '~/utils/types.ts'
 
-const props = defineProps<{ item: MenuItem; display?: boolean }>();
-const emit = defineEmits<{ add: [] }>();
+const props = defineProps<{ item: MenuItem; display?: boolean }>()
+const emit = defineEmits<{ add: [] }>()
 
-const locale = useLocale();
-const pop = ref(false);
-const added = ref(false);
+const locale = useLocale()
+const pop = ref(false)
+const added = ref(false)
 
 // Scroll-triggered entrance
-const cardEl = ref<HTMLElement | null>(null);
-const visible = ref(false);
-let observer: IntersectionObserver | null = null;
+const cardEl = ref<HTMLElement | null>(null)
+const visible = ref(false)
+let observer: IntersectionObserver | null = null
 
 onMounted(() => {
-  if (!cardEl.value) return;
+  if (!cardEl.value) return
   observer = new IntersectionObserver(
-    (entries) => {
+    entries => {
       for (const entry of entries) {
         if (entry.isIntersecting) {
-          visible.value = true;
-          observer?.disconnect();
-          break;
+          visible.value = true
+          observer?.disconnect()
+          break
         }
       }
     },
-    { rootMargin: "40px", threshold: 0.05 },
-  );
-  observer.observe(cardEl.value);
-});
-onUnmounted(() => observer?.disconnect());
+    { rootMargin: '40px', threshold: 0.05 },
+  )
+  observer.observe(cardEl.value)
+})
+onUnmounted(() => observer?.disconnect())
 
-function handleAdd() {
-  if (!props.item.isAvailable) return;
-  emit("add");
-  pop.value = true;
-  added.value = true;
-  setTimeout(() => (pop.value = false), 400);
-  setTimeout(() => (added.value = false), 1200);
+function _handleAdd() {
+  if (!props.item.isAvailable) return
+  emit('add')
+  pop.value = true
+  added.value = true
+  setTimeout(() => (pop.value = false), 400)
+  setTimeout(() => (added.value = false), 1200)
 }
 
-const primaryName = locale.locale.value === "cs" && props.item.nameLocal ? props.item.nameLocal : props.item.name;
+const _primaryName =
+  locale.locale.value === 'cs' && props.item.nameLocal ? props.item.nameLocal : props.item.name
 </script>
 
 <template>

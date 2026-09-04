@@ -8,115 +8,132 @@
 // here (Milestone E territory) — the pay step shows the tender choice and a
 // confirmed/cancelled outcome without a live rail.
 // ============================================================================
-definePageMeta({ layout: "ordering" });
+definePageMeta({ layout: 'ordering' })
 
-import { ref, computed, watch, onMounted } from "vue";
-import { useLocale } from "~/composables/useLocale.ts";
-import { calendarForRange, type CalendarDay, type Committed, type ScheduleConfig } from "~/utils/slots.ts";
-import ReserveCalendar from "~/components/ReserveCalendar.vue";
-import LanguageToggle from "~/components/LanguageToggle.vue";
-import type { MenuItem } from "~/utils/types.ts";
+import { computed, onMounted, ref, watch } from 'vue'
+import { useLocale } from '~/composables/useLocale.ts'
+import {
+  type CalendarDay,
+  type Committed,
+  calendarForRange,
+  type ScheduleConfig,
+} from '~/utils/slots.ts'
+import type { MenuItem } from '~/utils/types.ts'
 
-const locale = useLocale();
+const locale = useLocale()
 
 // --- view window: a rolling fortnight starting today (Prague wall clock) ----
 function isoToday(): string {
-  return new Date().toISOString().slice(0, 10);
+  return new Date().toISOString().slice(0, 10)
 }
 function addDays(iso: string, n: number): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
+  const d = new Date(`${iso}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
 }
-const start = isoToday();
-const end = addDays(start, 13);
+const start = isoToday()
+const end = addDays(start, 13)
 
 // --- live availability query (once per window) + pure projection ------------
-const loading = ref(true);
-const schedule = ref<ScheduleConfig | null>(null);
-const days = ref<CalendarDay[]>([]);
-const selected = ref<{ date: string; time: string } | null>(null);
+const loading = ref(true)
+const schedule = ref<ScheduleConfig | null>(null)
+const days = ref<CalendarDay[]>([])
+const selected = ref<{ date: string; time: string } | null>(null)
 
 async function loadCalendar() {
-  loading.value = true;
+  loading.value = true
   try {
-    const res = await $fetch<{ cfg: ScheduleConfig | null; reservations: [string, number][]; orders: [string, number][] }>(
-      "/api/reservations/calendar",
-      { query: { start, end } },
-    );
-    schedule.value = res.cfg;
-    if (!res.cfg) { days.value = []; return; }
+    const res = await $fetch<{
+      cfg: ScheduleConfig | null
+      reservations: [string, number][]
+      orders: [string, number][]
+    }>('/api/reservations/calendar', { query: { start, end } })
+    schedule.value = res.cfg
+    if (!res.cfg) {
+      days.value = []
+      return
+    }
     const committed: Committed = {
       reservations: new Map(res.reservations),
       orders: new Map(res.orders),
-    };
-    days.value = calendarForRange(start, end, res.cfg, committed);
+    }
+    days.value = calendarForRange(start, end, res.cfg, committed)
   } finally {
-    loading.value = false;
+    loading.value = false
   }
 }
-onMounted(loadCalendar);
+onMounted(loadCalendar)
 
 // --- guest + party form state ----------------------------------------------
-const partySize = ref(2);
-const guestName = ref("");
-const phone = ref("");
-const email = ref("");
-const notes = ref("");
+const partySize = ref(2)
+const guestName = ref('')
+const phone = ref('')
+const email = ref('')
+const notes = ref('')
 
 // --- pre-order: the dishes the guest is reserving the table FOR -------------
-const { data: menu } = await useFetch<{ category: { id: string }; items: MenuItem[] }[]>("/api/menu");
-const menuItems = computed(() => menu.value?.flatMap((c) => c.items) ?? []);
-const cart = ref<{ menuItemId: string; name: string; quantity: number; unitPrice: number }[]>([]);
-const cartTotal = computed(() => cart.value.reduce((s, l) => s + l.unitPrice * l.quantity, 0));
+const { data: menu } =
+  await useFetch<{ category: { id: string }; items: MenuItem[] }[]>('/api/menu')
+const _menuItems = computed(() => menu.value?.flatMap(c => c.items) ?? [])
+const cart = ref<{ menuItemId: string; name: string; quantity: number; unitPrice: number }[]>([])
+const _cartTotal = computed(() => cart.value.reduce((s, l) => s + l.unitPrice * l.quantity, 0))
 
-function addToList(item: MenuItem) {
-  const existing = cart.value.find((l) => l.menuItemId === item.id);
+function _addToList(item: MenuItem) {
+  const existing = cart.value.find(l => l.menuItemId === item.id)
   if (existing) {
-    cart.value = cart.value.map((l) => (l.menuItemId === item.id ? { ...l, quantity: l.quantity + 1 } : l));
+    cart.value = cart.value.map(l =>
+      l.menuItemId === item.id ? { ...l, quantity: l.quantity + 1 } : l,
+    )
   } else {
-    cart.value = [...cart.value, { menuItemId: item.id, name: item.name, quantity: 1, unitPrice: item.price }];
+    cart.value = [
+      ...cart.value,
+      { menuItemId: item.id, name: item.name, quantity: 1, unitPrice: item.price },
+    ]
   }
 }
-function removeFromList(menuItemId: string) {
-  cart.value = cart.value.filter((l) => l.menuItemId !== menuItemId);
+function _removeFromList(menuItemId: string) {
+  cart.value = cart.value.filter(l => l.menuItemId !== menuItemId)
 }
 
 // --- flow phases -----------------------------------------------------------
-type Phase = "form" | "holding" | "paying" | "done";
-const phase = ref<Phase>("form");
-const heldReservationId = ref<string | null>(null);
-const heldOrderId = ref<string | null>(null);
-const heldTotal = ref(0);
-const showConfirm = ref(false);
-const submitting = ref(false);
-const errorMsg = ref("");
+type Phase = 'form' | 'holding' | 'paying' | 'done'
+const phase = ref<Phase>('form')
+const heldReservationId = ref<string | null>(null)
+const heldOrderId = ref<string | null>(null)
+const heldTotal = ref(0)
+const showConfirm = ref(false)
+const submitting = ref(false)
+const errorMsg = ref('')
 
 // tender choice (STUBBED rails)
-const tender = ref<"card" | "qerko" | null>(null);
-const payPhase = ref<"idle" | "preparing" | "ready" | "confirming" | "error">("idle");
-const qerkoCode = ref("");
+const tender = ref<'card' | 'qerko' | null>(null)
+const payPhase = ref<'idle' | 'preparing' | 'ready' | 'confirming' | 'error'>('idle')
+const qerkoCode = ref('')
 
-function fmtWhen(date: string, time: string): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  const weekday = d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
-  return `${weekday} · ${time}`;
+function _fmtWhen(date: string, time: string): string {
+  const d = new Date(`${date}T00:00:00Z`)
+  const weekday = d.toLocaleDateString(undefined, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+  return `${weekday} · ${time}`
 }
 
-function openConfirm() {
-  if (!selected.value) return;
-  showConfirm.value = true;
+function _openConfirm() {
+  if (!selected.value) return
+  showConfirm.value = true
 }
 
-async function confirm() {
-  if (!selected.value) return;
-  submitting.value = true;
-  errorMsg.value = "";
+async function _confirm() {
+  if (!selected.value) return
+  submitting.value = true
+  errorMsg.value = ''
   try {
     const res = await $fetch<{ reservationId: string; orderId: string | null; total: number }>(
-      "/api/reservations",
+      '/api/reservations',
       {
-        method: "POST",
+        method: 'POST',
         body: {
           date: selected.value.date,
           timeSlot: selected.value.time,
@@ -125,24 +142,28 @@ async function confirm() {
           phone: phone.value,
           email: email.value,
           notes: notes.value,
-          items: cart.value.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity })),
+          items: cart.value.map(l => ({ menuItemId: l.menuItemId, quantity: l.quantity })),
         },
       },
-    );
-    heldReservationId.value = res.reservationId;
-    heldOrderId.value = res.orderId;
-    heldTotal.value = res.total;
-    showConfirm.value = false;
-    if (res.total <= 0) { phase.value = "done"; return; } // no pre-order → held only
-    phase.value = "paying";
-    tender.value = null;
+    )
+    heldReservationId.value = res.reservationId
+    heldOrderId.value = res.orderId
+    heldTotal.value = res.total
+    showConfirm.value = false
+    if (res.total <= 0) {
+      phase.value = 'done'
+      return
+    } // no pre-order → held only
+    phase.value = 'paying'
+    tender.value = null
   } catch (e: unknown) {
-    const data = (e as { data?: { data?: { code?: string } } })?.data?.data;
-    errorMsg.value = data?.code === "slot_full" ? locale.t("reserve.slotFullBody") : locale.t("reserve.errorBody");
-    phase.value = "form";
-    showConfirm.value = false;
+    const data = (e as { data?: { data?: { code?: string } } })?.data?.data
+    errorMsg.value =
+      data?.code === 'slot_full' ? locale.t('reserve.slotFullBody') : locale.t('reserve.errorBody')
+    phase.value = 'form'
+    showConfirm.value = false
   } finally {
-    submitting.value = false;
+    submitting.value = false
   }
 }
 
@@ -150,46 +171,58 @@ async function confirm() {
 // The reference mounts a live Stripe PaymentElement / publishes a Qerko bill.
 // Here we simulate the tender choice and a confirmed outcome so the flow can be
 // click-through verified without a payment backend.
-async function chooseCard() {
-  tender.value = "card";
-  payPhase.value = "preparing";
-  await new Promise((r) => setTimeout(r, 400));
-  payPhase.value = "ready";
+async function _chooseCard() {
+  tender.value = 'card'
+  payPhase.value = 'preparing'
+  await new Promise(r => setTimeout(r, 400))
+  payPhase.value = 'ready'
 }
-async function chooseQerko() {
-  tender.value = "qerko";
-  payPhase.value = "preparing";
-  await new Promise((r) => setTimeout(r, 400));
-  qerkoCode.value = "QK-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-  payPhase.value = "ready";
+async function _chooseQerko() {
+  tender.value = 'qerko'
+  payPhase.value = 'preparing'
+  await new Promise(r => setTimeout(r, 400))
+  qerkoCode.value = `QK-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
+  payPhase.value = 'ready'
 }
-async function confirmPayment() {
-  payPhase.value = "confirming";
-  await new Promise((r) => setTimeout(r, 500));
-  payPhase.value = "idle";
-  phase.value = "done";
+async function _confirmPayment() {
+  payPhase.value = 'confirming'
+  await new Promise(r => setTimeout(r, 500))
+  payPhase.value = 'idle'
+  phase.value = 'done'
 }
-async function cancelHeld() {
+async function _cancelHeld() {
   if (heldReservationId.value) {
-    await $fetch("/api/reservations/cancel", { method: "POST", body: { reservationId: heldReservationId.value } });
+    await $fetch('/api/reservations/cancel', {
+      method: 'POST',
+      body: { reservationId: heldReservationId.value },
+    })
   }
-  heldReservationId.value = null;
-  heldOrderId.value = null;
-  phase.value = "form";
+  heldReservationId.value = null
+  heldOrderId.value = null
+  phase.value = 'form'
 }
 
-function reset() {
-  selected.value = null;
-  guestName.value = ""; phone.value = ""; email.value = ""; notes.value = "";
-  cart.value = [];
-  heldReservationId.value = null; heldOrderId.value = null; heldTotal.value = 0;
-  phase.value = "form";
-  errorMsg.value = ""; payPhase.value = "idle";
-  tender.value = null; qerkoCode.value = "";
+function _reset() {
+  selected.value = null
+  guestName.value = ''
+  phone.value = ''
+  email.value = ''
+  notes.value = ''
+  cart.value = []
+  heldReservationId.value = null
+  heldOrderId.value = null
+  heldTotal.value = 0
+  phase.value = 'form'
+  errorMsg.value = ''
+  payPhase.value = 'idle'
+  tender.value = null
+  qerkoCode.value = ''
 }
 
 // re-project calendar when the window loads so a held slot shows full
-watch(loading, () => { if (!loading.value) void loadCalendar(); });
+watch(loading, () => {
+  if (!loading.value) void loadCalendar()
+})
 </script>
 
 <template>

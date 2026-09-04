@@ -4,19 +4,29 @@
  * nodes. Pure props, so it renders identically in the editor, on the TV, and in
  * an export. Faithful port of the reference FoodCard.svelte.
  */
-import type { MenuItemView } from "~/utils/canvas/data.ts";
+import type { MenuItemView } from '~/utils/canvas/data.ts'
 
-const props = withDefaults(defineProps<{
-  item: MenuItemView;
-  showPhoto?: boolean;
-  showPrice?: boolean;
-  showChinese?: boolean;
-  photoSize?: "s" | "m" | "l";
-  leader?: boolean;
-  photosOnly?: boolean;
-}>(), { showPhoto: true, showPrice: true, showChinese: true, photoSize: "m", leader: false, photosOnly: false });
+const _props = withDefaults(
+  defineProps<{
+    item: MenuItemView
+    showPhoto?: boolean
+    showPrice?: boolean
+    showChinese?: boolean
+    photoSize?: 's' | 'm' | 'l'
+    leader?: boolean
+    photosOnly?: boolean
+  }>(),
+  {
+    showPhoto: true,
+    showPrice: true,
+    showChinese: true,
+    photoSize: 'm',
+    leader: false,
+    photosOnly: false,
+  },
+)
 
-const PHOTO_PX = { s: 120, m: 180, l: 240 } as const;
+const _PHOTO_PX = { s: 120, m: 180, l: 240 } as const
 </script>
 
 <template>

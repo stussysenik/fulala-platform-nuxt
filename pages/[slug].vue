@@ -6,54 +6,60 @@
 // canvas render. Standby mode (display off) shows a calm branded standby.
 // No chrome: this is the panel-facing surface.
 // ============================================================================
-definePageMeta({ layout: "ordering" });
+definePageMeta({ layout: 'ordering' })
 
-import { ref, computed, onMounted, onUnmounted } from "vue";
-import { useLocale } from "~/composables/useLocale.ts";
-import CanvasRenderer from "~/components/canvas/CanvasRenderer.vue";
-import { menuDataSourceFromCategories, type LiveMenuCategory } from "~/utils/canvas/data.ts";
-import { demoData } from "~/utils/canvas/fixtures.ts";
-import type { CanvasDoc } from "~/utils/canvas/document.ts";
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useLocale } from '~/composables/useLocale.ts'
+import { type LiveMenuCategory, menuDataSourceFromCategories } from '~/utils/canvas/data.ts'
+import type { CanvasDoc } from '~/utils/canvas/document.ts'
+import { demoData } from '~/utils/canvas/fixtures.ts'
 
-const route = useRoute();
-const locale = useLocale();
-const slug = route.params.slug as string;
+const route = useRoute()
+const locale = useLocale()
+const slug = route.params.slug as string
 
 // Poll every 5s so visual-builder changes (publish, toggle, canvas edit)
 // land on the TV in near-real-time — no refresh, no deployment.
 const { data } = await useFetch<{
-  screen: { title: string; subtitle: string };
-  sections: { id: string; config: Record<string, unknown>; items: any[] }[];
-  liveDoc: CanvasDoc | null;
-  displayActive: boolean;
-}>(`/api/tv/${slug}`, { pollingInterval: 5000 });
+  screen: { title: string; subtitle: string }
+  sections: { id: string; config: Record<string, unknown>; items: any[] }[]
+  liveDoc: CanvasDoc | null
+  displayActive: boolean
+}>(`/api/tv/${slug}`, { pollingInterval: 5000 })
 
-useHead({ title: `${data.value?.screen.title ?? slug} | FULALA` });
+useHead({ title: `${data.value?.screen.title ?? slug} | FULALA` })
 
 // Live menu → MenuDataSource bridge for the canvas render (falls back to fixture).
-const { data: menu } = await useFetch<LiveMenuCategory[]>("/api/menu");
-const dataSource = computed(() =>
+const { data: menu } = await useFetch<LiveMenuCategory[]>('/api/menu')
+const _dataSource = computed(() =>
   menu.value ? menuDataSourceFromCategories(menu.value, locale.money) : demoData,
-);
+)
 
 // Holiday accent — the reference swaps --color-accent per enabled holiday. We
 // model one setting (tv.holidayAccent) holding a hex accent; empty = default.
-const { data: holidayAccent } = await useFetch<{ accent: string }>("/api/tv/accent");
-const accent = computed(() => holidayAccent.value?.accent || undefined);
+const { data: holidayAccent } = await useFetch<{ accent: string }>('/api/tv/accent')
+const _accent = computed(() => holidayAccent.value?.accent || undefined)
 
 // Clock
-const time = ref("");
-let timer: ReturnType<typeof setInterval> | undefined;
+const time = ref('')
+let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   const tick = () => {
-    time.value = new Date().toLocaleTimeString("cs-CZ", { hour: "numeric", minute: "2-digit", hour12: false });
-  };
-  tick(); timer = setInterval(tick, 1000);
-});
-onUnmounted(() => { if (timer) clearInterval(timer); });
+    time.value = new Date().toLocaleTimeString('cs-CZ', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: false,
+    })
+  }
+  tick()
+  timer = setInterval(tick, 1000)
+})
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
+})
 
-const liveDoc = computed(() => data.value?.liveDoc ?? null);
-const displayActive = computed(() => data.value?.displayActive ?? true);
+const _liveDoc = computed(() => data.value?.liveDoc ?? null)
+const _displayActive = computed(() => data.value?.displayActive ?? true)
 </script>
 
 <template>

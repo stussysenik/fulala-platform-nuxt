@@ -4,44 +4,68 @@
 // Faithful port of the reference admin/displays/compose/[slug]. Sections are
 // menu-category blocks; reorder/remove/add. Persists to display_sections.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
 
-definePageMeta({ layout: "admin" });
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
-const route = useRoute();
-const slug = route.params.slug as string;
+definePageMeta({ layout: 'admin' })
+const auth = useAuth()
+const _locale = useLocale()
+const router = useRouter()
+const route = useRoute()
+const slug = route.params.slug as string
 
-onMounted(async () => { await auth.fetchMe(); if (!auth.isAuthenticated.value) router.push("/admin/login"); });
+onMounted(async () => {
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
-interface Section { id: string; slug: string; sortOrder: number; config: Record<string, unknown> }
-interface Screen { title: string; subtitle: string | null }
-
-const { data: screenData } = await useFetch<Screen>(`/api/tv/${slug}`);
-const { data, refresh } = await useFetch<Section[]>(`/api/admin/displays/${slug}/sections`);
-const sections = computed(() => data.value ?? []);
-
-const CAT_OPTIONS = ["steamed-dumplings", "noodle-soups", "extras", "drinks", "baos-buns", "rice", "wontons"];
-
-function addSection() {
-  const cfg = { type: "menu-category", title: "New section", category: "steamed-dumplings" };
-  const newSec: Section = { id: crypto.randomUUID(), slug, sortOrder: sections.value.length + 1, config: cfg };
-  save([...sections.value, newSec]);
+interface Section {
+  id: string
+  slug: string
+  sortOrder: number
+  config: Record<string, unknown>
+}
+interface Screen {
+  title: string
+  subtitle: string | null
 }
 
-function removeSection(id: string) {
-  save(sections.value.filter((s) => s.id !== id));
+const { data: screenData } = await useFetch<Screen>(`/api/tv/${slug}`)
+const { data, refresh } = await useFetch<Section[]>(`/api/admin/displays/${slug}/sections`)
+const sections = computed(() => data.value ?? [])
+
+const _CAT_OPTIONS = [
+  'steamed-dumplings',
+  'noodle-soups',
+  'extras',
+  'drinks',
+  'baos-buns',
+  'rice',
+  'wontons',
+]
+
+function _addSection() {
+  const cfg = { type: 'menu-category', title: 'New section', category: 'steamed-dumplings' }
+  const newSec: Section = {
+    id: crypto.randomUUID(),
+    slug,
+    sortOrder: sections.value.length + 1,
+    config: cfg,
+  }
+  save([...sections.value, newSec])
 }
 
-function updateConfig(id: string, config: Record<string, unknown>) {
-  save(sections.value.map((s) => (s.id === id ? { ...s, config } : s)));
+function _removeSection(id: string) {
+  save(sections.value.filter(s => s.id !== id))
+}
+
+function _updateConfig(id: string, config: Record<string, unknown>) {
+  save(sections.value.map(s => (s.id === id ? { ...s, config } : s)))
 }
 
 async function save(list: Section[]) {
-  await $fetch(`/api/admin/displays/${slug}/sections`, { method: "PUT", body: list });
-  await refresh();
+  await $fetch(`/api/admin/displays/${slug}/sections`, { method: 'PUT', body: list })
+  await refresh()
 }
 </script>
 

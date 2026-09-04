@@ -5,154 +5,184 @@
 // change tracking, saves/resets/loads/saves-as presets, and offers live preview
 // links. Composes <ThemeEditor> (4-tab editor) + presets sidebar + mapping card.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import ThemeEditor from "~/components/admin/ThemeEditor.vue";
-import { defaultTheme, themePresets } from "~/utils/theme/defaults.ts";
-import type { ThemeConfig } from "~/utils/theme/defaults.ts";
 
-definePageMeta({ layout: "admin" });
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
+import type { ThemeConfig } from '~/utils/theme/defaults.ts'
+import { defaultTheme, themePresets } from '~/utils/theme/defaults.ts'
 
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+definePageMeta({ layout: 'admin' })
+
+const auth = useAuth()
+const locale = useLocale()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
-let workingTheme = ref<ThemeConfig>({ ...defaultTheme });
-const hasChanges = ref(false);
-const loading = ref(true);
+let workingTheme = ref<ThemeConfig>({ ...defaultTheme })
+const hasChanges = ref(false)
+const loading = ref(true)
 
-const presetName = ref("");
-const showSavePreset = ref(false);
-const saving = ref(false);
+const presetName = ref('')
+const showSavePreset = ref(false)
+const saving = ref(false)
 
-interface PresetRow { name: string; theme: ThemeConfig }
-const savedPresets = ref<PresetRow[]>([]);
+interface PresetRow {
+  name: string
+  theme: ThemeConfig
+}
+const savedPresets = ref<PresetRow[]>([])
 
-type ToastType = "success" | "error" | "info";
-const toast = ref<{ message: string; type: ToastType } | null>(null);
-let toastTimer: ReturnType<typeof setTimeout> | null = null;
+type ToastType = 'success' | 'error' | 'info'
+const toast = ref<{ message: string; type: ToastType } | null>(null)
+let toastTimer: ReturnType<typeof setTimeout> | null = null
 
-function showToast(message: string, type: ToastType = "success") {
-  if (toastTimer) clearTimeout(toastTimer);
-  toast.value = { message, type };
-  toastTimer = setTimeout(() => { toast.value = null; }, 3000);
+function showToast(message: string, type: ToastType = 'success') {
+  if (toastTimer) clearTimeout(toastTimer)
+  toast.value = { message, type }
+  toastTimer = setTimeout(() => {
+    toast.value = null
+  }, 3000)
 }
 
 // ---------------------------------------------------------------------------
 // Load active theme + presets (browser-only)
 // ---------------------------------------------------------------------------
-const { data: themeData } = await useFetch<{ theme: ThemeConfig | null }>("/api/admin/settings/theme", { server: false });
-const { data: presetsData } = await useFetch<PresetRow[]>("/api/admin/settings/presets", { server: false });
+const { data: themeData } = await useFetch<{ theme: ThemeConfig | null }>(
+  '/api/admin/settings/theme',
+  { server: false },
+)
+const { data: presetsData } = await useFetch<PresetRow[]>('/api/admin/settings/presets', {
+  server: false,
+})
 
 watchEffect(() => {
   if (!hasChanges.value && themeData.value?.theme) {
-    workingTheme.value = JSON.parse(JSON.stringify(themeData.value.theme));
+    workingTheme.value = JSON.parse(JSON.stringify(themeData.value.theme))
   }
-  if (presetsData.value) savedPresets.value = presetsData.value;
-  if (themeData.value || presetsData.value) loading.value = false;
-});
+  if (presetsData.value) savedPresets.value = presetsData.value
+  if (themeData.value || presetsData.value) loading.value = false
+})
 
 // ---------------------------------------------------------------------------
 // Theme editing
 // ---------------------------------------------------------------------------
-function onThemeChange(theme: ThemeConfig) {
-  workingTheme.value = theme;
-  hasChanges.value = true;
+function _onThemeChange(theme: ThemeConfig) {
+  workingTheme.value = theme
+  hasChanges.value = true
 }
 
-async function saveTheme() {
-  saving.value = true;
+async function _saveTheme() {
+  saving.value = true
   try {
-    await $fetch("/api/admin/settings/theme", { method: "PUT", body: { theme: workingTheme.value } });
-    hasChanges.value = false;
-    showToast(locale.t("admin.acThemeSaved"), "success");
+    await $fetch('/api/admin/settings/theme', {
+      method: 'PUT',
+      body: { theme: workingTheme.value },
+    })
+    hasChanges.value = false
+    showToast(locale.t('admin.acThemeSaved'), 'success')
   } catch {
-    showToast(locale.t("admin.acThemeSaveFailed"), "error");
+    showToast(locale.t('admin.acThemeSaveFailed'), 'error')
   } finally {
-    saving.value = false;
+    saving.value = false
   }
 }
 
-function discardChanges() {
+function _discardChanges() {
   workingTheme.value = themeData.value?.theme
     ? JSON.parse(JSON.stringify(themeData.value.theme))
-    : { ...defaultTheme };
-  hasChanges.value = false;
-  showToast(locale.t("admin.acThemeChangesDiscarded"), "info");
+    : { ...defaultTheme }
+  hasChanges.value = false
+  showToast(locale.t('admin.acThemeChangesDiscarded'), 'info')
 }
 
 // ---------------------------------------------------------------------------
 // Presets
 // ---------------------------------------------------------------------------
-function loadBuiltInPreset(name: string) {
-  const preset = themePresets[name];
-  if (!preset) return;
-  workingTheme.value = JSON.parse(JSON.stringify(preset));
-  hasChanges.value = true;
-  showToast(`${locale.t("admin.acThemeAppliedPre")}${name}${locale.t("admin.acThemeAppliedPost")}`, "info");
+function _loadBuiltInPreset(name: string) {
+  const preset = themePresets[name]
+  if (!preset) return
+  workingTheme.value = JSON.parse(JSON.stringify(preset))
+  hasChanges.value = true
+  showToast(
+    `${locale.t('admin.acThemeAppliedPre')}${name}${locale.t('admin.acThemeAppliedPost')}`,
+    'info',
+  )
 }
 
-async function saveAsPreset() {
-  const name = presetName.value.trim();
-  if (!name) return;
-  saving.value = true;
+async function _saveAsPreset() {
+  const name = presetName.value.trim()
+  if (!name) return
+  saving.value = true
   try {
-    await $fetch("/api/admin/settings/presets", { method: "POST", body: { name, theme: workingTheme.value } });
-    presetName.value = "";
-    showSavePreset.value = false;
+    await $fetch('/api/admin/settings/presets', {
+      method: 'POST',
+      body: { name, theme: workingTheme.value },
+    })
+    presetName.value = ''
+    showSavePreset.value = false
     // refresh saved list
-    const list = await $fetch<PresetRow[]>("/api/admin/settings/presets");
-    savedPresets.value = list;
-    showToast(`${locale.t("admin.acThemePresetSavedPre")}${name}${locale.t("admin.acThemePresetSavedPost")}`, "success");
+    const list = await $fetch<PresetRow[]>('/api/admin/settings/presets')
+    savedPresets.value = list
+    showToast(
+      `${locale.t('admin.acThemePresetSavedPre')}${name}${locale.t('admin.acThemePresetSavedPost')}`,
+      'success',
+    )
   } catch {
-    showToast(locale.t("admin.acThemePresetSaveFailed"), "error");
+    showToast(locale.t('admin.acThemePresetSaveFailed'), 'error')
   } finally {
-    saving.value = false;
+    saving.value = false
   }
 }
 
-async function loadPreset(name: string) {
-  saving.value = true;
+async function _loadPreset(name: string) {
+  saving.value = true
   try {
-    const res = await $fetch<{ theme: ThemeConfig }>(`/api/admin/settings/presets/${encodeURIComponent(name)}`);
-    workingTheme.value = res.theme;
-    hasChanges.value = false;
-    showToast(`${locale.t("admin.acThemePresetSavedPre")}${name}${locale.t("admin.acThemePresetLoadedPost")}`, "success");
+    const res = await $fetch<{ theme: ThemeConfig }>(
+      `/api/admin/settings/presets/${encodeURIComponent(name)}`,
+    )
+    workingTheme.value = res.theme
+    hasChanges.value = false
+    showToast(
+      `${locale.t('admin.acThemePresetSavedPre')}${name}${locale.t('admin.acThemePresetLoadedPost')}`,
+      'success',
+    )
   } catch {
-    showToast(locale.t("admin.acThemePresetLoadFailed"), "error");
+    showToast(locale.t('admin.acThemePresetLoadFailed'), 'error')
   } finally {
-    saving.value = false;
+    saving.value = false
   }
 }
 
-async function resetToDefault() {
-  saving.value = true;
+async function _resetToDefault() {
+  saving.value = true
   try {
-    await $fetch("/api/admin/settings/theme", { method: "DELETE" });
-    workingTheme.value = { ...defaultTheme };
-    hasChanges.value = false;
-    showToast(locale.t("admin.acThemeResetDone"), "success");
+    await $fetch('/api/admin/settings/theme', { method: 'DELETE' })
+    workingTheme.value = { ...defaultTheme }
+    hasChanges.value = false
+    showToast(locale.t('admin.acThemeResetDone'), 'success')
   } catch {
-    showToast(locale.t("admin.acThemeResetFailed"), "error");
+    showToast(locale.t('admin.acThemeResetFailed'), 'error')
   } finally {
-    saving.value = false;
+    saving.value = false
   }
 }
 
-function openPreview(url: string) {
-  const width = 400, height = 700, left = window.screen.width - width - 50, top = 100;
-  window.open(url, `preview-${url}`, `width=${width},height=${height},left=${left},top=${top}`);
+function _openPreview(url: string) {
+  const width = 400,
+    height = 700,
+    left = window.screen.width - width - 50,
+    top = 100
+  window.open(url, `preview-${url}`, `width=${width},height=${height},left=${left},top=${top}`)
 }
 
-const builtInNames = Object.keys(themePresets);
+const _builtInNames = Object.keys(themePresets)
 </script>
 
 <template>

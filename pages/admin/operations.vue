@@ -7,68 +7,72 @@
 // Each section shows the current state AND a live preview of what the customer sees.
 // Management decisions are verified against the actual frontend — no guessing.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import { useMenuStore } from "~/composables/useMenuStore.ts";
-import type { Order, MenuItem } from "~/utils/types.ts";
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
+import { useMenuStore } from '~/composables/useMenuStore.ts'
+import type { MenuItem, Order } from '~/utils/types.ts'
 
-definePageMeta({ layout: "admin" });
+definePageMeta({ layout: 'admin' })
 
-const auth = useAuth();
-const locale = useLocale();
-const menu = useMenuStore();
-const router = useRouter();
+const auth = useAuth()
+const _locale = useLocale()
+const menu = useMenuStore()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-  await menu.load();
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+  await menu.load()
+})
 
 // --- Data sources -------------------------------------------------------
-const { data: orders } = await useFetch<Order[]>("/api/orders");
-const { data: dashboard } = await useFetch<{ screens: any[] }>("/api/admin/displays/states");
-const { data: resStats } = await useFetch("/api/admin/reservations/stats");
+const { data: orders } = await useFetch<Order[]>('/api/orders')
+const { data: dashboard } = await useFetch<{ screens: any[] }>('/api/admin/displays/states')
+const { data: resStats } = await useFetch('/api/admin/reservations/stats')
 
 // --- Computed state -----------------------------------------------------
-const orderStats = computed(() => {
-  const all = orders.value ?? [];
-  const active = all.filter((o) => !["served", "collected", "cancelled"].includes(o.status));
+const _orderStats = computed(() => {
+  const all = orders.value ?? []
+  const active = all.filter(o => !['served', 'collected', 'cancelled'].includes(o.status))
   return {
     total: all.length,
     active: active.length,
-    confirmed: all.filter((o) => o.status === "confirmed").length,
-    preparing: all.filter((o) => o.status === "preparing").length,
-    ready: all.filter((o) => o.status === "ready").length,
-  };
-});
+    confirmed: all.filter(o => o.status === 'confirmed').length,
+    preparing: all.filter(o => o.status === 'preparing').length,
+    ready: all.filter(o => o.status === 'ready').length,
+  }
+})
 
-const activeDisplays = computed(() => dashboard.value?.screens?.filter((s: any) => s.displayActive).length ?? 0);
-const totalDisplays = computed(() => dashboard.value?.screens?.filter((s: any) => !s.archived).length ?? 0);
+const _activeDisplays = computed(
+  () => dashboard.value?.screens?.filter((s: any) => s.displayActive).length ?? 0,
+)
+const _totalDisplays = computed(
+  () => dashboard.value?.screens?.filter((s: any) => !s.archived).length ?? 0,
+)
 
 // --- Quick toggle (same as dashboard) -----------------------------------
-async function quickToggle(item: MenuItem) {
-  await menu.toggleAvailable(item.id);
+async function _quickToggle(item: MenuItem) {
+  await menu.toggleAvailable(item.id)
 }
 
 // --- Section expansion --------------------------------------------------
-const expandedSection = ref<string | null>("menu");
+const expandedSection = ref<string | null>('menu')
 
-function toggleSection(id: string) {
-  expandedSection.value = expandedSection.value === id ? null : id;
+function _toggleSection(id: string) {
+  expandedSection.value = expandedSection.value === id ? null : id
 }
 
 // --- Management sections config -----------------------------------------
-const sections = [
-  { id: "menu", icon: "📋", label: "Menu", desc: "Items, pricing, availability" },
-  { id: "kitchen", icon: "👨‍🍳", label: "Kitchen", desc: "Display system & prep flow" },
-  { id: "orders", icon: "🛍️", label: "Orders", desc: "Counter, phone, walk-in" },
-  { id: "displays", icon: "📺", label: "Displays", desc: "TV screens & signage" },
-  { id: "seating", icon: "🪑", label: "Seating", desc: "Floor plans & QR codes" },
-  { id: "reservations", icon: "📅", label: "Reservations", desc: "Booking management" },
-  { id: "events", icon: "🎉", label: "Events", desc: "Catering & packages" },
-  { id: "analytics", icon: "📈", label: "Analytics", desc: "Sales & performance" },
-];
+const _sections = [
+  { id: 'menu', icon: '📋', label: 'Menu', desc: 'Items, pricing, availability' },
+  { id: 'kitchen', icon: '👨‍🍳', label: 'Kitchen', desc: 'Display system & prep flow' },
+  { id: 'orders', icon: '🛍️', label: 'Orders', desc: 'Counter, phone, walk-in' },
+  { id: 'displays', icon: '📺', label: 'Displays', desc: 'TV screens & signage' },
+  { id: 'seating', icon: '🪑', label: 'Seating', desc: 'Floor plans & QR codes' },
+  { id: 'reservations', icon: '📅', label: 'Reservations', desc: 'Booking management' },
+  { id: 'events', icon: '🎉', label: 'Events', desc: 'Catering & packages' },
+  { id: 'analytics', icon: '📈', label: 'Analytics', desc: 'Sales & performance' },
+]
 </script>
 
 <template>

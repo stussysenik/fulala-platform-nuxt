@@ -1,51 +1,53 @@
 <script setup lang="ts">
-// ============================================================================
-// One-Page Fluid Experience
-// ============================================================================
-// Every section = one viewport. Scroll-snap ensures content is ALWAYS fully
-// readable — never half-cut, never mid-animation, never blurry.
-//
-// Sections: Hero → Menu → Story → Order CTA → Contact
-// Each section's internal content reveals with fluid spring physics when the
-// section is substantially in view (IntersectionObserver threshold 0.3).
-// ============================================================================
-import { useLocale } from "~/composables/useLocale.ts";
-import { useDishes } from "~/composables/useDishes.ts";
-import { useGame } from "~/composables/useGame.ts";
-import MenuItemCard from "~/components/MenuItemCard.vue";
-import LanguageToggle from "~/components/LanguageToggle.vue";
-import type { MenuItem } from "~/utils/types.ts";
+import { useDishes } from '~/composables/useDishes.ts'
+import { useGame } from '~/composables/useGame.ts'
+import { useLocale } from '~/composables/useLocale.ts'
+import type { MenuItem } from '~/utils/types.ts'
 
-definePageMeta({ layout: "fluid" });
+definePageMeta({ layout: 'fluid' })
 
-const locale = useLocale();
-const dishes = useDishes();
-const game = useGame();
+const _locale = useLocale()
+const dishes = useDishes()
+const game = useGame()
 
-await dishes.load();
-onMounted(() => { if (!game.profile.value) game.initProfile(); });
+await dishes.load()
+onMounted(() => {
+  if (!game.profile.value) game.initProfile()
+})
 
 // Story sections pulled from existing story.vue
-const storySections = [
-  { emoji: "🥟", titleKey: "story.introTitle" as const, contentKey: "story.introContent" as const },
-  { emoji: "🏠", titleKey: "story.originTitle" as const, contentKey: "story.originContent" as const },
-  { emoji: "🐳", titleKey: "story.mascotTitle" as const, contentKey: "story.mascotContent" as const },
-  { emoji: "❤️", titleKey: "story.valuesTitle" as const, contentKey: "story.valuesContent" as const },
-];
+const _storySections = [
+  { emoji: '🥟', titleKey: 'story.introTitle' as const, contentKey: 'story.introContent' as const },
+  {
+    emoji: '🏠',
+    titleKey: 'story.originTitle' as const,
+    contentKey: 'story.originContent' as const,
+  },
+  {
+    emoji: '🐳',
+    titleKey: 'story.mascotTitle' as const,
+    contentKey: 'story.mascotContent' as const,
+  },
+  {
+    emoji: '❤️',
+    titleKey: 'story.valuesTitle' as const,
+    contentKey: 'story.valuesContent' as const,
+  },
+]
 
 // Proof points from home.vue
-const features = [
-  { icon: "🥟", titleKey: "home.featureHandmadeTitle" as const },
-  { icon: "🔥", titleKey: "home.featureFreshTitle" as const },
-  { icon: "❤️", titleKey: "home.featureLoveTitle" as const },
-];
+const _features = [
+  { icon: '🥟', titleKey: 'home.featureHandmadeTitle' as const },
+  { icon: '🔥', titleKey: 'home.featureFreshTitle' as const },
+  { icon: '❤️', titleKey: 'home.featureLoveTitle' as const },
+]
 
 // Featured dishes for the menu section preview
-const featuredItems = computed(() =>
-  dishes.availableItems.value.filter((i) => i.isFeatured).slice(0, 4),
-);
+const _featuredItems = computed(() =>
+  dishes.availableItems.value.filter(i => i.isFeatured).slice(0, 4),
+)
 
-function handleAdd(item: MenuItem) {
+function _handleAdd(_item: MenuItem) {
   // Quick add — could wire to cart later
 }
 </script>

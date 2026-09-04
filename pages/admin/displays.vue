@@ -4,53 +4,79 @@
 // register/archive screens; open the section composer. Faithful port of the
 // reference admin/displays.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
 
-definePageMeta({ layout: "admin" });
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+definePageMeta({ layout: 'admin' })
+const auth = useAuth()
+const _locale = useLocale()
+const router = useRouter()
 
-onMounted(async () => { await auth.fetchMe(); if (!auth.isAuthenticated.value) router.push("/admin/login"); });
+onMounted(async () => {
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
-interface Screen { slug: string; title: string; subtitle: string | null; defaultCategory: string | null; isTvScreen: boolean; archived: boolean; createdAt: number }
-
-const { data, refresh } = await useFetch<{ screens: Screen[]; categories: { name: string }[] }>("/api/admin/displays");
-const screens = computed(() => data.value?.screens ?? []);
-const categories = computed(() => data.value?.categories ?? []);
-
-const active = computed(() => screens.value.filter((s) => !s.archived));
-const archived = computed(() => screens.value.filter((s) => s.archived));
-
-// New screen form
-const showForm = ref(false);
-const newSlug = ref("");
-const newTitle = ref("");
-const newSubtitle = ref("");
-const newCategory = ref("");
-const submitting = ref(false);
-const successSlug = ref<string | null>(null);
-const slugValid = computed(() => /^tv-[a-z0-9-]+$/.test(newSlug.value));
-
-async function submitNew() {
-  if (!slugValid.value || !newTitle.value.trim() || !newCategory.value) return;
-  submitting.value = true;
-  try {
-    await $fetch("/api/admin/displays", { method: "POST", body: {
-      slug: newSlug.value, title: newTitle.value.trim(), subtitle: newSubtitle.value.trim() || null,
-      defaultCategory: newCategory.value,
-    }});
-    successSlug.value = newSlug.value;
-    showForm.value = false;
-    newSlug.value = ""; newTitle.value = ""; newSubtitle.value = ""; newCategory.value = "";
-    await refresh();
-  } finally { submitting.value = false; }
+interface Screen {
+  slug: string
+  title: string
+  subtitle: string | null
+  defaultCategory: string | null
+  isTvScreen: boolean
+  archived: boolean
+  createdAt: number
 }
 
-async function toggleArchive(s: Screen) {
-  await $fetch(`/api/admin/displays/${s.slug}`, { method: "PATCH", body: { archived: !s.archived } });
-  await refresh();
+const { data, refresh } = await useFetch<{ screens: Screen[]; categories: { name: string }[] }>(
+  '/api/admin/displays',
+)
+const screens = computed(() => data.value?.screens ?? [])
+const _categories = computed(() => data.value?.categories ?? [])
+
+const _active = computed(() => screens.value.filter(s => !s.archived))
+const _archived = computed(() => screens.value.filter(s => s.archived))
+
+// New screen form
+const showForm = ref(false)
+const newSlug = ref('')
+const newTitle = ref('')
+const newSubtitle = ref('')
+const newCategory = ref('')
+const submitting = ref(false)
+const successSlug = ref<string | null>(null)
+const slugValid = computed(() => /^tv-[a-z0-9-]+$/.test(newSlug.value))
+
+async function _submitNew() {
+  if (!slugValid.value || !newTitle.value.trim() || !newCategory.value) return
+  submitting.value = true
+  try {
+    await $fetch('/api/admin/displays', {
+      method: 'POST',
+      body: {
+        slug: newSlug.value,
+        title: newTitle.value.trim(),
+        subtitle: newSubtitle.value.trim() || null,
+        defaultCategory: newCategory.value,
+      },
+    })
+    successSlug.value = newSlug.value
+    showForm.value = false
+    newSlug.value = ''
+    newTitle.value = ''
+    newSubtitle.value = ''
+    newCategory.value = ''
+    await refresh()
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function _toggleArchive(s: Screen) {
+  await $fetch(`/api/admin/displays/${s.slug}`, {
+    method: 'PATCH',
+    body: { archived: !s.archived },
+  })
+  await refresh()
 }
 </script>
 

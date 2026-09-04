@@ -3,21 +3,24 @@
 // LayoutDimSumGrid — checkbox-style grid with item numbers, the classic dim-sum
 // order-sheet look. Preview renderer for the admin layout page.
 // ============================================================================
-import type { Category, MenuItem } from "~/utils/types.ts";
+import type { Category, MenuItem } from '~/utils/types.ts'
 
 const props = defineProps<{
-  categories: (Category & { items: MenuItem[] })[];
+  categories: (Category & { items: MenuItem[] })[]
   config: {
-    columnsPerRow?: number; showImages?: boolean; categoryStyle?: "header" | "tabs" | "colored";
-    showItemNumbers?: boolean; showCheckboxes?: boolean;
-  };
-  interactive?: boolean;
-}>();
+    columnsPerRow?: number
+    showImages?: boolean
+    categoryStyle?: 'header' | 'tabs' | 'colored'
+    showItemNumbers?: boolean
+    showCheckboxes?: boolean
+  }
+  interactive?: boolean
+}>()
 
-const emit = defineEmits<{ select: [item: MenuItem] }>();
+const _emit = defineEmits<{ select: [item: MenuItem] }>()
 
-const cols = computed(() => props.config.columnsPerRow || 2);
-const price = (p: number) => `${p} Kč`;
+const _cols = computed(() => props.config.columnsPerRow || 2)
+const _price = (p: number) => `${p} Kč`
 </script>
 
 <template>

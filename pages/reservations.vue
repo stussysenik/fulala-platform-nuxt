@@ -3,166 +3,245 @@
 // Public reservations — table / space / manage tabs. Faithful port of the
 // reference /reservations (web-site). Posts to /api/reservations.
 // ============================================================================
-import { useLocale } from "~/composables/useLocale.ts";
-import type { SlotAvailability, SpaceBlockAvailability } from "~/utils/types.ts";
+import { useLocale } from '~/composables/useLocale.ts'
+import type { SlotAvailability, SpaceBlockAvailability } from '~/utils/types.ts'
 
-definePageMeta({ layout: "default" });
-const locale = useLocale();
+definePageMeta({ layout: 'default' })
+const locale = useLocale()
 
-type Tab = "table" | "space" | "manage";
-const activeTab = ref<Tab>("table");
-const inputClass = "w-full rounded-lg border px-3 py-2 outline-none transition-colors";
-const today = new Date().toISOString().split("T")[0];
+type Tab = 'table' | 'space' | 'manage'
+const _activeTab = ref<Tab>('table')
+const _inputClass = 'w-full rounded-lg border px-3 py-2 outline-none transition-colors'
+const today = new Date().toISOString().split('T')[0]
 
 // table form — live slot availability (ports reference getAvailableSlots).
-const selectedDate = ref(today);
-const selectedTime = ref("");
-const partySize = ref(2);
-const tableForm = reactive({ guestName: "", phone: "", email: "", specialRequests: "" });
-const slots = ref<SlotAvailability[]>([]);
-const loadingSlots = ref(false);
+const selectedDate = ref(today)
+const selectedTime = ref('')
+const partySize = ref(2)
+const tableForm = reactive({ guestName: '', phone: '', email: '', specialRequests: '' })
+const slots = ref<SlotAvailability[]>([])
+const loadingSlots = ref(false)
 
 async function loadSlots() {
-  if (!selectedDate.value) return;
-  loadingSlots.value = true;
+  if (!selectedDate.value) return
+  loadingSlots.value = true
   try {
-    const res = await $fetch<{ slots: SlotAvailability[] }>("/api/reservations/availability", {
+    const res = await $fetch<{ slots: SlotAvailability[] }>('/api/reservations/availability', {
       query: { date: selectedDate.value, partySize: partySize.value },
-    });
-    slots.value = res.slots;
+    })
+    slots.value = res.slots
     // Clear a selected time if it just became unavailable.
-    if (selectedTime.value && !slots.value.some((s) => s.time === selectedTime.value && s.available)) {
-      selectedTime.value = "";
+    if (
+      selectedTime.value &&
+      !slots.value.some(s => s.time === selectedTime.value && s.available)
+    ) {
+      selectedTime.value = ''
     }
-  } catch { slots.value = []; }
-  finally { loadingSlots.value = false };
+  } catch {
+    slots.value = []
+  } finally {
+    loadingSlots.value = false
+  }
 }
 
 // React to date / party-size changes (reference re-queries on both).
-watch([selectedDate, partySize], loadSlots, { immediate: true });
+watch([selectedDate, partySize], loadSlots, { immediate: true })
 
 // space form — live block availability (ports reference getSpaceAvailability).
-const spaceDate = ref(today);
-const selectedBlock = ref("");
-const spacePartySize = ref(10);
-const eventType = ref("");
-const spaceForm = reactive({ guestName: "", phone: "", email: "", specialRequests: "" });
-const spaceBlocks = ref<SpaceBlockAvailability[]>([]);
-const loadingBlocks = ref(false);
+const spaceDate = ref(today)
+const selectedBlock = ref('')
+const spacePartySize = ref(10)
+const eventType = ref('')
+const spaceForm = reactive({ guestName: '', phone: '', email: '', specialRequests: '' })
+const spaceBlocks = ref<SpaceBlockAvailability[]>([])
+const loadingBlocks = ref(false)
 
-const SPACE_BLOCK_LABELS: Record<string, string> = {
-  morning: "11:00 – 15:00",
-  afternoon: "15:00 – 18:00",
-  evening: "18:00 – 22:00",
-  full_day: "11:00 – 22:00",
-};
+const _SPACE_BLOCK_LABELS: Record<string, string> = {
+  morning: '11:00 – 15:00',
+  afternoon: '15:00 – 18:00',
+  evening: '18:00 – 22:00',
+  full_day: '11:00 – 22:00',
+}
 
 async function loadBlocks() {
-  if (!spaceDate.value) return;
-  loadingBlocks.value = true;
+  if (!spaceDate.value) return
+  loadingBlocks.value = true
   try {
-    const res = await $fetch<{ blocks: SpaceBlockAvailability[] }>("/api/reservations/space", {
+    const res = await $fetch<{ blocks: SpaceBlockAvailability[] }>('/api/reservations/space', {
       query: { date: spaceDate.value },
-    });
-    spaceBlocks.value = res.blocks;
-    if (selectedBlock.value && !spaceBlocks.value.some((b) => b.id === selectedBlock.value && b.available)) {
-      selectedBlock.value = "";
+    })
+    spaceBlocks.value = res.blocks
+    if (
+      selectedBlock.value &&
+      !spaceBlocks.value.some(b => b.id === selectedBlock.value && b.available)
+    ) {
+      selectedBlock.value = ''
     }
-  } catch { spaceBlocks.value = []; }
-  finally { loadingBlocks.value = false };
+  } catch {
+    spaceBlocks.value = []
+  } finally {
+    loadingBlocks.value = false
+  }
 }
 
-watch(spaceDate, loadBlocks, { immediate: true });
+watch(spaceDate, loadBlocks, { immediate: true })
 
 // Status badge helpers (reference getStatusLabel / getStatusColor).
-function statusColor(status: string) {
-  if (status === "confirmed") return "bg-green-100 text-green-800";
-  if (status === "pending") return "bg-yellow-100 text-yellow-800";
-  if (status === "cancelled" || status === "no_show") return "bg-red-100 text-red-800";
-  if (status === "seated") return "bg-blue-100 text-blue-800";
-  return "bg-neutral-100 text-neutral-800";
+function _statusColor(status: string) {
+  if (status === 'confirmed') return 'bg-green-100 text-green-800'
+  if (status === 'pending') return 'bg-yellow-100 text-yellow-800'
+  if (status === 'cancelled' || status === 'no_show') return 'bg-red-100 text-red-800'
+  if (status === 'seated') return 'bg-blue-100 text-blue-800'
+  return 'bg-neutral-100 text-neutral-800'
 }
-function statusLabel(status: string) {
-  const key = `reservations.manageStatus${status.charAt(0).toUpperCase() + status.slice(1)}`;
-  const t = locale.t(key);
-  return t === key ? status : t;
+function _statusLabel(status: string) {
+  const key = `reservations.manageStatus${status.charAt(0).toUpperCase() + status.slice(1)}`
+  const t = locale.t(key)
+  return t === key ? status : t
 }
 
 // manage form
-const lookupPhone = ref("");
-const lookupResults = ref<any[] | null>(null);
-const lookingUp = ref(false);
-const cancellingId = ref<string | null>(null);
-const cancelSuccess = ref("");
+const lookupPhone = ref('')
+const lookupResults = ref<any[] | null>(null)
+const lookingUp = ref(false)
+const cancellingId = ref<string | null>(null)
+const cancelSuccess = ref('')
 
-const submitted = ref(false);
-const submitting = ref(false);
-const error = ref("");
-const confirmation = ref<{ type: Tab; guestName: string; date: string; time: string; endTime?: string; partySize: number } | null>(null);
+const submitted = ref(false)
+const submitting = ref(false)
+const error = ref('')
+const confirmation = ref<{
+  type: Tab
+  guestName: string
+  date: string
+  time: string
+  endTime?: string
+  partySize: number
+} | null>(null)
 
-function formatDate(d: string) {
-  return new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+function _formatDate(d: string) {
+  return new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
 }
 
-async function handleTableSubmit() {
-  error.value = "";
-  if (!selectedTime.value) { error.value = "Please select a time slot"; return; }
-  submitting.value = true;
+async function _handleTableSubmit() {
+  error.value = ''
+  if (!selectedTime.value) {
+    error.value = 'Please select a time slot'
+    return
+  }
+  submitting.value = true
   try {
-    await $fetch("/api/reservations", { method: "POST", body: {
-      reservationType: "table", guestName: tableForm.guestName, phone: tableForm.phone,
-      email: tableForm.email || undefined, partySize: partySize.value, date: selectedDate.value,
-      timeSlot: selectedTime.value, specialRequests: tableForm.specialRequests || undefined,
-    }});
-    confirmation.value = { type: "table", guestName: tableForm.guestName, date: selectedDate.value, time: selectedTime.value, partySize: partySize.value };
-    submitted.value = true;
-  } catch { error.value = "Failed to create reservation. Please try again."; }
-  finally { submitting.value = false; }
+    await $fetch('/api/reservations', {
+      method: 'POST',
+      body: {
+        reservationType: 'table',
+        guestName: tableForm.guestName,
+        phone: tableForm.phone,
+        email: tableForm.email || undefined,
+        partySize: partySize.value,
+        date: selectedDate.value,
+        timeSlot: selectedTime.value,
+        specialRequests: tableForm.specialRequests || undefined,
+      },
+    })
+    confirmation.value = {
+      type: 'table',
+      guestName: tableForm.guestName,
+      date: selectedDate.value,
+      time: selectedTime.value,
+      partySize: partySize.value,
+    }
+    submitted.value = true
+  } catch {
+    error.value = 'Failed to create reservation. Please try again.'
+  } finally {
+    submitting.value = false
+  }
 }
 
-async function handleSpaceSubmit() {
-  error.value = "";
-  if (!selectedBlock.value || !eventType.value) { error.value = "Please select a time block and event type"; return; }
-  const block = spaceBlocks.value.find((b) => b.id === selectedBlock.value);
-  if (!block) return;
-  submitting.value = true;
+async function _handleSpaceSubmit() {
+  error.value = ''
+  if (!selectedBlock.value || !eventType.value) {
+    error.value = 'Please select a time block and event type'
+    return
+  }
+  const block = spaceBlocks.value.find(b => b.id === selectedBlock.value)
+  if (!block) return
+  submitting.value = true
   try {
-    await $fetch("/api/reservations", { method: "POST", body: {
-      reservationType: "space", guestName: spaceForm.guestName, phone: spaceForm.phone,
-      email: spaceForm.email || undefined, partySize: spacePartySize.value, date: spaceDate.value,
-      timeSlot: block.start, endTime: block.end, eventType: eventType.value,
-      specialRequests: spaceForm.specialRequests || undefined,
-    }});
-    confirmation.value = { type: "space", guestName: spaceForm.guestName, date: spaceDate.value, time: block.start, endTime: block.end, partySize: spacePartySize.value };
-    submitted.value = true;
-  } catch { error.value = "Failed to create booking. Please try again."; }
-  finally { submitting.value = false; }
+    await $fetch('/api/reservations', {
+      method: 'POST',
+      body: {
+        reservationType: 'space',
+        guestName: spaceForm.guestName,
+        phone: spaceForm.phone,
+        email: spaceForm.email || undefined,
+        partySize: spacePartySize.value,
+        date: spaceDate.value,
+        timeSlot: block.start,
+        endTime: block.end,
+        eventType: eventType.value,
+        specialRequests: spaceForm.specialRequests || undefined,
+      },
+    })
+    confirmation.value = {
+      type: 'space',
+      guestName: spaceForm.guestName,
+      date: spaceDate.value,
+      time: block.start,
+      endTime: block.end,
+      partySize: spacePartySize.value,
+    }
+    submitted.value = true
+  } catch {
+    error.value = 'Failed to create booking. Please try again.'
+  } finally {
+    submitting.value = false
+  }
 }
 
 async function handleLookup() {
-  if (!lookupPhone.value.trim()) return;
-  lookingUp.value = true;
+  if (!lookupPhone.value.trim()) return
+  lookingUp.value = true
   try {
-    const res = await $fetch<any[]>("/api/reservations", { query: { phone: lookupPhone.value.trim() } });
-    const todayIso = new Date().toISOString().split("T")[0];
-    lookupResults.value = res.filter((r) => r.date >= todayIso && r.status !== "completed").sort((a, b) => a.date.localeCompare(b.date));
-  } catch { lookupResults.value = []; }
-  finally { lookingUp.value = false; }
+    const res = await $fetch<any[]>('/api/reservations', {
+      query: { phone: lookupPhone.value.trim() },
+    })
+    const todayIso = new Date().toISOString().split('T')[0]
+    lookupResults.value = res
+      .filter(r => r.date >= todayIso && r.status !== 'completed')
+      .sort((a, b) => a.date.localeCompare(b.date))
+  } catch {
+    lookupResults.value = []
+  } finally {
+    lookingUp.value = false
+  }
 }
 
-async function handleCancel(id: string) {
-  if (!confirm(locale.t("reservations.manageCancelConfirm"))) return;
-  cancellingId.value = id;
+async function _handleCancel(id: string) {
+  if (!confirm(locale.t('reservations.manageCancelConfirm'))) return
+  cancellingId.value = id
   try {
-    await $fetch(`/api/reservations/${id}`, { method: "PATCH", body: { status: "cancelled" } });
-    cancelSuccess.value = locale.t("reservations.manageCancelled");
-    await handleLookup();
-  } finally { cancellingId.value = null; }
+    await $fetch(`/api/reservations/${id}`, { method: 'PATCH', body: { status: 'cancelled' } })
+    cancelSuccess.value = locale.t('reservations.manageCancelled')
+    await handleLookup()
+  } finally {
+    cancellingId.value = null
+  }
 }
 
-function resetAll() {
-  submitted.value = false; confirmation.value = null; error.value = "";
-  selectedTime.value = ""; selectedBlock.value = ""; eventType.value = "";
+function _resetAll() {
+  submitted.value = false
+  confirmation.value = null
+  error.value = ''
+  selectedTime.value = ''
+  selectedBlock.value = ''
+  eventType.value = ''
 }
 </script>
 

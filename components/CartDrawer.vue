@@ -1,108 +1,120 @@
 <script setup lang="ts">
 // Cart drawer — premium slide-up cart with smooth checkout flow.
-import { ref, watch } from "vue";
-import { useCart } from "~/composables/useCart.ts";
-import { useGame } from "~/composables/useGame.ts";
-import { useGameBus } from "~/composables/useGameBus.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import { useTableSession } from "~/composables/useTableSession.ts";
-import { useActor } from "~/composables/useActor.ts";
+import { ref, watch } from 'vue'
+import { useActor } from '~/composables/useActor.ts'
+import { useCart } from '~/composables/useCart.ts'
+import { useGame } from '~/composables/useGame.ts'
+import { useGameBus } from '~/composables/useGameBus.ts'
+import { useLocale } from '~/composables/useLocale.ts'
+import { useTableSession } from '~/composables/useTableSession.ts'
 
-const props = defineProps<{ open: boolean }>();
-const emit = defineEmits<{ close: [] }>();
+const props = defineProps<{ open: boolean }>()
+const emit = defineEmits<{ close: [] }>()
 
-const cart = useCart();
-const game = useGame();
-const gameBus = useGameBus();
-const actor = useActor();
-const locale = useLocale();
-const tableSession = useTableSession();
-const router = useRouter();
+const cart = useCart()
+const game = useGame()
+const gameBus = useGameBus()
+const actor = useActor()
+const _locale = useLocale()
+const tableSession = useTableSession()
+const router = useRouter()
 
-const placing = ref(false);
-const done = ref(false);
-const orderNumber = ref<string | null>(null);
-const orderNote = ref("");
-const editingNoteLine = ref<string | null>(null);
-const noteDraft = ref("");
-const error = ref<string | null>(null);
+const placing = ref(false)
+const done = ref(false)
+const orderNumber = ref<string | null>(null)
+const orderNote = ref('')
+const editingNoteLine = ref<string | null>(null)
+const noteDraft = ref('')
+const error = ref<string | null>(null)
 
 // Payment states
-const paymentStep = ref<"idle" | "processing" | "success" | "error">("idle");
+const paymentStep = ref<'idle' | 'processing' | 'success' | 'error'>('idle')
 
-function startEditNote(lineId: string, current?: string) {
-  editingNoteLine.value = lineId;
-  noteDraft.value = current ?? "";
+function _startEditNote(lineId: string, current?: string) {
+  editingNoteLine.value = lineId
+  noteDraft.value = current ?? ''
 }
 
-function saveNote(lineId: string) {
-  cart.setLineNote(lineId, noteDraft.value);
-  editingNoteLine.value = null;
-  noteDraft.value = "";
+function _saveNote(lineId: string) {
+  cart.setLineNote(lineId, noteDraft.value)
+  editingNoteLine.value = null
+  noteDraft.value = ''
 }
 
-function cancelEditNote() {
-  editingNoteLine.value = null;
-  noteDraft.value = "";
+function _cancelEditNote() {
+  editingNoteLine.value = null
+  noteDraft.value = ''
 }
 
 // Close on escape
-watch(() => props.open, (val) => {
-  if (val) {
-    done.value = false;
-    paymentStep.value = "idle";
-    orderNumber.value = null;
-    error.value = null;
-  }
-});
+watch(
+  () => props.open,
+  val => {
+    if (val) {
+      done.value = false
+      paymentStep.value = 'idle'
+      orderNumber.value = null
+      error.value = null
+    }
+  },
+)
 
-async function checkout() {
-  if (cart.count.value === 0 || placing.value) return;
-  placing.value = true;
-  paymentStep.value = "processing";
-  error.value = null;
+async function _checkout() {
+  if (cart.count.value === 0 || placing.value) return
+  placing.value = true
+  paymentStep.value = 'processing'
+  error.value = null
 
   try {
-    const categories = new Set(cart.lines.value.map((l) => l.menuItemId));
-    const result = await $fetch("/api/order", {
-      method: "POST",
+    const categories = new Set(cart.lines.value.map(l => l.menuItemId))
+    const result = await $fetch('/api/order', {
+      method: 'POST',
       body: {
-        orderType: "dine_in",
-        channel: "qr",
+        orderType: 'dine_in',
+        channel: 'qr',
         tableToken: tableSession.token.value || undefined,
         note: orderNote.value || undefined,
-        lines: cart.lines.value.map((l) => ({
-          menuItemId: l.menuItemId, quantity: l.quantity, options: l.options, note: l.note,
+        lines: cart.lines.value.map(l => ({
+          menuItemId: l.menuItemId,
+          quantity: l.quantity,
+          options: l.options,
+          note: l.note,
         })),
       },
-    });
-    await game.awardOrder(cart.lines.value.length, result.total, categories.size);
+    })
+    await game.awardOrder(cart.lines.value.length, result.total, categories.size)
     gameBus.emit(
-      actor.actor.value?.id ?? "guest-anon",
-      actor.role.value ?? "guest",
-      "place_order",
+      actor.actor.value?.id ?? 'guest-anon',
+      actor.role.value ?? 'guest',
+      'place_order',
       result.orderId,
-      actor.store.value?.id ?? "store-main",
-      { xpDelta: Math.floor(result.total / 10), message: `Order placed: ${result.orderId.slice(0, 8)}` },
-    );
-    orderNumber.value = result.orderId.slice(0, 8);
-    paymentStep.value = "success";
-    cart.clear();
-    done.value = true;
+      actor.store.value?.id ?? 'store-main',
+      {
+        xpDelta: Math.floor(result.total / 10),
+        message: `Order placed: ${result.orderId.slice(0, 8)}`,
+      },
+    )
+    orderNumber.value = result.orderId.slice(0, 8)
+    paymentStep.value = 'success'
+    cart.clear()
+    done.value = true
     setTimeout(() => {
-      done.value = false;
-      paymentStep.value = "idle";
-      orderNumber.value = null;
-      orderNote.value = "";
-      emit("close");
-      router.push(`/order/${result.orderId}`);
-    }, 2500);
+      done.value = false
+      paymentStep.value = 'idle'
+      orderNumber.value = null
+      orderNote.value = ''
+      emit('close')
+      router.push(`/order/${result.orderId}`)
+    }, 2500)
   } catch (e: any) {
-    paymentStep.value = "error";
-    error.value = e?.data?.statusMessage || e?.message || "Order failed — please try again";
-    setTimeout(() => { paymentStep.value = "idle"; error.value = null; }, 3000);
+    paymentStep.value = 'error'
+    error.value = e?.data?.statusMessage || e?.message || 'Order failed — please try again'
+    setTimeout(() => {
+      paymentStep.value = 'idle'
+      error.value = null
+    }, 3000)
   } finally {
-    placing.value = false;
+    placing.value = false
   }
 }
 </script>

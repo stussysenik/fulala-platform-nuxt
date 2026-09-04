@@ -3,31 +3,35 @@
 // LayoutTraditionalChinese — ornamental dim-sum order sheet with a decorative
 // header and color scheme. Preview renderer for the admin layout page.
 // ============================================================================
-import type { Category, MenuItem } from "~/utils/types.ts";
+import type { Category, MenuItem } from '~/utils/types.ts'
 
 const props = defineProps<{
-  categories: (Category & { items: MenuItem[] })[];
+  categories: (Category & { items: MenuItem[] })[]
   config: {
-    columnsPerRow?: number; showImages?: boolean; categoryStyle?: "header" | "tabs" | "colored";
-    showItemNumbers?: boolean; showCheckboxes?: boolean; showQuantityInput?: boolean;
-    colorScheme?: "classic-red" | "jade-green" | "gold";
-  };
-  interactive?: boolean;
-}>();
+    columnsPerRow?: number
+    showImages?: boolean
+    categoryStyle?: 'header' | 'tabs' | 'colored'
+    showItemNumbers?: boolean
+    showCheckboxes?: boolean
+    showQuantityInput?: boolean
+    colorScheme?: 'classic-red' | 'jade-green' | 'gold'
+  }
+  interactive?: boolean
+}>()
 
-const emit = defineEmits<{ select: [item: MenuItem] }>();
+const _emit = defineEmits<{ select: [item: MenuItem] }>()
 
-const scheme = computed(() => {
-  const s = props.config.colorScheme || "classic-red";
-  return ({
-    "classic-red": { accent: "#b91c1c", bg: "#fff7ed", border: "#fed7aa", ornament: "龍" },
-    "jade-green": { accent: "#15803d", bg: "#f0fdf4", border: "#bbf7d0", ornament: "鳳" },
-    "gold": { accent: "#a16207", bg: "#fffbeb", border: "#fde68a", ornament: "福" },
-  })[s];
-});
+const _scheme = computed(() => {
+  const s = props.config.colorScheme || 'classic-red'
+  return {
+    'classic-red': { accent: '#b91c1c', bg: '#fff7ed', border: '#fed7aa', ornament: '龍' },
+    'jade-green': { accent: '#15803d', bg: '#f0fdf4', border: '#bbf7d0', ornament: '鳳' },
+    gold: { accent: '#a16207', bg: '#fffbeb', border: '#fde68a', ornament: '福' },
+  }[s]
+})
 
-const price = (p: number) => `${p} Kč`;
-const bannerTitle = "點心菜單";
+const _price = (p: number) => `${p} Kč`
+const _bannerTitle = '點心菜單'
 </script>
 
 <template>

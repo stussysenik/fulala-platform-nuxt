@@ -3,27 +3,35 @@
 // Admin analytics — popular items + order stats. Faithful port of the reference
 // /admin/analytics. Wires to /api/analytics.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
 
-definePageMeta({ layout: "admin" });
+definePageMeta({ layout: 'admin' })
 
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+const auth = useAuth()
+const _locale = useLocale()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
-interface PopularItem { menuItemId: string; name: string; unitsSold: number; revenue: number }
-interface AnalyticsData { popular: PopularItem[]; stats: { totalOrders: number; totalEvents: number; avgChainLength: number } }
+interface PopularItem {
+  menuItemId: string
+  name: string
+  unitsSold: number
+  revenue: number
+}
+interface AnalyticsData {
+  popular: PopularItem[]
+  stats: { totalOrders: number; totalEvents: number; avgChainLength: number }
+}
 
-const { data } = await useFetch<AnalyticsData>("/api/analytics");
+const { data } = await useFetch<AnalyticsData>('/api/analytics')
 
-function formatRevenue(czk: number): string {
-  return `${czk} Kč`;
+function _formatRevenue(czk: number): string {
+  return `${czk} Kč`
 }
 </script>
 

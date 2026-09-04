@@ -6,74 +6,79 @@
 // MenuItem.optionGroups model (OptionGroup[]), self-contained validation so
 // "the button enabled" and "the server accepts" can never disagree.
 // ============================================================================
-import { ref, computed } from "vue";
-import type { MenuItem, OptionGroup, OrderLineOption } from "~/utils/types.ts";
-import { useLocale } from "~/composables/useLocale.ts";
+import { computed, ref } from 'vue'
+import { useLocale } from '~/composables/useLocale.ts'
+import type { MenuItem, OptionGroup, OrderLineOption } from '~/utils/types.ts'
 
-const props = defineProps<{ item: MenuItem; isOpen: boolean }>();
-const emit = defineEmits<{ close: []; addToOrder: [payload: { item: MenuItem; quantity: number; options: OrderLineOption[] }] }>();
+const props = defineProps<{ item: MenuItem; isOpen: boolean }>()
+const emit = defineEmits<{
+  close: []
+  addToOrder: [payload: { item: MenuItem; quantity: number; options: OrderLineOption[] }]
+}>()
 
-const locale = useLocale();
-const quantity = ref(1);
+const _locale = useLocale()
+const quantity = ref(1)
 // group key → picked value (single) or values (multi)
-const selections = ref<Record<string, string | string[]>>({});
+const selections = ref<Record<string, string | string[]>>({})
 
 const groups = computed(() => {
-  const list = props.item.optionGroups ?? [];
-  return [...list].sort((a, b) => Number(b.required) - Number(a.required));
-});
+  const list = props.item.optionGroups ?? []
+  return [...list].sort((a, b) => Number(b.required) - Number(a.required))
+})
 
 // --- validation ----------------------------------------------------------
-function groupStatus(g: OptionGroup): "ok" | "missing" {
-  const sel = selections.value[g.key];
-  if (g.multi) return Array.isArray(sel) && sel.length > 0 ? "ok" : "missing";
-  return typeof sel === "string" && sel !== "" ? "ok" : "missing";
+function groupStatus(g: OptionGroup): 'ok' | 'missing' {
+  const sel = selections.value[g.key]
+  if (g.multi) return Array.isArray(sel) && sel.length > 0 ? 'ok' : 'missing'
+  return typeof sel === 'string' && sel !== '' ? 'ok' : 'missing'
 }
 
-const missingGroups = computed(() => groups.value.filter((g) => g.required && groupStatus(g) === "missing"));
-const canAdd = computed(() => missingGroups.value.length === 0);
+const missingGroups = computed(() =>
+  groups.value.filter(g => g.required && groupStatus(g) === 'missing'),
+)
+const canAdd = computed(() => missingGroups.value.length === 0)
 
 // --- picking -------------------------------------------------------------
-function pickSingle(key: string, value: string) {
-  selections.value = { ...selections.value, [key]: selections.value[key] === value ? "" : value };
+function _pickSingle(key: string, value: string) {
+  selections.value = { ...selections.value, [key]: selections.value[key] === value ? '' : value }
 }
-function toggleMulti(key: string, value: string) {
-  const current = Array.isArray(selections.value[key]) ? (selections.value[key] as string[]) : [];
+function _toggleMulti(key: string, value: string) {
+  const current = Array.isArray(selections.value[key]) ? (selections.value[key] as string[]) : []
   selections.value = {
     ...selections.value,
-    [key]: current.includes(value) ? current.filter((v) => v !== value) : [...current, value],
-  };
+    [key]: current.includes(value) ? current.filter(v => v !== value) : [...current, value],
+  }
 }
-function isPicked(key: string, value: string): boolean {
-  const sel = selections.value[key];
-  return Array.isArray(sel) ? sel.includes(value) : sel === value;
-}
-
-function labelForGroup(g: OptionGroup): string {
-  return g.label ?? g.key.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase());
+function _isPicked(key: string, value: string): boolean {
+  const sel = selections.value[key]
+  return Array.isArray(sel) ? sel.includes(value) : sel === value
 }
 
-function handleClose() {
-  emit("close");
+function _labelForGroup(g: OptionGroup): string {
+  return g.label ?? g.key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase())
 }
 
-function handleAddToOrder() {
-  if (!canAdd.value) return;
-  const options: OrderLineOption[] = [];
+function _handleClose() {
+  emit('close')
+}
+
+function _handleAddToOrder() {
+  if (!canAdd.value) return
+  const options: OrderLineOption[] = []
   for (const g of groups.value) {
-    const sel = selections.value[g.key];
+    const sel = selections.value[g.key]
     if (g.multi && Array.isArray(sel)) {
-      for (const v of sel) options.push({ groupKey: g.key, value: v });
-    } else if (typeof sel === "string" && sel !== "") {
-      options.push({ groupKey: g.key, value: sel });
+      for (const v of sel) options.push({ groupKey: g.key, value: v })
+    } else if (typeof sel === 'string' && sel !== '') {
+      options.push({ groupKey: g.key, value: sel })
     }
   }
-  emit("addToOrder", { item: props.item, quantity: quantity.value, options });
-  quantity.value = 1;
-  selections.value = {};
+  emit('addToOrder', { item: props.item, quantity: quantity.value, options })
+  quantity.value = 1
+  selections.value = {}
 }
 
-const totalPrice = computed(() => props.item.price * quantity.value);
+const _totalPrice = computed(() => props.item.price * quantity.value)
 </script>
 
 <template>

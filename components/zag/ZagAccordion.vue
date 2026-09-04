@@ -4,25 +4,24 @@
  * Demonstrates the Zag.js pattern: machine → connect → render.
  * Every interactive component follows this: Zag state machine + Ark UI styling.
  */
-import { useMachine, normalizeProps } from "@zag-js/vue";
-import { accordion } from "@zag-js/accordion";
-import { computed } from "vue";
+
+import { accordion } from '@zag-js/accordion'
+import { normalizeProps, useMachine } from '@zag-js/vue'
+import { computed } from 'vue'
 
 const props = defineProps<{
-  items: Array<{ id: string; title: string; subtitle?: string; content: string }>;
-  multiple?: boolean;
-}>();
+  items: Array<{ id: string; title: string; subtitle?: string; content: string }>
+  multiple?: boolean
+}>()
 
 const [state, send] = useMachine(
   accordion.machine({
     id: crypto.randomUUID(),
     multiple: props.multiple ?? false,
   }),
-);
+)
 
-const api = computed(() =>
-  accordion.connect(state.value, send, normalizeProps),
-);
+const _api = computed(() => accordion.connect(state.value, send, normalizeProps))
 </script>
 
 <template>

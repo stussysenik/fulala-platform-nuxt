@@ -4,10 +4,9 @@
 // AllergenLegend.svelte. Static data; primary + secondary (CZ/EN) names,
 // numbered badges in the accent color, indented sub-types.
 // ============================================================================
-import { useLocale } from "~/composables/useLocale.ts";
-import { EU_ALLERGENS } from "~/utils/allergens.ts";
+import { useLocale } from '~/composables/useLocale.ts'
 
-const locale = useLocale();
+const _locale = useLocale()
 </script>
 
 <template>

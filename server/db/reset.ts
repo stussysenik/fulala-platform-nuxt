@@ -3,9 +3,9 @@
 // Run with: pnpm db:reset
 // ============================================================================
 
-import { getDb, closeDb } from "../utils/db.ts";
+import { closeDb, getDb } from '../utils/db.ts'
 
-const db = getDb();
+const db = getDb()
 db.exec(`
   DROP TABLE IF EXISTS order_lines;
   DROP TABLE IF EXISTS payments;
@@ -24,7 +24,7 @@ db.exec(`
   DROP TABLE IF EXISTS menu_items;
   DROP TABLE IF EXISTS categories;
   DROP TABLE IF EXISTS game_profiles;
-`);
+`)
 
-closeDb();
-console.log("✓ Database reset. Run `pnpm db:seed` to populate.");
+closeDb()
+console.log('✓ Database reset. Run `pnpm db:seed` to populate.')

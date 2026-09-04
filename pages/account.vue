@@ -4,100 +4,126 @@
 // view your rewards. This is the customer's view into their Fulala journey —
 // completely separate from the staff admin system.
 // ============================================================================
-import { ref } from "vue";
-import { useGame } from "~/composables/useGame.ts";
-import { useLocale } from "~/composables/useLocale.ts";
+import { ref } from 'vue'
+import { useGame } from '~/composables/useGame.ts'
+import { useLocale } from '~/composables/useLocale.ts'
 
-definePageMeta({ layout: "default" });
+definePageMeta({ layout: 'default' })
 
-const game = useGame();
-const locale = useLocale();
-const router = useRouter();
+const game = useGame()
+const _locale = useLocale()
+const _router = useRouter()
 
-type Mode = "login" | "signup" | "profile";
-const mode = ref<Mode>("login");
+type Mode = 'login' | 'signup' | 'profile'
+const mode = ref<Mode>('login')
 
-const email = ref("");
-const password = ref("");
-const name = ref("");
-const confirmPassword = ref("");
-const error = ref("");
-const submitting = ref(false);
+const email = ref('')
+const password = ref('')
+const name = ref('')
+const confirmPassword = ref('')
+const error = ref('')
+const submitting = ref(false)
 
 onMounted(async () => {
-  await game.loadProfile();
-  const token = localStorage.getItem("fulala_token");
+  await game.loadProfile()
+  const token = localStorage.getItem('fulala_token')
   if (token) {
     try {
-      await $fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } });
-      mode.value = "profile";
+      await $fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } })
+      mode.value = 'profile'
     } catch {
-      mode.value = "login";
+      mode.value = 'login'
     }
   }
-});
+})
 
-async function handleLogin() {
-  if (submitting.value) return;
-  error.value = "";
-  submitting.value = true;
+async function _handleLogin() {
+  if (submitting.value) return
+  error.value = ''
+  submitting.value = true
   try {
-    const res = await $fetch<{ token: string }>("/api/auth/login", {
-      method: "POST", body: { email: email.value, password: password.value },
-    });
-    localStorage.setItem("fulala_token", res.token);
-    await game.loadProfile();
-    mode.value = "profile";
+    const res = await $fetch<{ token: string }>('/api/auth/login', {
+      method: 'POST',
+      body: { email: email.value, password: password.value },
+    })
+    localStorage.setItem('fulala_token', res.token)
+    await game.loadProfile()
+    mode.value = 'profile'
   } catch {
-    error.value = "Invalid email or password";
+    error.value = 'Invalid email or password'
   } finally {
-    submitting.value = false;
+    submitting.value = false
   }
 }
 
-async function handleSignup() {
-  if (submitting.value) return;
-  error.value = "";
-  if (password.value.length < 8) { error.value = "Password must be at least 8 characters"; return; }
-  if (password.value !== confirmPassword.value) { error.value = "Passwords don't match"; return; }
-  if (!name.value.trim()) { error.value = "Name is required"; return; }
-  submitting.value = true;
+async function _handleSignup() {
+  if (submitting.value) return
+  error.value = ''
+  if (password.value.length < 8) {
+    error.value = 'Password must be at least 8 characters'
+    return
+  }
+  if (password.value !== confirmPassword.value) {
+    error.value = "Passwords don't match"
+    return
+  }
+  if (!name.value.trim()) {
+    error.value = 'Name is required'
+    return
+  }
+  submitting.value = true
   try {
-    const res = await $fetch<{ token: string }>("/api/auth/register", {
-      method: "POST",
-      body: { email: email.value, password: password.value, name: name.value.trim(), role: "customer" },
-    });
-    localStorage.setItem("fulala_token", res.token);
-    await game.loadProfile();
-    mode.value = "profile";
+    const res = await $fetch<{ token: string }>('/api/auth/register', {
+      method: 'POST',
+      body: {
+        email: email.value,
+        password: password.value,
+        name: name.value.trim(),
+        role: 'customer',
+      },
+    })
+    localStorage.setItem('fulala_token', res.token)
+    await game.loadProfile()
+    mode.value = 'profile'
   } catch (e: unknown) {
-    const msg = (e as { data?: { message?: string } })?.data?.message ?? "Could not create account";
-    error.value = msg;
+    const msg = (e as { data?: { message?: string } })?.data?.message ?? 'Could not create account'
+    error.value = msg
   } finally {
-    submitting.value = false;
+    submitting.value = false
   }
 }
 
-async function handleLogout() {
-  const token = localStorage.getItem("fulala_token");
+async function _handleLogout() {
+  const token = localStorage.getItem('fulala_token')
   if (token) {
-    try { await $fetch("/api/auth/logout", { method: "POST", headers: { Authorization: `Bearer ${token}` } }); } catch { /* ignore */ }
+    try {
+      await $fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+    } catch {
+      /* ignore */
+    }
   }
-  localStorage.removeItem("fulala_token");
-  game.initProfile();
-  mode.value = "login";
-  email.value = "";
-  password.value = "";
+  localStorage.removeItem('fulala_token')
+  game.initProfile()
+  mode.value = 'login'
+  email.value = ''
+  password.value = ''
 }
 
-const LEVEL_THRESHOLDS = [0, 100, 250, 500, 1000, 2000, 4000, 8000];
+const LEVEL_THRESHOLDS = [0, 100, 250, 500, 1000, 2000, 4000, 8000]
 function xpForLevel(level: number): number {
-  return LEVEL_THRESHOLDS[Math.min(level - 1, LEVEL_THRESHOLDS.length - 1)] ?? (level - 1) * 500;
+  return LEVEL_THRESHOLDS[Math.min(level - 1, LEVEL_THRESHOLDS.length - 1)] ?? (level - 1) * 500
 }
-function xpToNext(profile: { xp: number; level: number }): { current: number; needed: number; pct: number } {
-  const current = profile.xp - xpForLevel(profile.level);
-  const needed = xpForLevel(profile.level + 1) - xpForLevel(profile.level);
-  return { current, needed, pct: Math.min(100, Math.round((current / needed) * 100)) };
+function _xpToNext(profile: { xp: number; level: number }): {
+  current: number
+  needed: number
+  pct: number
+} {
+  const current = profile.xp - xpForLevel(profile.level)
+  const needed = xpForLevel(profile.level + 1) - xpForLevel(profile.level)
+  return { current, needed, pct: Math.min(100, Math.round((current / needed) * 100)) }
 }
 </script>
 

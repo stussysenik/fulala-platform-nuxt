@@ -9,9 +9,9 @@
  *
  * Faithful port of the reference SectionNodeView.svelte.
  */
-import type { SectionNode } from "~/utils/canvas/document.ts";
+import type { SectionNode } from '~/utils/canvas/document.ts'
 
-defineProps<{ node: SectionNode }>();
+defineProps<{ node: SectionNode }>()
 </script>
 
 <template>

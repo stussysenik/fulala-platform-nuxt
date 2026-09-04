@@ -9,43 +9,52 @@
  * component path serves the editor preview, the TV, and the export.
  */
 export interface MenuItemView {
-  id: string;
-  categoryName: string;
-  name: string;
-  nameLocal?: string;
-  nameChinese?: string;
+  id: string
+  categoryName: string
+  name: string
+  nameLocal?: string
+  nameChinese?: string
   /** Display price string already formatted in the active currency. */
-  price: string;
-  imageUrl?: string;
-  allergenCodes?: string[];
-  available: boolean;
-  sortOrder: number;
+  price: string
+  imageUrl?: string
+  allergenCodes?: string[]
+  available: boolean
+  sortOrder: number
 }
 
 export interface CategoryView {
-  name: string;
-  displayName: string;
-  displayNameLocal?: string;
-  subtitle?: string;
+  name: string
+  displayName: string
+  displayNameLocal?: string
+  subtitle?: string
 }
 
 export interface MenuDataSource {
-  categories(): CategoryView[];
-  itemsInCategory(categoryName: string): MenuItemView[];
-  item(id: string): MenuItemView | undefined;
+  categories(): CategoryView[]
+  itemsInCategory(categoryName: string): MenuItemView[]
+  item(id: string): MenuItemView | undefined
 }
 
 /** Fixed data source for tests, Storybook, and offline preview. */
 export class StaticMenuDataSource implements MenuDataSource {
-  private byId: Map<string, MenuItemView>;
-  constructor(private cats: CategoryView[], private items: MenuItemView[]) {
-    this.byId = new Map(items.map((i) => [i.id, i]));
+  private byId: Map<string, MenuItemView>
+  constructor(
+    private cats: CategoryView[],
+    private items: MenuItemView[],
+  ) {
+    this.byId = new Map(items.map(i => [i.id, i]))
   }
-  categories(): CategoryView[] { return this.cats; }
+  categories(): CategoryView[] {
+    return this.cats
+  }
   itemsInCategory(categoryName: string): MenuItemView[] {
-    return this.items.filter((i) => i.categoryName === categoryName).sort((a, b) => a.sortOrder - b.sortOrder);
+    return this.items
+      .filter(i => i.categoryName === categoryName)
+      .sort((a, b) => a.sortOrder - b.sortOrder)
   }
-  item(id: string): MenuItemView | undefined { return this.byId.get(id); }
+  item(id: string): MenuItemView | undefined {
+    return this.byId.get(id)
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -54,11 +63,25 @@ export class StaticMenuDataSource implements MenuDataSource {
 
 /** A category + its items as returned by the port's listMenuByCategory(). */
 export interface LiveMenuCategory {
-  category: { id: string; name: string; displayName: string; displayNameLocal?: string; subtitle?: string };
+  category: {
+    id: string
+    name: string
+    displayName: string
+    displayNameLocal?: string
+    subtitle?: string
+  }
   items: Array<{
-    id: string; name: string; nameLocal?: string; nameChinese?: string;
-    price: number; imageUrl?: string; allergens?: string[]; available?: boolean; isAvailable?: boolean; sortOrder: number;
-  }>;
+    id: string
+    name: string
+    nameLocal?: string
+    nameChinese?: string
+    price: number
+    imageUrl?: string
+    allergens?: string[]
+    available?: boolean
+    isAvailable?: boolean
+    sortOrder: number
+  }>
 }
 
 /**
@@ -70,16 +93,25 @@ export function menuDataSourceFromCategories(
   rows: LiveMenuCategory[],
   formatPrice: (price: number) => string,
 ): MenuDataSource {
-  const cats: CategoryView[] = rows.map((r) => ({
-    name: r.category.name, displayName: r.category.displayName,
-    displayNameLocal: r.category.displayNameLocal, subtitle: r.category.subtitle,
-  }));
-  const items: MenuItemView[] = rows.flatMap((r) =>
-    r.items.map((it) => ({
-      id: it.id, categoryName: r.category.name, name: it.name, nameLocal: it.nameLocal,
-      nameChinese: it.nameChinese, price: formatPrice(it.price), imageUrl: it.imageUrl,
-      allergenCodes: it.allergens, available: it.available ?? it.isAvailable ?? true, sortOrder: it.sortOrder,
+  const cats: CategoryView[] = rows.map(r => ({
+    name: r.category.name,
+    displayName: r.category.displayName,
+    displayNameLocal: r.category.displayNameLocal,
+    subtitle: r.category.subtitle,
+  }))
+  const items: MenuItemView[] = rows.flatMap(r =>
+    r.items.map(it => ({
+      id: it.id,
+      categoryName: r.category.name,
+      name: it.name,
+      nameLocal: it.nameLocal,
+      nameChinese: it.nameChinese,
+      price: formatPrice(it.price),
+      imageUrl: it.imageUrl,
+      allergenCodes: it.allergens,
+      available: it.available ?? it.isAvailable ?? true,
+      sortOrder: it.sortOrder,
     })),
-  );
-  return new StaticMenuDataSource(cats, items);
+  )
+  return new StaticMenuDataSource(cats, items)
 }

@@ -5,29 +5,31 @@
 // serif headline, dishes grouped by category with price leaders, summed
 // à-la-carte value. Inputs on the left are the controls; this is the evidence.
 // ============================================================================
-import { useLocale } from "~/composables/useLocale.ts";
-import type { Category, MenuItem } from "~/utils/types.ts";
+import { useLocale } from '~/composables/useLocale.ts'
+import type { Category, MenuItem } from '~/utils/types.ts'
 
 const props = defineProps<{
-  title: string;
-  subtitle?: string;
-  priceLine?: string;
-  pickedItemIds: string[];
-  menuCategories: { category: Category; items: MenuItem[] }[];
-}>();
+  title: string
+  subtitle?: string
+  priceLine?: string
+  pickedItemIds: string[]
+  menuCategories: { category: Category; items: MenuItem[] }[]
+}>()
 
-const locale = useLocale();
+const _locale = useLocale()
 
-const picked = computed(() => new Set(props.pickedItemIds));
+const picked = computed(() => new Set(props.pickedItemIds))
 const groups = computed(() =>
   props.menuCategories
-    .map((c) => ({
+    .map(c => ({
       label: c.category.displayNameLocal || c.category.displayName,
-      items: c.items.filter((i) => picked.value.has(i.id)),
+      items: c.items.filter(i => picked.value.has(i.id)),
     }))
-    .filter((g) => g.items.length > 0),
-);
-const totalValue = computed(() => groups.value.flatMap((g) => g.items).reduce((s, i) => s + i.price, 0));
+    .filter(g => g.items.length > 0),
+)
+const _totalValue = computed(() =>
+  groups.value.flatMap(g => g.items).reduce((s, i) => s + i.price, 0),
+)
 </script>
 
 <template>

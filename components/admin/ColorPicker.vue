@@ -4,37 +4,43 @@
 // ratio against an optional comparison color. Faithful port of the reference
 // admin/ColorPicker.
 // ============================================================================
-import { useLocale } from "~/composables/useLocale.ts";
+import { useLocale } from '~/composables/useLocale.ts'
 
-const props = defineProps<{ value: string; label: string; contrastWith?: string }>();
-const emit = defineEmits<{ change: [value: string] }>();
-const locale = useLocale();
+const props = defineProps<{ value: string; label: string; contrastWith?: string }>()
+const emit = defineEmits<{ change: [value: string] }>()
+const locale = useLocale()
 
 function hexToRgb(hex: string) {
-  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return m ? { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) } : null;
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex)
+  return m ? { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) } : null
 }
 function luminance(hex: number) {
-  const rgb = hexToRgb(hex);
-  if (!rgb) return 0;
-  const c = [rgb.r, rgb.g, rgb.b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
-  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const rgb = hexToRgb(hex)
+  if (!rgb) return 0
+  const c = [rgb.r, rgb.g, rgb.b].map(v => {
+    v /= 255
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
 }
 const contrastRatio = computed(() => {
-  if (!props.contrastWith) return null;
-  const l1 = luminance(props.value), l2 = luminance(props.contrastWith);
-  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-});
-const contrastLevel = computed(() => {
-  const r = contrastRatio.value;
-  if (r == null) return null;
-  if (r >= 7) return { label: "AAA", cls: "excellent", pass: true };
-  if (r >= 4.5) return { label: "AA", cls: "good", pass: true };
-  if (r >= 3) return { label: "AA Large", cls: "fair", pass: true };
-  return { label: locale.t("admin.atColorFail"), cls: "poor", pass: false };
-});
+  if (!props.contrastWith) return null
+  const l1 = luminance(props.value),
+    l2 = luminance(props.contrastWith)
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+})
+const _contrastLevel = computed(() => {
+  const r = contrastRatio.value
+  if (r == null) return null
+  if (r >= 7) return { label: 'AAA', cls: 'excellent', pass: true }
+  if (r >= 4.5) return { label: 'AA', cls: 'good', pass: true }
+  if (r >= 3) return { label: 'AA Large', cls: 'fair', pass: true }
+  return { label: locale.t('admin.atColorFail'), cls: 'poor', pass: false }
+})
 
-function onInput(e: Event) { emit("change", (e.target as HTMLInputElement).value); }
+function _onInput(e: Event) {
+  emit('change', (e.target as HTMLInputElement).value)
+}
 </script>
 
 <template>

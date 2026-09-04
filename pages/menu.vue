@@ -1,19 +1,19 @@
 <script setup lang="ts">
 // Guest display menu — VIEW ONLY. Visual-first: large photos, grid layout.
-definePageMeta({ layout: "ordering" });
+definePageMeta({ layout: 'ordering' })
 
-import { useLocale } from "~/composables/useLocale.ts";
-import { useDishes } from "~/composables/useDishes.ts";
-import LanguageToggle from "~/components/LanguageToggle.vue";
-import MenuCategory from "~/components/MenuCategory.vue";
+import { useDishes } from '~/composables/useDishes.ts'
+import { useLocale } from '~/composables/useLocale.ts'
 
-const locale = useLocale();
-const dishes = useDishes();
-await dishes.load();
+const _locale = useLocale()
+const dishes = useDishes()
+await dishes.load()
 
 // Game profile always available (guest mode)
-const game = useGame();
-onMounted(() => { if (!game.profile.value) game.initProfile(); });
+const game = useGame()
+onMounted(() => {
+  if (!game.profile.value) game.initProfile()
+})
 </script>
 
 <template>

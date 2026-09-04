@@ -12,41 +12,45 @@
  *
  * Faithful port of the reference CanvasRenderer.svelte.
  */
-import { computed, ref, onMounted, onBeforeUnmount } from "vue";
-import { getFormatOrDefault } from "~/utils/canvas/formats.ts";
-import { SPACING } from "~/utils/canvas/typography.ts";
-import { autofit } from "~/utils/canvas/autofit.ts";
-import type { CanvasDoc } from "~/utils/canvas/document.ts";
-import type { MenuDataSource } from "~/utils/canvas/data.ts";
-import CanvasFrame from "./CanvasFrame.vue";
-import NodeView from "./NodeView.vue";
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { autofit } from '~/utils/canvas/autofit.ts'
+import type { MenuDataSource } from '~/utils/canvas/data.ts'
+import type { CanvasDoc } from '~/utils/canvas/document.ts'
+import { getFormatOrDefault } from '~/utils/canvas/formats.ts'
+import { SPACING } from '~/utils/canvas/typography.ts'
 
-const props = withDefaults(defineProps<{
-  doc: CanvasDoc;
-  data: MenuDataSource;
-  /** Editor chrome (safe-area/bleed guides). Off for TV/export. */
-  guides?: boolean;
-}>(), { guides: false });
+const props = withDefaults(
+  defineProps<{
+    doc: CanvasDoc
+    data: MenuDataSource
+    /** Editor chrome (safe-area/bleed guides). Off for TV/export. */
+    guides?: boolean
+  }>(),
+  { guides: false },
+)
 
-const format = computed(() => getFormatOrDefault(props.doc.formatId));
-const theme = computed(() => props.doc.theme ?? {});
-const flowGap = computed(() => (props.doc.mode === "canvas" ? 0 : SPACING.lg));
-const ordered = computed(() =>
-  props.doc.mode === "canvas" ? props.doc.nodes : [...props.doc.nodes].sort((a, b) => a.z - b.z),
-);
-const themeVars = computed(() =>
-  (theme.value.accent ? `--color-accent:${theme.value.accent};` : "") +
-  (theme.value.ink ? `--color-text:${theme.value.ink};` : "") +
-  (theme.value.paper ? `--page-paper:${theme.value.paper};` : ""),
-);
+const _format = computed(() => getFormatOrDefault(props.doc.formatId))
+const theme = computed(() => props.doc.theme ?? {})
+const _flowGap = computed(() => (props.doc.mode === 'canvas' ? 0 : SPACING.lg))
+const _ordered = computed(() =>
+  props.doc.mode === 'canvas' ? props.doc.nodes : [...props.doc.nodes].sort((a, b) => a.z - b.z),
+)
+const _themeVars = computed(
+  () =>
+    (theme.value.accent ? `--color-accent:${theme.value.accent};` : '') +
+    (theme.value.ink ? `--color-text:${theme.value.ink};` : '') +
+    (theme.value.paper ? `--page-paper:${theme.value.paper};` : ''),
+)
 
-const flowEl = ref<HTMLElement | null>(null);
-let autofitHandle: ReturnType<typeof autofit> | null = null;
+const flowEl = ref<HTMLElement | null>(null)
+let autofitHandle: ReturnType<typeof autofit> | null = null
 
 onMounted(() => {
-  if (flowEl.value) autofitHandle = autofit(flowEl.value, { enabled: props.doc.mode !== "canvas" });
-});
-onBeforeUnmount(() => { autofitHandle?.destroy(); });
+  if (flowEl.value) autofitHandle = autofit(flowEl.value, { enabled: props.doc.mode !== 'canvas' })
+})
+onBeforeUnmount(() => {
+  autofitHandle?.destroy()
+})
 </script>
 
 <template>

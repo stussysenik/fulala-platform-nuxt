@@ -3,18 +3,18 @@
 // -> 422 and unexpected errors -> 500 with a clean message (never a leaky stack).
 // ============================================================================
 
-import type { H3Event } from "h3";
-import { toHttpError } from "./error.ts";
+import type { H3Event } from 'h3'
+import { toHttpError } from './error.ts'
 
-type Handler<T> = (event: H3Event) => Promise<T> | T;
+type Handler<T> = (event: H3Event) => Promise<T> | T
 
 export function handle<T>(fn: Handler<T>): Handler<T> {
   return async (event: H3Event) => {
     try {
-      return await fn(event);
+      return await fn(event)
     } catch (e) {
-      const { statusCode, statusMessage, message } = toHttpError(e);
-      throw createError({ statusCode, statusMessage, message });
+      const { statusCode, statusMessage, message } = toHttpError(e)
+      throw createError({ statusCode, statusMessage, message })
     }
-  };
+  }
 }

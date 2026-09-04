@@ -3,16 +3,28 @@
 // Our Story (fulala.cz/story) — scannable 2x2 card grid + CTA, one viewport.
 // Faithful port of apps/web-site/src/routes/story/+page.svelte.
 // ============================================================================
-import { useLocale } from "~/composables/useLocale.ts";
+import { useLocale } from '~/composables/useLocale.ts'
 
-const locale = useLocale();
+const _locale = useLocale()
 
-const sections = [
-  { emoji: "🥟", titleKey: "story.introTitle" as const, contentKey: "story.introContent" as const },
-  { emoji: "🏠", titleKey: "story.originTitle" as const, contentKey: "story.originContent" as const },
-  { emoji: "🐯", titleKey: "story.mascotTitle" as const, contentKey: "story.mascotContent" as const },
-  { emoji: "❤️", titleKey: "story.valuesTitle" as const, contentKey: "story.valuesContent" as const },
-];
+const _sections = [
+  { emoji: '🥟', titleKey: 'story.introTitle' as const, contentKey: 'story.introContent' as const },
+  {
+    emoji: '🏠',
+    titleKey: 'story.originTitle' as const,
+    contentKey: 'story.originContent' as const,
+  },
+  {
+    emoji: '🐯',
+    titleKey: 'story.mascotTitle' as const,
+    contentKey: 'story.mascotContent' as const,
+  },
+  {
+    emoji: '❤️',
+    titleKey: 'story.valuesTitle' as const,
+    contentKey: 'story.valuesContent' as const,
+  },
+]
 </script>
 
 <template>

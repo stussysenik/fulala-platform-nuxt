@@ -1,138 +1,157 @@
 <script setup lang="ts">
-// ============================================================================
-// Walk-in — staff counter POS. Three intake modes (faithful port of the
-// reference /admin/order-entry, extended to the restaurant's three modes):
-//   • Dine in   — eat-in at a table (requires a table → table session)
-//   • Take away — pick-up at the counter
-//   • Pre-order — pre-make, pre-pay, food ready (customer name + ready time)
-// Orders are tagged source "waiter" via POST /api/order and land on the board.
-// ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import { useCart } from "~/composables/useCart.ts";
-import type { Category, MenuItem, OrderLineOption } from "~/utils/types.ts";
-import LayoutRenderer from "~/components/admin/LayoutRenderer.vue";
-import ModifierSelector from "~/components/admin/ModifierSelector.vue";
+import { useAuth } from '~/composables/useAuth.ts'
+import { useCart } from '~/composables/useCart.ts'
+import { useLocale } from '~/composables/useLocale.ts'
+import type { Category, MenuItem, OrderLineOption } from '~/utils/types.ts'
 
-definePageMeta({ layout: "admin" });
+definePageMeta({ layout: 'admin' })
 
-const auth = useAuth();
-const locale = useLocale();
-const cart = useCart();
-const router = useRouter();
+const auth = useAuth()
+const locale = useLocale()
+const cart = useCart()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
-type Mode = "dine_in" | "takeaway" | "preorder";
-const mode = ref<Mode>("dine_in");
+type Mode = 'dine_in' | 'takeaway' | 'preorder'
+const mode = ref<Mode>('dine_in')
 
-const MODES: { key: Mode; labelKey: "admin.aoEntryModeEatIn" | "admin.aoEntryModeTakeaway" | "admin.aoEntryModePreorder" }[] = [
-  { key: "dine_in", labelKey: "admin.aoEntryModeEatIn" },
-  { key: "takeaway", labelKey: "admin.aoEntryModeTakeaway" },
-  { key: "preorder", labelKey: "admin.aoEntryModePreorder" },
-];
+const _MODES: {
+  key: Mode
+  labelKey: 'admin.aoEntryModeEatIn' | 'admin.aoEntryModeTakeaway' | 'admin.aoEntryModePreorder'
+}[] = [
+  { key: 'dine_in', labelKey: 'admin.aoEntryModeEatIn' },
+  { key: 'takeaway', labelKey: 'admin.aoEntryModeTakeaway' },
+  { key: 'preorder', labelKey: 'admin.aoEntryModePreorder' },
+]
 
 // --- tables --------------------------------------------------------------
-interface TableRow { id: string; label: string; seats: number; status: string; isActive: boolean }
-const tables = ref<TableRow[]>([]);
-const tableId = ref("");
-const tableLabel = ref("");
-const tableToken = ref("");
+interface TableRow {
+  id: string
+  label: string
+  seats: number
+  status: string
+  isActive: boolean
+}
+const tables = ref<TableRow[]>([])
+const tableId = ref('')
+const tableLabel = ref('')
+const tableToken = ref('')
 
 async function loadTables() {
-  tables.value = await $fetch<TableRow[]>("/api/admin/tables");
+  tables.value = await $fetch<TableRow[]>('/api/admin/tables')
 }
 
-async function onTablePick(id: string) {
-  tableId.value = id;
-  const t = tables.value.find((x) => x.id === id);
-  tableLabel.value = t?.label ?? "";
+async function _onTablePick(id: string) {
+  tableId.value = id
+  const t = tables.value.find(x => x.id === id)
+  tableLabel.value = t?.label ?? ''
   // Open (or reuse) a table session so orders bind to this table.
-  const res = await $fetch<{ token: string }>(`/api/admin/tables/${id}/session`, { method: "POST" });
-  tableToken.value = res.token;
+  const res = await $fetch<{ token: string }>(`/api/admin/tables/${id}/session`, { method: 'POST' })
+  tableToken.value = res.token
 }
 
-onMounted(loadTables);
+onMounted(loadTables)
 
 // --- menu + selection ----------------------------------------------------
-const { data: menu } = await useFetch<{ category: Category; items: MenuItem[] }[]>("/api/menu");
+const { data: menu } = await useFetch<{ category: Category; items: MenuItem[] }[]>('/api/menu')
 
-const selectedItem = ref<MenuItem | null>(null);
-const showModifiers = ref(false);
+const selectedItem = ref<MenuItem | null>(null)
+const showModifiers = ref(false)
 
-function handleSelect(item: MenuItem) {
+function _handleSelect(item: MenuItem) {
   if ((item.optionGroups ?? []).length > 0) {
-    selectedItem.value = item;
-    showModifiers.value = true;
+    selectedItem.value = item
+    showModifiers.value = true
   } else {
-    cart.add({ id: item.id, name: item.name, price: item.price, signatureEmoji: item.signatureEmoji });
+    cart.add({
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      signatureEmoji: item.signatureEmoji,
+    })
   }
 }
 
-function handleAddToOrder(payload: { item: MenuItem; quantity: number; options: OrderLineOption[] }) {
+function _handleAddToOrder(payload: {
+  item: MenuItem
+  quantity: number
+  options: OrderLineOption[]
+}) {
   for (let i = 0; i < payload.quantity; i++) {
     cart.add(
-      { id: payload.item.id, name: payload.item.name, price: payload.item.price, signatureEmoji: payload.item.signatureEmoji },
+      {
+        id: payload.item.id,
+        name: payload.item.name,
+        price: payload.item.price,
+        signatureEmoji: payload.item.signatureEmoji,
+      },
       payload.options,
-    );
+    )
   }
-  showModifiers.value = false;
-  selectedItem.value = null;
+  showModifiers.value = false
+  selectedItem.value = null
 }
 
 // --- customer (pre-order) ------------------------------------------------
-const customerName = ref("");
-const fulfilAt = ref("");
+const customerName = ref('')
+const fulfilAt = ref('')
 
 // --- validation ----------------------------------------------------------
-const needsTable = computed(() => mode.value === "dine_in");
-const needsCustomer = computed(() => mode.value === "preorder");
+const needsTable = computed(() => mode.value === 'dine_in')
+const needsCustomer = computed(() => mode.value === 'preorder')
 const canOrder = computed(() => {
-  if (cart.count.value === 0) return false;
-  if (needsTable.value && !tableId.value) return false;
-  if (needsCustomer.value && !customerName.value.trim()) return false;
-  return true;
-});
+  if (cart.count.value === 0) return false
+  if (needsTable.value && !tableId.value) return false
+  if (needsCustomer.value && !customerName.value.trim()) return false
+  return true
+})
 
 // --- checkout ------------------------------------------------------------
-const submitting = ref(false);
-const justPlaced = ref("");
+const submitting = ref(false)
+const justPlaced = ref('')
 
-async function checkout() {
-  if (!canOrder.value) return;
-  submitting.value = true;
+async function _checkout() {
+  if (!canOrder.value) return
+  submitting.value = true
   try {
-    const fulfilment = mode.value === "takeaway" ? "takeaway" : "eat_in";
-    const orderType = mode.value === "preorder" ? "preorder" : "dine_in";
-    await $fetch("/api/order", {
-      method: "POST",
+    const fulfilment = mode.value === 'takeaway' ? 'takeaway' : 'eat_in'
+    const orderType = mode.value === 'preorder' ? 'preorder' : 'dine_in'
+    await $fetch('/api/order', {
+      method: 'POST',
       body: {
         orderType,
-        fulfilment: mode.value === "preorder" ? undefined : fulfilment,
+        fulfilment: mode.value === 'preorder' ? undefined : fulfilment,
         tableToken: needsTable.value ? tableToken.value : undefined,
         customerName: needsCustomer.value ? customerName.value.trim() : undefined,
-        lines: cart.lines.value.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity, options: l.options })),
+        lines: cart.lines.value.map(l => ({
+          menuItemId: l.menuItemId,
+          quantity: l.quantity,
+          options: l.options,
+        })),
       },
-    });
-    const placedFor = needsTable.value ? `${locale.t("admin.aoTable")} ${tableLabel.value}` : locale.t("admin.aoEntryOrderWord");
-    justPlaced.value = `${locale.t("admin.aoEntrySent")} ${placedFor}`;
-    cart.clear();
-    tableId.value = "";
-    tableLabel.value = "";
-    tableToken.value = "";
-    customerName.value = "";
-    fulfilAt.value = "";
-  } catch (e) {
-    alert(locale.t("admin.aoEntryError"));
+    })
+    const placedFor = needsTable.value
+      ? `${locale.t('admin.aoTable')} ${tableLabel.value}`
+      : locale.t('admin.aoEntryOrderWord')
+    justPlaced.value = `${locale.t('admin.aoEntrySent')} ${placedFor}`
+    cart.clear()
+    tableId.value = ''
+    tableLabel.value = ''
+    tableToken.value = ''
+    customerName.value = ''
+    fulfilAt.value = ''
+  } catch (_e) {
+    alert(locale.t('admin.aoEntryError'))
   } finally {
-    submitting.value = false;
+    submitting.value = false
   }
 }
 
-const modeLocked = computed(() => cart.count.value > 0);
+const _modeLocked = computed(() => cart.count.value > 0)
 </script>
 
 <template>

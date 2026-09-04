@@ -4,13 +4,16 @@
  * and bleed guides. This is the actual export surface. Faithful port of the
  * reference $lib/canvas/components/CanvasFrame.svelte.
  */
-import type { PageFormat } from "~/utils/canvas/formats.ts";
+import type { PageFormat } from '~/utils/canvas/formats.ts'
 
-const props = withDefaults(defineProps<{
-  format: PageFormat;
-  background?: string;
-  guides?: boolean;
-}>(), { background: "#ffffff", guides: false });
+const _props = withDefaults(
+  defineProps<{
+    format: PageFormat
+    background?: string
+    guides?: boolean
+  }>(),
+  { background: '#ffffff', guides: false },
+)
 </script>
 
 <template>

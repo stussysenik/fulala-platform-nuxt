@@ -10,17 +10,17 @@
 // The capability is checked against the actor's role-derived capabilities.
 // ============================================================================
 
-import type { Capability } from "~/utils/actor.ts";
+import type { Capability } from '~/utils/actor.ts'
 
-export default defineNuxtRouteMiddleware((to) => {
-  const required = to.meta.capability as Capability | undefined;
-  if (!required) return; // No capability requirement — allow
+export default defineNuxtRouteMiddleware(to => {
+  const required = to.meta.capability as Capability | undefined
+  if (!required) return // No capability requirement — allow
 
   // Import actor lazily (it's a singleton)
-  const { can } = useActor();
+  const { can } = useActor()
 
   if (!can(required)) {
     // Actor lacks the required capability — send to dashboard
-    return navigateTo("/admin");
+    return navigateTo('/admin')
   }
-});
+})

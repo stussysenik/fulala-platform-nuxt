@@ -4,76 +4,80 @@
 // experience with dot navigation + progress bar. No header/footer chrome —
 // the sections own the full viewport.
 // ============================================================================
-import { ref, onMounted, onUnmounted } from "vue";
+import { onMounted, onUnmounted, ref } from 'vue'
 
-const activeIndex = ref(0);
-const progress = ref(0);
-const shellRef = ref<HTMLElement | null>(null);
+const activeIndex = ref(0)
+const progress = ref(0)
+const shellRef = ref<HTMLElement | null>(null)
 
-const sections = [
-  { id: "hero", label: "Home" },
-  { id: "menu", label: "Menu" },
-  { id: "story", label: "Story" },
-  { id: "order", label: "Order" },
-  { id: "contact", label: "Contact" },
-];
+const _sections = [
+  { id: 'hero', label: 'Home' },
+  { id: 'menu', label: 'Menu' },
+  { id: 'story', label: 'Story' },
+  { id: 'order', label: 'Order' },
+  { id: 'contact', label: 'Contact' },
+]
 
-const visibleSections = ref<Set<string>>(new Set());
-let observers: IntersectionObserver[] = [];
-let scrollHandler: ((e: Event) => void) | null = null;
+const visibleSections = ref<Set<string>>(new Set())
+let observers: IntersectionObserver[] = []
+let scrollHandler: ((e: Event) => void) | null = null
 
-function goToSection(index: number) {
-  const el = shellRef.value;
-  if (!el) return;
-  const target = el.querySelectorAll(".fluid-section")[index] as HTMLElement | undefined;
-  if (target) target.scrollIntoView({ behavior: "smooth" });
+function _goToSection(index: number) {
+  const el = shellRef.value
+  if (!el) return
+  const target = el.querySelectorAll('.fluid-section')[index] as HTMLElement | undefined
+  if (target) target.scrollIntoView({ behavior: 'smooth' })
 }
 
 onMounted(() => {
-  const el = shellRef.value;
-  if (!el) return;
+  const el = shellRef.value
+  if (!el) return
 
   // Progress + active index
   scrollHandler = () => {
-    const maxScroll = el.scrollHeight - el.clientHeight;
-    progress.value = maxScroll > 0 ? el.scrollTop / maxScroll : 0;
-    const scrollMid = el.scrollTop + el.clientHeight / 2;
-    const secs = el.querySelectorAll(".fluid-section");
+    const maxScroll = el.scrollHeight - el.clientHeight
+    progress.value = maxScroll > 0 ? el.scrollTop / maxScroll : 0
+    const scrollMid = el.scrollTop + el.clientHeight / 2
+    const secs = el.querySelectorAll('.fluid-section')
     for (let i = 0; i < secs.length; i++) {
-      const sec = secs[i] as HTMLElement;
+      const sec = secs[i] as HTMLElement
       if (scrollMid >= sec.offsetTop && scrollMid < sec.offsetTop + sec.offsetHeight) {
-        activeIndex.value = i;
-        break;
+        activeIndex.value = i
+        break
       }
     }
-  };
-  el.addEventListener("scroll", scrollHandler, { passive: true });
+  }
+  el.addEventListener('scroll', scrollHandler, { passive: true })
 
   // Reveal on visible (threshold 0.3 = section substantially in view)
-  const sectionEls = el.querySelectorAll(".fluid-section");
-  sectionEls.forEach((sec) => {
+  const sectionEls = el.querySelectorAll('.fluid-section')
+  sectionEls.forEach(sec => {
     const observer = new IntersectionObserver(
-      (entries) => {
+      entries => {
         for (const entry of entries) {
           if (entry.isIntersecting && entry.intersectionRatio >= 0.3) {
-            const id = (entry.target as HTMLElement).dataset.sectionId;
-            if (id) visibleSections.value.add(id);
-            const reveals = entry.target.querySelectorAll(".fluid-reveal");
-            reveals.forEach((r) => r.classList.add("is-visible"));
+            const id = (entry.target as HTMLElement).dataset.sectionId
+            if (id) visibleSections.value.add(id)
+            const reveals = entry.target.querySelectorAll('.fluid-reveal')
+            reveals.forEach(r => {
+              r.classList.add('is-visible')
+            })
           }
         }
       },
       { threshold: [0, 0.3, 0.6] },
-    );
-    observer.observe(sec);
-    observers.push(observer);
-  });
-});
+    )
+    observer.observe(sec)
+    observers.push(observer)
+  })
+})
 
 onUnmounted(() => {
-  if (shellRef.value && scrollHandler) shellRef.value.removeEventListener("scroll", scrollHandler);
-  observers.forEach((o) => o.disconnect());
-});
+  if (shellRef.value && scrollHandler) shellRef.value.removeEventListener('scroll', scrollHandler)
+  observers.forEach(o => {
+    o.disconnect()
+  })
+})
 </script>
 
 <template>

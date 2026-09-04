@@ -1,49 +1,49 @@
 <script setup lang="ts">
 // MenuCategory — a section of dishes with a styled header.
-import { ref, computed, onMounted, onUnmounted } from "vue";
-import type { Category, MenuItem } from "~/utils/types.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import MenuItemCard from "./MenuItemCard.vue";
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useLocale } from '~/composables/useLocale.ts'
+import type { Category, MenuItem } from '~/utils/types.ts'
 
 const props = defineProps<{
-  category: Category;
-  items: MenuItem[];
-  display?: boolean;
-}>();
+  category: Category
+  items: MenuItem[]
+  display?: boolean
+}>()
 
-const emit = defineEmits<{ add: [item: MenuItem] }>();
-const locale = useLocale();
+const _emit = defineEmits<{ add: [item: MenuItem] }>()
+const locale = useLocale()
 
-const displayTitle = locale.locale.value === "cs" && props.category.displayNameLocal
-  ? props.category.displayNameLocal
-  : props.category.displayName;
+const _displayTitle =
+  locale.locale.value === 'cs' && props.category.displayNameLocal
+    ? props.category.displayNameLocal
+    : props.category.displayName
 
-const sortedItems = computed(() => [...props.items].sort((a, b) => a.sortOrder - b.sortOrder));
-const availableItems = computed(() => sortedItems.value.filter((i) => i.isAvailable));
-const unavailableItems = computed(() => sortedItems.value.filter((i) => !i.isAvailable));
+const sortedItems = computed(() => [...props.items].sort((a, b) => a.sortOrder - b.sortOrder))
+const _availableItems = computed(() => sortedItems.value.filter(i => i.isAvailable))
+const _unavailableItems = computed(() => sortedItems.value.filter(i => !i.isAvailable))
 
 // Scroll reveal
-const sectionEl = ref<HTMLElement | null>(null);
-const visible = ref(false);
-let observer: IntersectionObserver | null = null;
+const sectionEl = ref<HTMLElement | null>(null)
+const visible = ref(false)
+let observer: IntersectionObserver | null = null
 
 onMounted(() => {
-  if (!sectionEl.value) return;
+  if (!sectionEl.value) return
   observer = new IntersectionObserver(
-    (entries) => {
+    entries => {
       for (const entry of entries) {
         if (entry.isIntersecting) {
-          visible.value = true;
-          observer?.disconnect();
-          break;
+          visible.value = true
+          observer?.disconnect()
+          break
         }
       }
     },
-    { rootMargin: "20px", threshold: 0.05 },
-  );
-  observer.observe(sectionEl.value);
-});
-onUnmounted(() => observer?.disconnect());
+    { rootMargin: '20px', threshold: 0.05 },
+  )
+  observer.observe(sectionEl.value)
+})
+onUnmounted(() => observer?.disconnect())
 </script>
 
 <template>

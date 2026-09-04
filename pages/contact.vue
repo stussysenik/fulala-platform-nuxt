@@ -3,41 +3,41 @@
 // Contact (fulala.cz/contact) — info + form + FAQ, dense single-viewport layout.
 // Faithful port of apps/web-site/src/routes/contact/+page.svelte.
 // ============================================================================
-import { ref } from "vue";
-import { useLocale } from "~/composables/useLocale.ts";
+import { ref } from 'vue'
+import { useLocale } from '~/composables/useLocale.ts'
 
-const locale = useLocale();
+const _locale = useLocale()
 
-type FormState = "idle" | "sending" | "success" | "error";
-const formState = ref<FormState>("idle");
+type FormState = 'idle' | 'sending' | 'success' | 'error'
+const formState = ref<FormState>('idle')
 
-const form = ref({ name: "", email: "", subject: "", message: "" });
+const form = ref({ name: '', email: '', subject: '', message: '' })
 
-const emails = [
-  { addr: "ahoj@fulala.cz", flag: "🇨🇿" },
-  { addr: "hello@fulala.cz", flag: "🇬🇧" },
-  { addr: "nihao@fulala.cz", flag: "🇨🇳" },
-  { addr: "bonjour@fulala.cz", flag: "🇫🇷" },
-  { addr: "ciao@fulala.cz", flag: "🇮🇹" },
-  { addr: "nazdar@fulala.cz", flag: "🇨🇿" },
-];
+const _emails = [
+  { addr: 'ahoj@fulala.cz', flag: '🇨🇿' },
+  { addr: 'hello@fulala.cz', flag: '🇬🇧' },
+  { addr: 'nihao@fulala.cz', flag: '🇨🇳' },
+  { addr: 'bonjour@fulala.cz', flag: '🇫🇷' },
+  { addr: 'ciao@fulala.cz', flag: '🇮🇹' },
+  { addr: 'nazdar@fulala.cz', flag: '🇨🇿' },
+]
 
-const faqs = [
-  { qKey: "contact.faq1q" as const, aKey: "contact.faq1a" as const },
-  { qKey: "contact.faq2q" as const, aKey: "contact.faq2a" as const },
-  { qKey: "contact.faq3q" as const, aKey: "contact.faq3a" as const },
-  { qKey: "contact.faq4q" as const, aKey: "contact.faq4a" as const },
-];
+const _faqs = [
+  { qKey: 'contact.faq1q' as const, aKey: 'contact.faq1a' as const },
+  { qKey: 'contact.faq2q' as const, aKey: 'contact.faq2a' as const },
+  { qKey: 'contact.faq3q' as const, aKey: 'contact.faq3a' as const },
+  { qKey: 'contact.faq4q' as const, aKey: 'contact.faq4a' as const },
+]
 
-async function handleSubmit() {
-  formState.value = "sending";
-  await new Promise((r) => setTimeout(r, 1500));
-  formState.value = "success";
+async function _handleSubmit() {
+  formState.value = 'sending'
+  await new Promise(r => setTimeout(r, 1500))
+  formState.value = 'success'
 }
 
-function resetForm() {
-  form.value = { name: "", email: "", subject: "", message: "" };
-  formState.value = "idle";
+function _resetForm() {
+  form.value = { name: '', email: '', subject: '', message: '' }
+  formState.value = 'idle'
 }
 </script>
 

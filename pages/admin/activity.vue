@@ -4,94 +4,104 @@
 // time: orders placed, status advances, payments, cancellations. Auto-scrolls
 // to newest, shows a live indicator. Databricks/Datadog feel.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
+import { useAuth } from '~/composables/useAuth.ts'
 
-definePageMeta({ layout: "admin" });
+definePageMeta({ layout: 'admin' })
 
-const auth = useAuth();
-const router = useRouter();
+const auth = useAuth()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
 interface ActivityEvent {
-  id: string; orderId: string; type: string; status: string | null;
-  tender: string | null; amount: number | null; note: string | null;
-  actor: string; at: number; hash: string;
-  orderNumber: string | null; dayKey: string | null;
-  tableLabel: string | null; customerName: string | null;
-  description: string; icon: string;
+  id: string
+  orderId: string
+  type: string
+  status: string | null
+  tender: string | null
+  amount: number | null
+  note: string | null
+  actor: string
+  at: number
+  hash: string
+  orderNumber: string | null
+  dayKey: string | null
+  tableLabel: string | null
+  customerName: string | null
+  description: string
+  icon: string
 }
 
-const events = ref<ActivityEvent[]>([]);
-const latestAt = ref(0);
-const loading = ref(true);
-const live = ref(false);
-const feedRef = ref<HTMLElement | null>(null);
-const newEventIds = ref<Set<string>>(new Set());
+const events = ref<ActivityEvent[]>([])
+const latestAt = ref(0)
+const loading = ref(true)
+const live = ref(false)
+const feedRef = ref<HTMLElement | null>(null)
+const newEventIds = ref<Set<string>>(new Set())
 
-let pollTimer: ReturnType<typeof setInterval> | undefined;
-let highlightTimer: ReturnType<typeof setTimeout> | undefined;
+let pollTimer: ReturnType<typeof setInterval> | undefined
+let highlightTimer: ReturnType<typeof setTimeout> | undefined
 
 async function load() {
   try {
-    const url = latestAt.value
-      ? `/api/events?since=${latestAt.value}`
-      : "/api/events";
-    const res = await $fetch<{ events: ActivityEvent[]; latestAt: number }>(url);
+    const url = latestAt.value ? `/api/events?since=${latestAt.value}` : '/api/events'
+    const res = await $fetch<{ events: ActivityEvent[]; latestAt: number }>(url)
 
     if (res.events.length) {
       // Track new events for highlight animation
-      const fresh = new Set(res.events.map((e) => e.id));
-      newEventIds.value = fresh;
+      const fresh = new Set(res.events.map(e => e.id))
+      newEventIds.value = fresh
 
-      events.value = [...res.events, ...events.value].slice(0, 100);
-      latestAt.value = res.latestAt;
+      events.value = [...res.events, ...events.value].slice(0, 100)
+      latestAt.value = res.latestAt
 
       // Auto-scroll to top (newest first)
       if (feedRef.value) {
-        feedRef.value.scrollTop = 0;
+        feedRef.value.scrollTop = 0
       }
 
       // Clear highlight after 3s
-      if (highlightTimer) clearTimeout(highlightTimer);
-      highlightTimer = setTimeout(() => { newEventIds.value = new Set(); }, 3000);
+      if (highlightTimer) clearTimeout(highlightTimer)
+      highlightTimer = setTimeout(() => {
+        newEventIds.value = new Set()
+      }, 3000)
     }
 
-    live.value = true;
+    live.value = true
   } catch {
-    live.value = false;
+    live.value = false
   } finally {
-    loading.value = false;
+    loading.value = false
   }
 }
 
 // Visibility-aware: poll every 5s, but immediately refresh when tab reactivates.
 onMounted(() => {
-  load();
-  pollTimer = setInterval(load, 5000);
+  load()
+  pollTimer = setInterval(load, 5000)
 
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) load();
-  });
-});
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) load()
+  })
+})
 
 onUnmounted(() => {
-  if (pollTimer) clearInterval(pollTimer);
-  if (highlightTimer) clearTimeout(highlightTimer);
-});
+  if (pollTimer) clearInterval(pollTimer)
+  if (highlightTimer) clearTimeout(highlightTimer)
+})
 
-function timeAgo(ts: number): string {
-  const diff = Date.now() - ts;
-  if (diff < 60000) return `${Math.floor(diff / 1000)}s ago`;
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
-  return `${Math.floor(diff / 3600000)}h ago`;
+function _timeAgo(ts: number): string {
+  const diff = Date.now() - ts
+  if (diff < 60000) return `${Math.floor(diff / 1000)}s ago`
+  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`
+  return `${Math.floor(diff / 3600000)}h ago`
 }
 
-function actorLabel(actor: string): string {
-  return actor.replace("guest_", "Guest ").replace("staff_", "Staff ");
+function _actorLabel(actor: string): string {
+  return actor.replace('guest_', 'Guest ').replace('staff_', 'Staff ')
 }
 </script>
 

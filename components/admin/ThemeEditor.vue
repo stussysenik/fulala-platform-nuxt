@@ -4,53 +4,62 @@
 // Faithful port of the reference admin/ThemeEditor. Mutates the theme prop in
 // place and emits :change on every edit (v-model style via defineModel).
 // ============================================================================
-import { useLocale } from "~/composables/useLocale.ts";
-import type { ThemeConfig, CurrencyCode } from "~/utils/theme/defaults.ts";
-import ColorPicker from "./ColorPicker.vue";
-import TypographyPanel from "./TypographyPanel.vue";
+import { useLocale } from '~/composables/useLocale.ts'
+import type { CurrencyCode, ThemeConfig } from '~/utils/theme/defaults.ts'
 
-const props = defineProps<{ theme: ThemeConfig }>();
-const emit = defineEmits<{ change: [theme: ThemeConfig] }>();
-const locale = useLocale();
+const props = defineProps<{ theme: ThemeConfig }>()
+const emit = defineEmits<{ change: [theme: ThemeConfig] }>()
+const _locale = useLocale()
 
-type Tab = "colors" | "typography" | "display" | "currency";
-const activeTab = ref<Tab>("colors");
+type Tab = 'colors' | 'typography' | 'display' | 'currency'
+const _activeTab = ref<Tab>('colors')
 
 function update(updates: Partial<ThemeConfig>) {
-  Object.assign(props.theme, updates);
-  emit("change", props.theme);
+  Object.assign(props.theme, updates)
+  emit('change', props.theme)
 }
-function updateColors(key: keyof ThemeConfig["colors"], value: string) {
-  update({ colors: { ...props.theme.colors, [key]: value } });
+function _updateColors(key: keyof ThemeConfig['colors'], value: string) {
+  update({ colors: { ...props.theme.colors, [key]: value } })
 }
-function updateTypography(key: keyof ThemeConfig["typography"], value: string | number) {
-  update({ typography: { ...props.theme.typography, [key]: value } });
+function _updateTypography(key: keyof ThemeConfig['typography'], value: string | number) {
+  update({ typography: { ...props.theme.typography, [key]: value } })
 }
-function updateFonts(key: keyof ThemeConfig["fonts"], value: string) {
-  update({ fonts: { ...props.theme.fonts, [key]: value } });
+function _updateFonts(key: keyof ThemeConfig['fonts'], value: string) {
+  update({ fonts: { ...props.theme.fonts, [key]: value } })
 }
-function updateDisplay(key: keyof ThemeConfig["display"], value: boolean | string) {
-  update({ display: { ...props.theme.display, [key]: value } });
+function _updateDisplay(key: keyof ThemeConfig['display'], value: boolean | string) {
+  update({ display: { ...props.theme.display, [key]: value } })
 }
-function updateSpacing(key: "itemGap" | "categoryGap", value: string) {
-  update({ spacing: { ...props.theme.spacing, [key]: value } });
+function _updateSpacing(key: 'itemGap' | 'categoryGap', value: string) {
+  update({ spacing: { ...props.theme.spacing, [key]: value } })
 }
-function updateTv(key: "scaleFactor" | "columnCount", value: number) {
-  update({ tv: { ...props.theme.tv, [key]: value } });
+function _updateTv(key: 'scaleFactor' | 'columnCount', value: number) {
+  update({ tv: { ...props.theme.tv, [key]: value } })
 }
-function updateCurrency<K extends keyof ThemeConfig["currency"]>(key: K, value: ThemeConfig["currency"][K]) {
-  update({ currency: { ...props.theme.currency, [key]: value } });
+function updateCurrency<K extends keyof ThemeConfig['currency']>(
+  key: K,
+  value: ThemeConfig['currency'][K],
+) {
+  update({ currency: { ...props.theme.currency, [key]: value } })
 }
-function updateRate(currency: CurrencyCode, value: number) {
-  update({ currency: { ...props.theme.currency, rates: { ...props.theme.currency.rates, [currency]: value } } });
+function _updateRate(currency: CurrencyCode, value: number) {
+  update({
+    currency: {
+      ...props.theme.currency,
+      rates: { ...props.theme.currency.rates, [currency]: value },
+    },
+  })
 }
-function toggleDisplayCurrency(currency: CurrencyCode, enabled: boolean) {
-  const current = props.theme.currency.displayCurrencies;
-  const updated = enabled ? [...current, currency] : current.filter((c) => c !== currency);
-  if (!updated.length) return;
-  updateCurrency("displayCurrencies", updated.length ? updated : [props.theme.currency.baseCurrency]);
+function _toggleDisplayCurrency(currency: CurrencyCode, enabled: boolean) {
+  const current = props.theme.currency.displayCurrencies
+  const updated = enabled ? [...current, currency] : current.filter(c => c !== currency)
+  if (!updated.length) return
+  updateCurrency(
+    'displayCurrencies',
+    updated.length ? updated : [props.theme.currency.baseCurrency],
+  )
 }
-const allCurrencies: CurrencyCode[] = ["CZK", "EUR", "USD", "CNY"];
+const _allCurrencies: CurrencyCode[] = ['CZK', 'EUR', 'USD', 'CNY']
 </script>
 
 <template>

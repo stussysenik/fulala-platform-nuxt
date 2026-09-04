@@ -4,66 +4,80 @@
 // ============================================================================
 // Staff tap a blank NFC card → enter member details → card is now linked.
 // The card UID is the "distilled binary" — all identity resolves from it.
-import { useAuth } from "~/composables/useAuth.ts";
-import { useActor } from "~/composables/useActor.ts";
 
-definePageMeta({ layout: "admin" });
+import { useActor } from '~/composables/useActor.ts'
+import { useAuth } from '~/composables/useAuth.ts'
 
-const auth = useAuth();
-const actor = useActor();
-const router = useRouter();
+definePageMeta({ layout: 'admin' })
+
+const auth = useAuth()
+const actor = useActor()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
-type ProvisionState = "waiting" | "read" | "registering" | "done" | "error";
-const state = ref<ProvisionState>("waiting");
-const cardUid = ref("");
-const form = ref({ name: "", email: "", phone: "", avatarEmoji: "🥟" });
-const registeredMember = ref<any>(null);
-const registeredMembers = ref<any[]>([]);
+type ProvisionState = 'waiting' | 'read' | 'registering' | 'done' | 'error'
+const state = ref<ProvisionState>('waiting')
+const cardUid = ref('')
+const form = ref({ name: '', email: '', phone: '', avatarEmoji: '🥟' })
+const registeredMember = ref<any>(null)
+const registeredMembers = ref<any[]>([])
 
-const avatars = ["🥟", "🍜", "🐉", "🌸", "🎋", "🏮", "🎍", "🐼"];
+const _avatars = ['🥟', '🍜', '🐉', '🌸', '🎋', '🏮', '🎍', '🐼']
 
 // Simulate NFC read (in production: Web NFC API or serial reader)
-function simulateRead() {
-  state.value = "waiting";
+function _simulateRead() {
+  state.value = 'waiting'
   setTimeout(() => {
-    cardUid.value = `NFC-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
-    state.value = "read";
-  }, 1500);
+    cardUid.value = `NFC-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
+    state.value = 'read'
+  }, 1500)
 }
 
-async function registerCard() {
-  if (!cardUid.value || !form.value.name.trim()) return;
-  state.value = "registering";
+async function _registerCard() {
+  if (!cardUid.value || !form.value.name.trim()) return
+  state.value = 'registering'
 
   try {
-    const res = await $fetch("/api/members/register", {
-      method: "POST",
-      body: { cardUid: cardUid.value, ...form.value, storeId: actor.store.value?.id ?? "store-main" },
-    });
-    registeredMember.value = (res as any).member;
+    const res = await $fetch('/api/members/register', {
+      method: 'POST',
+      body: {
+        cardUid: cardUid.value,
+        ...form.value,
+        storeId: actor.store.value?.id ?? 'store-main',
+      },
+    })
+    registeredMember.value = (res as any).member
   } catch {
     // Demo fallback
-    registeredMember.value = { id: `mbr-${Date.now()}`, cardUid: cardUid.value, ...form.value, points: 0, tier: "dough", visits: 0, streak: 0, createdAt: Date.now() };
+    registeredMember.value = {
+      id: `mbr-${Date.now()}`,
+      cardUid: cardUid.value,
+      ...form.value,
+      points: 0,
+      tier: 'dough',
+      visits: 0,
+      streak: 0,
+      createdAt: Date.now(),
+    }
   }
 
-  registeredMembers.value.unshift(registeredMember.value);
-  state.value = "done";
+  registeredMembers.value.unshift(registeredMember.value)
+  state.value = 'done'
 }
 
-function reset() {
-  state.value = "waiting";
-  cardUid.value = "";
-  form.value = { name: "", email: "", phone: "", avatarEmoji: "🥟" };
-  registeredMember.value = null;
+function _reset() {
+  state.value = 'waiting'
+  cardUid.value = ''
+  form.value = { name: '', email: '', phone: '', avatarEmoji: '🥟' }
+  registeredMember.value = null
 }
 
-function removeMember(id: string) {
-  registeredMembers.value = registeredMembers.value.filter((m) => m.id !== id);
+function _removeMember(id: string) {
+  registeredMembers.value = registeredMembers.value.filter(m => m.id !== id)
 }
 </script>
 

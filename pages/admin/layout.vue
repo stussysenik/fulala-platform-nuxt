@@ -6,160 +6,236 @@
 // (LayoutRenderer), and a static preview-cards section. Wires to
 // /api/admin/layouts/**.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import LayoutRenderer from "~/components/admin/LayoutRenderer.vue";
-import type { LayoutConfig, LayoutRow, LayoutType, PageType } from "~/utils/types.ts";
 
-definePageMeta({ layout: "admin" });
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
+import type { LayoutConfig, LayoutRow, LayoutType, PageType } from '~/utils/types.ts'
 
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+definePageMeta({ layout: 'admin' })
+
+const auth = useAuth()
+const locale = useLocale()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
 // ---------------------------------------------------------------------------
 // Types + labels (PageType/LayoutType/LayoutRow imported from utils/types.ts)
 // ---------------------------------------------------------------------------
 
-const selectedPageType = ref<PageType>("display");
-const previewLayoutType = ref<LayoutType>("standard-list");
-const showPreview = ref(false);
+const selectedPageType = ref<PageType>('display')
+const previewLayoutType = ref<LayoutType>('standard-list')
+const _showPreview = ref(false)
 
-const layoutLabels: Record<LayoutType, { name: string; desc: string; icon: string }> = {
-  "standard-list": { name: () => locale.t("admin.acLayStandardName"), desc: () => locale.t("admin.acLayStandardDesc"), icon: "📋" },
-  "dim-sum-grid": { name: () => locale.t("admin.acLayDimSumName"), desc: () => locale.t("admin.acLayDimSumDesc"), icon: "☑️" },
-  "card-grid": { name: () => locale.t("admin.acLayCardName"), desc: () => locale.t("admin.acLayCardDesc"), icon: "🖼️" },
-  "traditional-chinese": { name: () => locale.t("admin.acLayTraditionalName"), desc: () => locale.t("admin.acLayTraditionalDesc"), icon: "🏮" },
-};
+const _layoutLabels: Record<LayoutType, { name: string; desc: string; icon: string }> = {
+  'standard-list': {
+    name: () => locale.t('admin.acLayStandardName'),
+    desc: () => locale.t('admin.acLayStandardDesc'),
+    icon: '📋',
+  },
+  'dim-sum-grid': {
+    name: () => locale.t('admin.acLayDimSumName'),
+    desc: () => locale.t('admin.acLayDimSumDesc'),
+    icon: '☑️',
+  },
+  'card-grid': {
+    name: () => locale.t('admin.acLayCardName'),
+    desc: () => locale.t('admin.acLayCardDesc'),
+    icon: '🖼️',
+  },
+  'traditional-chinese': {
+    name: () => locale.t('admin.acLayTraditionalName'),
+    desc: () => locale.t('admin.acLayTraditionalDesc'),
+    icon: '🏮',
+  },
+}
 
-const categoryStyles = [
-  { value: "header", label: () => locale.t("admin.acLayCatHeader"), desc: () => locale.t("admin.acLayCatHeaderDesc") },
-  { value: "tabs", label: () => locale.t("admin.acLayCatTabs"), desc: () => locale.t("admin.acLayCatTabsDesc") },
-  { value: "colored", label: () => locale.t("admin.acLayCatColored"), desc: () => locale.t("admin.acLayCatColoredDesc") },
-];
-const colorSchemes = [
-  { value: "classic-red", label: () => locale.t("admin.acLayColorRed"), desc: () => locale.t("admin.acLayColorRedDesc") },
-  { value: "jade-green", label: () => locale.t("admin.acLayColorJade"), desc: () => locale.t("admin.acLayColorJadeDesc") },
-  { value: "gold", label: () => locale.t("admin.acLayColorGold"), desc: () => locale.t("admin.acLayColorGoldDesc") },
-];
+const _categoryStyles = [
+  {
+    value: 'header',
+    label: () => locale.t('admin.acLayCatHeader'),
+    desc: () => locale.t('admin.acLayCatHeaderDesc'),
+  },
+  {
+    value: 'tabs',
+    label: () => locale.t('admin.acLayCatTabs'),
+    desc: () => locale.t('admin.acLayCatTabsDesc'),
+  },
+  {
+    value: 'colored',
+    label: () => locale.t('admin.acLayCatColored'),
+    desc: () => locale.t('admin.acLayCatColoredDesc'),
+  },
+]
+const _colorSchemes = [
+  {
+    value: 'classic-red',
+    label: () => locale.t('admin.acLayColorRed'),
+    desc: () => locale.t('admin.acLayColorRedDesc'),
+  },
+  {
+    value: 'jade-green',
+    label: () => locale.t('admin.acLayColorJade'),
+    desc: () => locale.t('admin.acLayColorJadeDesc'),
+  },
+  {
+    value: 'gold',
+    label: () => locale.t('admin.acLayColorGold'),
+    desc: () => locale.t('admin.acLayColorGoldDesc'),
+  },
+]
 
 // ---------------------------------------------------------------------------
 // Data
 // ---------------------------------------------------------------------------
-const { data: layoutsResp, refresh } = await useFetch<LayoutsResponse>("/api/admin/layouts", { server: false });
+const { data: layoutsResp, refresh } = await useFetch<LayoutsResponse>('/api/admin/layouts', {
+  server: false,
+})
 
-const allLayouts = computed(() => layoutsResp.value?.layouts ?? []);
-const layouts = computed(() => allLayouts.value.filter((l) => l.pageType === selectedPageType.value));
-const needsMigration = computed(() => allLayouts.value.some((l) => !l.pageType));
+const allLayouts = computed(() => layoutsResp.value?.layouts ?? [])
+const _layouts = computed(() => allLayouts.value.filter(l => l.pageType === selectedPageType.value))
+const _needsMigration = computed(() => allLayouts.value.some(l => !l.pageType))
 
 // ---------------------------------------------------------------------------
 // Toast + loading
 // ---------------------------------------------------------------------------
-type ToastType = "success" | "error";
-const toast = ref<{ message: string; type: ToastType } | null>(null);
-let toastTimer: ReturnType<typeof setTimeout> | null = null;
-function showToast(message: string, type: ToastType = "success") {
-  if (toastTimer) clearTimeout(toastTimer);
-  toast.value = { message, type };
-  toastTimer = setTimeout(() => { toast.value = null; }, 3000);
+type ToastType = 'success' | 'error'
+const toast = ref<{ message: string; type: ToastType } | null>(null)
+let toastTimer: ReturnType<typeof setTimeout> | null = null
+function showToast(message: string, type: ToastType = 'success') {
+  if (toastTimer) clearTimeout(toastTimer)
+  toast.value = { message, type }
+  toastTimer = setTimeout(() => {
+    toast.value = null
+  }, 3000)
 }
 
-const isInitializing = ref(false);
-const isMigrating = ref(false);
-const activatingId = ref<string | null>(null);
-const isSaving = ref(false);
-const autoInitializing = ref(false);
-const autoInitDone = ref(false);
+const isInitializing = ref(false)
+const isMigrating = ref(false)
+const activatingId = ref<string | null>(null)
+const isSaving = ref(false)
+const autoInitializing = ref(false)
+const autoInitDone = ref(false)
 
 // ---------------------------------------------------------------------------
 // Editing
 // ---------------------------------------------------------------------------
-const editingLayout = ref<string | null>(null);
-const editConfig = ref<LayoutConfig>({});
+const editingLayout = ref<string | null>(null)
+const editConfig = ref<LayoutConfig>({})
 
-function startEditing(layout: LayoutRow) {
-  editingLayout.value = layout.id;
-  editConfig.value = { ...layout.config };
+function _startEditing(layout: LayoutRow) {
+  editingLayout.value = layout.id
+  editConfig.value = { ...layout.config }
 }
-function cancelEditing() { editingLayout.value = null; editConfig.value = {}; }
-async function saveEditing() {
-  if (!editingLayout.value) return;
-  isSaving.value = true;
+function cancelEditing() {
+  editingLayout.value = null
+  editConfig.value = {}
+}
+async function _saveEditing() {
+  if (!editingLayout.value) return
+  isSaving.value = true
   try {
-    await $fetch(`/api/admin/layouts/${editingLayout.value}`, { method: "PUT", body: { config: editConfig.value } });
-    showToast(locale.t("admin.acLayConfigSaved"));
-    cancelEditing();
-    await refresh();
-  } catch { showToast(locale.t("admin.acLayConfigSaveFailed"), "error"); }
-  finally { isSaving.value = false; }
+    await $fetch(`/api/admin/layouts/${editingLayout.value}`, {
+      method: 'PUT',
+      body: { config: editConfig.value },
+    })
+    showToast(locale.t('admin.acLayConfigSaved'))
+    cancelEditing()
+    await refresh()
+  } catch {
+    showToast(locale.t('admin.acLayConfigSaveFailed'), 'error')
+  } finally {
+    isSaving.value = false
+  }
 }
 
 // ---------------------------------------------------------------------------
 // Actions
 // ---------------------------------------------------------------------------
-async function handleInitDefaults() {
-  isInitializing.value = true;
+async function _handleInitDefaults() {
+  isInitializing.value = true
   try {
-    await $fetch("/api/admin/layouts/init", { method: "POST", body: { pageType: selectedPageType.value } });
-    showToast(locale.t("admin.acLayInitialized"));
-    await refresh();
-  } catch { showToast(locale.t("admin.acLayInitFailedToast"), "error"); }
-  finally { isInitializing.value = false; }
+    await $fetch('/api/admin/layouts/init', {
+      method: 'POST',
+      body: { pageType: selectedPageType.value },
+    })
+    showToast(locale.t('admin.acLayInitialized'))
+    await refresh()
+  } catch {
+    showToast(locale.t('admin.acLayInitFailedToast'), 'error')
+  } finally {
+    isInitializing.value = false
+  }
 }
 
-async function handleMigrate() {
-  isMigrating.value = true;
+async function _handleMigrate() {
+  isMigrating.value = true
   try {
-    const res = await $fetch<{ updated: number }>("/api/admin/layouts/migrate", { method: "POST" });
-    showToast(`${locale.t("admin.acLayMigrate")} (${res.updated})`);
-    await refresh();
-  } catch { showToast(locale.t("admin.acLayMigrateFailed"), "error"); }
-  finally { isMigrating.value = false; }
+    const res = await $fetch<{ updated: number }>('/api/admin/layouts/migrate', { method: 'POST' })
+    showToast(`${locale.t('admin.acLayMigrate')} (${res.updated})`)
+    await refresh()
+  } catch {
+    showToast(locale.t('admin.acLayMigrateFailed'), 'error')
+  } finally {
+    isMigrating.value = false
+  }
 }
 
-async function handleActivate(layoutId: string) {
-  activatingId.value = layoutId;
+async function _handleActivate(layoutId: string) {
+  activatingId.value = layoutId
   try {
-    await $fetch(`/api/admin/layouts/${layoutId}/activate`, { method: "POST" });
-    showToast(locale.t("admin.acLayActivated"));
-    await refresh();
-  } catch { showToast(locale.t("admin.acLayActivateFailed"), "error"); }
-  finally { activatingId.value = null; }
+    await $fetch(`/api/admin/layouts/${layoutId}/activate`, { method: 'POST' })
+    showToast(locale.t('admin.acLayActivated'))
+    await refresh()
+  } catch {
+    showToast(locale.t('admin.acLayActivateFailed'), 'error')
+  } finally {
+    activatingId.value = null
+  }
 }
 
-function setPreviewType(type: string) { previewLayoutType.value = type as LayoutType; }
+function _setPreviewType(type: string) {
+  previewLayoutType.value = type as LayoutType
+}
 
 // Auto-initialize when nothing exists for this page type
 watchEffect(async () => {
-  if (process.server) return;
-  const resp = layoutsResp.value;
-  if (!resp || autoInitializing.value || autoInitDone.value) return;
-  const forType = resp.layouts.filter((l) => l.pageType === selectedPageType.value);
+  if (process.server) return
+  const resp = layoutsResp.value
+  if (!resp || autoInitializing.value || autoInitDone.value) return
+  const forType = resp.layouts.filter(l => l.pageType === selectedPageType.value)
   if (resp.layouts.length === 0) {
-    autoInitializing.value = true;
+    autoInitializing.value = true
     try {
-      await $fetch("/api/admin/layouts/init", { method: "POST", body: { pageType: "display" } });
-      await $fetch("/api/admin/layouts/init", { method: "POST", body: { pageType: "order" } });
-      showToast(locale.t("admin.acLayInitializedShort"));
-      autoInitDone.value = true;
-      await refresh();
-    } catch { showToast(locale.t("admin.acLayInitFailedToast"), "error"); autoInitializing.value = false; }
+      await $fetch('/api/admin/layouts/init', { method: 'POST', body: { pageType: 'display' } })
+      await $fetch('/api/admin/layouts/init', { method: 'POST', body: { pageType: 'order' } })
+      showToast(locale.t('admin.acLayInitializedShort'))
+      autoInitDone.value = true
+      await refresh()
+    } catch {
+      showToast(locale.t('admin.acLayInitFailedToast'), 'error')
+      autoInitializing.value = false
+    }
   } else if (forType.length === 0) {
     // layouts exist for other type but not this one — seed this type
-    autoInitializing.value = true;
+    autoInitializing.value = true
     try {
-      await $fetch("/api/admin/layouts/init", { method: "POST", body: { pageType: selectedPageType.value } });
-      autoInitDone.value = true;
-      await refresh();
-    } catch { autoInitializing.value = false; }
-    finally { autoInitializing.value = false; }
+      await $fetch('/api/admin/layouts/init', {
+        method: 'POST',
+        body: { pageType: selectedPageType.value },
+      })
+      autoInitDone.value = true
+      await refresh()
+    } catch {
+      autoInitializing.value = false
+    } finally {
+      autoInitializing.value = false
+    }
   }
-});
+})
 </script>
 
 <template>

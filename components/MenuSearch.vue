@@ -1,47 +1,54 @@
 <script setup lang="ts">
 // MenuSearch — search overlay with instant local results.
-import { ref, computed, watch } from "vue";
-import { useLocale } from "~/composables/useLocale.ts";
-import type { MenuItem } from "~/utils/types.ts";
+import { computed, ref, watch } from 'vue'
+import { useLocale } from '~/composables/useLocale.ts'
+import type { MenuItem } from '~/utils/types.ts'
 
-const props = defineProps<{ open: boolean }>();
-const emit = defineEmits<{ close: [], add: [item: MenuItem] }>();
+const props = defineProps<{ open: boolean }>()
+const emit = defineEmits<{ close: []; add: [item: MenuItem] }>()
 
-const locale = useLocale();
-const query = ref("");
-const results = ref<MenuItem[]>([]);
-const searching = ref(false);
-const searchTimeout = ref<ReturnType<typeof setTimeout> | null>(null);
+const _locale = useLocale()
+const query = ref('')
+const results = ref<MenuItem[]>([])
+const searching = ref(false)
+const searchTimeout = ref<ReturnType<typeof setTimeout> | null>(null)
 
-watch(() => props.open, (val) => {
-  if (val) {
-    query.value = "";
-    results.value = [];
-    setTimeout(() => document.querySelector<HTMLInputElement>(".search-input")?.focus(), 100);
+watch(
+  () => props.open,
+  val => {
+    if (val) {
+      query.value = ''
+      results.value = []
+      setTimeout(() => document.querySelector<HTMLInputElement>('.search-input')?.focus(), 100)
+    }
+  },
+)
+
+watch(query, val => {
+  if (searchTimeout.value) clearTimeout(searchTimeout.value)
+  if (val.length < 2) {
+    results.value = []
+    searching.value = false
+    return
   }
-});
-
-watch(query, (val) => {
-  if (searchTimeout.value) clearTimeout(searchTimeout.value);
-  if (val.length < 2) { results.value = []; searching.value = false; return; }
-  searching.value = true;
+  searching.value = true
   searchTimeout.value = setTimeout(async () => {
     try {
-      const res = await $fetch<{ results: MenuItem[] }>("/api/menu/search", { query: { q: val } });
-      results.value = res.results;
+      const res = await $fetch<{ results: MenuItem[] }>('/api/menu/search', { query: { q: val } })
+      results.value = res.results
     } catch {
-      results.value = [];
+      results.value = []
     } finally {
-      searching.value = false;
+      searching.value = false
     }
-  }, 300);
-});
+  }, 300)
+})
 
-function handleAdd(item: MenuItem) {
-  emit("add", item);
+function _handleAdd(item: MenuItem) {
+  emit('add', item)
 }
 
-const hasQuery = computed(() => query.value.length >= 2);
+const _hasQuery = computed(() => query.value.length >= 2)
 </script>
 
 <template>

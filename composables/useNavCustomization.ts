@@ -4,88 +4,209 @@
 // ============================================================================
 
 export interface NavSection {
-  id: string;
-  label: string;
-  sortOrder: number;
+  id: string
+  label: string
+  sortOrder: number
 }
 
 export interface NavItem {
-  id: string;
-  to: string;
-  labelKey: string;
-  customLabel?: string;
-  icon: string;
-  sectionId: string;
-  visible: boolean;
-  sortOrder: number;
+  id: string
+  to: string
+  labelKey: string
+  customLabel?: string
+  icon: string
+  sectionId: string
+  visible: boolean
+  sortOrder: number
 }
 
 // Section definitions — the vertical IA backbone
 const DEFAULT_SECTIONS: NavSection[] = [
-  { id: "overview", label: "Overview", sortOrder: 0 },
-  { id: "operations", label: "Operations", sortOrder: 1 },
-  { id: "content", label: "Content", sortOrder: 2 },
-  { id: "insights", label: "Insights", sortOrder: 3 },
-];
+  { id: 'overview', label: 'Overview', sortOrder: 0 },
+  { id: 'operations', label: 'Operations', sortOrder: 1 },
+  { id: 'content', label: 'Content', sortOrder: 2 },
+  { id: 'insights', label: 'Insights', sortOrder: 3 },
+]
 
 // Default nav config — Phosphor icons mapped to each admin section
 const DEFAULT_NAV: NavItem[] = [
-  { id: "dashboard", to: "/admin", labelKey: "admin.dashboard", icon: "PhHouse", sectionId: "overview", visible: true, sortOrder: 0 },
-  { id: "menu", to: "/admin/menu", labelKey: "admin.menuEditor", icon: "PhKnife", sectionId: "operations", visible: true, sortOrder: 1 },
-  { id: "board", to: "/admin/board", labelKey: "admin.board", icon: "PhKanban", sectionId: "operations", visible: true, sortOrder: 2 },
-  { id: "walk-in", to: "/admin/walk-in", labelKey: "admin.walkIn", icon: "PhUserPlus", sectionId: "operations", visible: true, sortOrder: 3 },
-  { id: "seating", to: "/admin/seating", labelKey: "admin.seating", icon: "PhChair", sectionId: "operations", visible: true, sortOrder: 4 },
-  { id: "reservations", to: "/admin/reservations", labelKey: "admin.reservations", icon: "PhCalendarCheck", sectionId: "operations", visible: true, sortOrder: 5 },
-  { id: "displays", to: "/admin/displays", labelKey: "admin.displays", icon: "PhMonitor", sectionId: "content", visible: true, sortOrder: 6 },
-  { id: "visual-builder", to: "/admin/visual-builder", labelKey: "admin.visualBuilder", icon: "PhPaintBrushBroad", sectionId: "content", visible: true, sortOrder: 7 },
-  { id: "qr", to: "/admin/qr", labelKey: "admin.qrCodes", icon: "PhQrCode", sectionId: "content", visible: true, sortOrder: 8 },
-  { id: "analytics", to: "/admin/analytics", labelKey: "admin.analytics", icon: "PhChartLineUp", sectionId: "insights", visible: true, sortOrder: 9 },
-  { id: "history", to: "/admin/history", labelKey: "admin.historyTitle", icon: "PhClockCounterClockwise", sectionId: "insights", visible: true, sortOrder: 10 },
-];
+  {
+    id: 'dashboard',
+    to: '/admin',
+    labelKey: 'admin.dashboard',
+    icon: 'PhHouse',
+    sectionId: 'overview',
+    visible: true,
+    sortOrder: 0,
+  },
+  {
+    id: 'menu',
+    to: '/admin/menu',
+    labelKey: 'admin.menuEditor',
+    icon: 'PhKnife',
+    sectionId: 'operations',
+    visible: true,
+    sortOrder: 1,
+  },
+  {
+    id: 'board',
+    to: '/admin/board',
+    labelKey: 'admin.board',
+    icon: 'PhKanban',
+    sectionId: 'operations',
+    visible: true,
+    sortOrder: 2,
+  },
+  {
+    id: 'walk-in',
+    to: '/admin/walk-in',
+    labelKey: 'admin.walkIn',
+    icon: 'PhUserPlus',
+    sectionId: 'operations',
+    visible: true,
+    sortOrder: 3,
+  },
+  {
+    id: 'seating',
+    to: '/admin/seating',
+    labelKey: 'admin.seating',
+    icon: 'PhChair',
+    sectionId: 'operations',
+    visible: true,
+    sortOrder: 4,
+  },
+  {
+    id: 'reservations',
+    to: '/admin/reservations',
+    labelKey: 'admin.reservations',
+    icon: 'PhCalendarCheck',
+    sectionId: 'operations',
+    visible: true,
+    sortOrder: 5,
+  },
+  {
+    id: 'displays',
+    to: '/admin/displays',
+    labelKey: 'admin.displays',
+    icon: 'PhMonitor',
+    sectionId: 'content',
+    visible: true,
+    sortOrder: 6,
+  },
+  {
+    id: 'visual-builder',
+    to: '/admin/visual-builder',
+    labelKey: 'admin.visualBuilder',
+    icon: 'PhPaintBrushBroad',
+    sectionId: 'content',
+    visible: true,
+    sortOrder: 7,
+  },
+  {
+    id: 'qr',
+    to: '/admin/qr',
+    labelKey: 'admin.qrCodes',
+    icon: 'PhQrCode',
+    sectionId: 'content',
+    visible: true,
+    sortOrder: 8,
+  },
+  {
+    id: 'analytics',
+    to: '/admin/analytics',
+    labelKey: 'admin.analytics',
+    icon: 'PhChartLineUp',
+    sectionId: 'insights',
+    visible: true,
+    sortOrder: 9,
+  },
+  {
+    id: 'history',
+    to: '/admin/history',
+    labelKey: 'admin.historyTitle',
+    icon: 'PhClockCounterClockwise',
+    sectionId: 'insights',
+    visible: true,
+    sortOrder: 10,
+  },
+]
 
-const STORAGE_KEY = "fulala:admin-nav";
+const STORAGE_KEY = 'fulala:admin-nav'
 
 // Available Phosphor icons for the picker — curated, relevant choices
 export const AVAILABLE_ICONS = [
-  "PhHouse", "PhKnife", "PhKanban", "PhUserPlus", "PhMonitor",
-  "PhPaintBrushBroad", "PhQrCode", "PhChair", "PhCalendarCheck",
-  "PhChartLineUp", "PhClockCounterClockwise", "PhGear", "PhUsers",
-  "PhShoppingCart", "PhBell", "PhImage", "PhNotebook", "PhClipboard",
-  "PhChartPie", "PhMapPin", "PhWifi", "PhLockKey", "PhTruck",
-  "PhGift", "PhStar", "PhHeart", "PhList", "PhSquaresFour",
-  "PhFolder", "PhWrench", "PhMegaphone", "PhCurrencyDollar",
-  "PhTable", "PhCookingPot", "PhCoffee", "PhWine", "PhHamburger",
-  "PhPackage", "PhStorefront", "PhHandTap", "PhEye", "PhPrinter",
-] as const;
+  'PhHouse',
+  'PhKnife',
+  'PhKanban',
+  'PhUserPlus',
+  'PhMonitor',
+  'PhPaintBrushBroad',
+  'PhQrCode',
+  'PhChair',
+  'PhCalendarCheck',
+  'PhChartLineUp',
+  'PhClockCounterClockwise',
+  'PhGear',
+  'PhUsers',
+  'PhShoppingCart',
+  'PhBell',
+  'PhImage',
+  'PhNotebook',
+  'PhClipboard',
+  'PhChartPie',
+  'PhMapPin',
+  'PhWifi',
+  'PhLockKey',
+  'PhTruck',
+  'PhGift',
+  'PhStar',
+  'PhHeart',
+  'PhList',
+  'PhSquaresFour',
+  'PhFolder',
+  'PhWrench',
+  'PhMegaphone',
+  'PhCurrencyDollar',
+  'PhTable',
+  'PhCookingPot',
+  'PhCoffee',
+  'PhWine',
+  'PhHamburger',
+  'PhPackage',
+  'PhStorefront',
+  'PhHandTap',
+  'PhEye',
+  'PhPrinter',
+] as const
 
 // Module-level singleton state
-const items = ref<NavItem[]>([]);
-const loaded = ref(false);
+const items = ref<NavItem[]>([])
+const loaded = ref(false)
 
 function loadFromStorage(): NavItem[] {
-  if (typeof window === "undefined") return [...DEFAULT_NAV];
+  if (typeof window === 'undefined') return [...DEFAULT_NAV]
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [...DEFAULT_NAV];
-    const parsed = JSON.parse(raw) as NavItem[];
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return [...DEFAULT_NAV]
+    const parsed = JSON.parse(raw) as NavItem[]
     // Validate: must be array with ids
-    if (!Array.isArray(parsed) || parsed.length === 0) return [...DEFAULT_NAV];
+    if (!Array.isArray(parsed) || parsed.length === 0) return [...DEFAULT_NAV]
     // Merge: ensure any new defaults not in storage are appended
-    const parsedIds = new Set(parsed.map((p) => p.id));
-    const merged = [...parsed];
+    const parsedIds = new Set(parsed.map(p => p.id))
+    const merged = [...parsed]
     for (const def of DEFAULT_NAV) {
-      if (!parsedIds.has(def.id)) merged.push({ ...def });
+      if (!parsedIds.has(def.id)) merged.push({ ...def })
     }
-    return merged;
+    return merged
   } catch {
-    return [...DEFAULT_NAV];
+    return [...DEFAULT_NAV]
   }
 }
 
 function persist() {
-  if (typeof window === "undefined") return;
+  if (typeof window === 'undefined') return
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items.value));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items.value))
   } catch {
     // storage full or blocked — silent
   }
@@ -94,108 +215,102 @@ function persist() {
 export function useNavCustomization() {
   // Eagerly load on first client-side use. SSR gets defaults immediately.
   if (!loaded.value) {
-    items.value = loadFromStorage();
-    loaded.value = true;
+    items.value = loadFromStorage()
+    loaded.value = true
   }
   // Client-side: re-read localStorage in case it changed since SSR
   if (process.client && loaded.value && items.value.length === 0) {
-    items.value = loadFromStorage();
+    items.value = loadFromStorage()
   }
 
   // Sorted visible items for the sidebar
   const visibleItems = computed(() =>
-    items.value
-      .filter((i) => i.visible)
-      .sort((a, b) => a.sortOrder - b.sortOrder),
-  );
+    items.value.filter(i => i.visible).sort((a, b) => a.sortOrder - b.sortOrder),
+  )
 
   // All items for the settings page (sorted by current order)
-  const allItems = computed(() =>
-    [...items.value].sort((a, b) => a.sortOrder - b.sortOrder),
-  );
+  const allItems = computed(() => [...items.value].sort((a, b) => a.sortOrder - b.sortOrder))
 
   // Sections in order (for grouped sidebar rendering)
-  const sections = computed(() =>
-    [...DEFAULT_SECTIONS].sort((a, b) => a.sortOrder - b.sortOrder),
-  );
+  const sections = computed(() => [...DEFAULT_SECTIONS].sort((a, b) => a.sortOrder - b.sortOrder))
 
   // Items grouped by section — returns [{ section, items }] in section order
   const groupedItems = computed(() => {
-    const sortedSections = sections.value;
-    const visible = visibleItems.value;
+    const sortedSections = sections.value
+    const visible = visibleItems.value
     return sortedSections
-      .map((section) => ({
+      .map(section => ({
         section,
-        items: visible.filter((i) => i.sectionId === section.id),
+        items: visible.filter(i => i.sectionId === section.id),
       }))
-      .filter((group) => group.items.length > 0);
-  });
+      .filter(group => group.items.length > 0)
+  })
 
   // Move item up or down in the order
   function move(id: string, direction: -1 | 1) {
-    const sorted = [...items.value].sort((a, b) => a.sortOrder - b.sortOrder);
-    const idx = sorted.findIndex((i) => i.id === id);
-    if (idx === -1) return;
-    const targetIdx = idx + direction;
-    if (targetIdx < 0 || targetIdx >= sorted.length) return;
+    const sorted = [...items.value].sort((a, b) => a.sortOrder - b.sortOrder)
+    const idx = sorted.findIndex(i => i.id === id)
+    if (idx === -1) return
+    const targetIdx = idx + direction
+    if (targetIdx < 0 || targetIdx >= sorted.length) return
     // Swap sortOrder values
-    const temp = sorted[idx].sortOrder;
-    sorted[idx].sortOrder = sorted[targetIdx].sortOrder;
-    sorted[targetIdx].sortOrder = temp;
-    items.value = sorted;
-    persist();
+    const temp = sorted[idx].sortOrder
+    sorted[idx].sortOrder = sorted[targetIdx].sortOrder
+    sorted[targetIdx].sortOrder = temp
+    items.value = sorted
+    persist()
   }
 
   // Toggle visibility
   function toggleVisible(id: string) {
-    const item = items.value.find((i) => i.id === id);
-    if (!item) return;
-    item.visible = !item.visible;
-    persist();
+    const item = items.value.find(i => i.id === id)
+    if (!item) return
+    item.visible = !item.visible
+    persist()
   }
 
   // Change icon
   function setIcon(id: string, icon: string) {
-    const item = items.value.find((i) => i.id === id);
-    if (!item) return;
-    item.icon = icon;
-    persist();
+    const item = items.value.find(i => i.id === id)
+    if (!item) return
+    item.icon = icon
+    persist()
   }
 
   // Set custom label (overrides locale key)
   function setLabel(id: string, label: string | undefined) {
-    const item = items.value.find((i) => i.id === id);
-    if (!item) return;
-    item.customLabel = label?.trim() || undefined;
-    persist();
+    const item = items.value.find(i => i.id === id)
+    if (!item) return
+    item.customLabel = label?.trim() || undefined
+    persist()
   }
 
   // Reset to defaults
   function reset() {
-    items.value = DEFAULT_NAV.map((d) => ({ ...d }));
-    persist();
+    items.value = DEFAULT_NAV.map(d => ({ ...d }))
+    persist()
   }
 
   // Reorder via drag-and-drop: update sortOrder to match the given id array
   function reorder(orderedIds: string[]) {
-    const map = new Map(items.value.map((i) => [i.id, i]));
-    const reordered: NavItem[] = [];
+    const map = new Map(items.value.map(i => [i.id, i]))
+    const reordered: NavItem[] = []
     for (let i = 0; i < orderedIds.length; i++) {
-      const item = map.get(orderedIds[i]);
+      const item = map.get(orderedIds[i])
       if (item) {
-        item.sortOrder = i;
-        reordered.push(item);
+        item.sortOrder = i
+        reordered.push(item)
       }
     }
     // Append any items not in the orderedIds list (shouldn't happen, but safety)
     for (const item of items.value) {
       if (!orderedIds.includes(item.id)) {
-        item.sortOrder = reordered.length;
-        reordered.push(item);
+        item.sortOrder = reordered.length
+        reordered.push(item)
       }
     }
-    items.value = reordered;
-    persist();
+    items.value = reordered
+    persist()
   }
 
   return {
@@ -212,5 +327,5 @@ export function useNavCustomization() {
     availableIcons: AVAILABLE_ICONS,
     defaults: DEFAULT_NAV,
     defaultSections: DEFAULT_SECTIONS,
-  };
+  }
 }

@@ -4,20 +4,23 @@
 // renderer for the admin layout page (faithful port of the reference
 // DimSumGrid/CardGrid family's standard-list variant).
 // ============================================================================
-import type { Category, MenuItem } from "~/utils/types.ts";
+import type { Category, MenuItem } from '~/utils/types.ts'
 
-const props = defineProps<{
-  categories: (Category & { items: MenuItem[] })[];
+const _props = defineProps<{
+  categories: (Category & { items: MenuItem[] })[]
   config: {
-    columnsPerRow?: number; showImages?: boolean; categoryStyle?: "header" | "tabs" | "colored";
-    showItemNumbers?: boolean; showCheckboxes?: boolean;
-  };
-  interactive?: boolean;
-}>();
+    columnsPerRow?: number
+    showImages?: boolean
+    categoryStyle?: 'header' | 'tabs' | 'colored'
+    showItemNumbers?: boolean
+    showCheckboxes?: boolean
+  }
+  interactive?: boolean
+}>()
 
-const emit = defineEmits<{ select: [item: MenuItem] }>();
+const _emit = defineEmits<{ select: [item: MenuItem] }>()
 
-const price = (p: number) => `${p} Kč`;
+const _price = (p: number) => `${p} Kč`
 </script>
 
 <template>

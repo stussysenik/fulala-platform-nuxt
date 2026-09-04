@@ -4,17 +4,31 @@
 // the reference order/ProvenanceChip: lists each ledger event with its hash
 // chain. Collapsible; `open` starts expanded.
 // ============================================================================
-import { useLocale } from "~/composables/useLocale.ts";
+import { useLocale } from '~/composables/useLocale.ts'
 
-const props = defineProps<{ orderId: string; open?: boolean }>();
-const locale = useLocale();
+const props = defineProps<{ orderId: string; open?: boolean }>()
+const _locale = useLocale()
 
-interface LedgerEvent { id: string; type: string; status?: string | null; tender?: string | null; amount?: number | null; note?: string | null; actor: string; at: number; hash: string; }
+interface LedgerEvent {
+  id: string
+  type: string
+  status?: string | null
+  tender?: string | null
+  amount?: number | null
+  note?: string | null
+  actor: string
+  at: number
+  hash: string
+}
 
-const { data: events } = await useFetch<LedgerEvent[]>(`/api/order/${props.orderId}/ledger`);
+const { data: events } = await useFetch<LedgerEvent[]>(`/api/order/${props.orderId}/ledger`)
 
-function clock(ms: number): string {
-  return new Date(ms).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+function _clock(ms: number): string {
+  return new Date(ms).toLocaleTimeString('cs-CZ', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
 }
 </script>
 

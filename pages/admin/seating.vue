@@ -5,86 +5,119 @@
 // charts (tables laid out by posX/posY, color-coded by status), each table's
 // active QR code with rotate/deactivate, plus seed + bulk-generate actions.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import FloorPlanView from "~/components/FloorPlanView.vue";
 
-definePageMeta({ layout: "admin" });
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
+
+definePageMeta({ layout: 'admin' })
+const auth = useAuth()
+const _locale = useLocale()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
-interface QrInfo { id: string; token: string; url: string | null; createdAt: number; rotatedAt: number | null }
+interface QrInfo {
+  id: string
+  token: string
+  url: string | null
+  createdAt: number
+  rotatedAt: number | null
+}
 interface Table {
-  id: string; floorId: string | null; label: string; seats: number; status: string;
-  posX: number | null; posY: number | null; sortOrder: number; qr: QrInfo | null;
+  id: string
+  floorId: string | null
+  label: string
+  seats: number
+  status: string
+  posX: number | null
+  posY: number | null
+  sortOrder: number
+  qr: QrInfo | null
 }
-interface Floor { id: string; name: string; level: string | null; sortOrder: number; tables: Table[] }
-
-const { data: floors, refresh } = await useFetch<Floor[]>("/api/admin/seating");
-
-const totalTables = computed(() => (floors.value ?? []).reduce((s, f) => s + f.tables.length, 0));
-const totalCodes = computed(() => (floors.value ?? []).reduce((s, f) => s + f.tables.filter((t) => t.qr).length, 0));
-
-const seeding = ref(false);
-async function seed() {
-  seeding.value = true;
-  try {
-    await $fetch("/api/admin/seating/seed", { method: "POST" });
-    await refresh();
-  } finally { seeding.value = false; }
+interface Floor {
+  id: string
+  name: string
+  level: string | null
+  sortOrder: number
+  tables: Table[]
 }
 
-const generating = ref(false);
-async function bulkGenerate() {
-  generating.value = true;
+const { data: floors, refresh } = await useFetch<Floor[]>('/api/admin/seating')
+
+const _totalTables = computed(() => (floors.value ?? []).reduce((s, f) => s + f.tables.length, 0))
+const _totalCodes = computed(() =>
+  (floors.value ?? []).reduce((s, f) => s + f.tables.filter(t => t.qr).length, 0),
+)
+
+const seeding = ref(false)
+async function _seed() {
+  seeding.value = true
   try {
-    await $fetch("/api/admin/qr", { method: "POST", body: { bulk: true } });
-    await refresh();
-  } finally { generating.value = false; }
+    await $fetch('/api/admin/seating/seed', { method: 'POST' })
+    await refresh()
+  } finally {
+    seeding.value = false
+  }
+}
+
+const generating = ref(false)
+async function _bulkGenerate() {
+  generating.value = true
+  try {
+    await $fetch('/api/admin/qr', { method: 'POST', body: { bulk: true } })
+    await refresh()
+  } finally {
+    generating.value = false
+  }
 }
 
 // QR SVG generation (client-only) for the printable codes.
-import QRCode from "qrcode";
-const qrSvgs = ref<Record<string, string>>({});
+import QRCode from 'qrcode'
+
+const qrSvgs = ref<Record<string, string>>({})
 async function genQr(token: string) {
-  if (qrSvgs.value[token]) return;
-  const url = `${location.origin}/t/${token}`;
-  qrSvgs.value[token] = await QRCode.toString(url, { type: "svg", margin: 1, width: 120 });
-  qrSvgs.value = { ...qrSvgs.value };
+  if (qrSvgs.value[token]) return
+  const url = `${location.origin}/t/${token}`
+  qrSvgs.value[token] = await QRCode.toString(url, { type: 'svg', margin: 1, width: 120 })
+  qrSvgs.value = { ...qrSvgs.value }
 }
 watchEffect(() => {
-  for (const f of floors.value ?? []) for (const t of f.tables) if (t.qr && !qrSvgs.value[t.qr.token]) genQr(t.qr.token);
-});
+  for (const f of floors.value ?? [])
+    for (const t of f.tables) if (t.qr && !qrSvgs.value[t.qr.token]) genQr(t.qr.token)
+})
 
-async function rotate(t: Table) {
-  if (!t.qr) return;
-  await $fetch(`/api/admin/qr/${t.id}`, { method: "PATCH" });
-  await refresh();
+async function _rotate(t: Table) {
+  if (!t.qr) return
+  await $fetch(`/api/admin/qr/${t.id}`, { method: 'PATCH' })
+  await refresh()
 }
-async function deactivate(t: Table) {
-  if (!t.qr) return;
-  await $fetch(`/api/admin/qr/${t.id}/deactivate`, { method: "PATCH" });
-  await refresh();
+async function _deactivate(t: Table) {
+  if (!t.qr) return
+  await $fetch(`/api/admin/qr/${t.id}/deactivate`, { method: 'PATCH' })
+  await refresh()
 }
-async function generateOne(t: Table) {
-  await $fetch("/api/admin/qr", { method: "POST", body: { tableId: t.id } });
-  await refresh();
+async function _generateOne(t: Table) {
+  await $fetch('/api/admin/qr', { method: 'POST', body: { tableId: t.id } })
+  await refresh()
 }
 
 // floor plan selection → scroll that table's card into view.
-function onSelect(t: Table) {
-  document.getElementById(`table-card-${t.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+function _onSelect(t: Table) {
+  document
+    .getElementById(`table-card-${t.id}`)
+    ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
-const now = Date.now();
-function fmtTime(ts: number): string {
-  return new Date(ts).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+const _now = Date.now()
+function _fmtTime(ts: number): string {
+  return new Date(ts).toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  })
 }
 </script>
 

@@ -3,13 +3,14 @@
  * Food-item node — one dish, bound by id and resolved through the data port.
  * Faithful port of the reference FoodItemNodeView.svelte.
  */
-import { computed } from "vue";
-import type { FoodItemNode } from "~/utils/canvas/document.ts";
-import type { MenuDataSource } from "~/utils/canvas/data.ts";
-import FoodCard from "./FoodCard.vue";
+import { computed } from 'vue'
+import type { MenuDataSource } from '~/utils/canvas/data.ts'
+import type { FoodItemNode } from '~/utils/canvas/document.ts'
 
-const props = defineProps<{ node: FoodItemNode; data: MenuDataSource }>();
-const item = computed(() => (props.node.menuItemId ? props.data.item(props.node.menuItemId) : undefined));
+const props = defineProps<{ node: FoodItemNode; data: MenuDataSource }>()
+const _item = computed(() =>
+  props.node.menuItemId ? props.data.item(props.node.menuItemId) : undefined,
+)
 </script>
 
 <template>

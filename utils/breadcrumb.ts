@@ -3,9 +3,9 @@
 // ============================================================================
 
 export interface BreadcrumbSegment {
-  label: string;
-  to: string;
-  isCurrent: boolean;
+  label: string
+  to: string
+  isCurrent: boolean
 }
 
 /**
@@ -17,21 +17,21 @@ export function buildBreadcrumbs(
   path: string,
   labelFor: (cumulativePath: string, segment: string, index: number) => string,
 ): BreadcrumbSegment[] {
-  const parts = path.split("/").filter(Boolean);
-  const segments: BreadcrumbSegment[] = [];
-  let cumulative = "";
+  const parts = path.split('/').filter(Boolean)
+  const segments: BreadcrumbSegment[] = []
+  let cumulative = ''
 
   for (let i = 0; i < parts.length; i++) {
-    cumulative += "/" + parts[i];
-    const isCurrent = i === parts.length - 1;
+    cumulative += `/${parts[i]}`
+    const isCurrent = i === parts.length - 1
     segments.push({
       label: labelFor(cumulative, parts[i], i),
       to: cumulative,
       isCurrent,
-    });
+    })
   }
 
-  return segments;
+  return segments
 }
 
 /**
@@ -40,15 +40,13 @@ export function buildBreadcrumbs(
  */
 export function defaultLabelResolver(cumulativePath: string, segment: string): string {
   // First segment after /admin — try i18n key pattern
-  const adminMatch = cumulativePath.match(/^\/admin(\/[^/]+)?$/);
-  if (adminMatch && !adminMatch[1]) return "Admin";
+  const adminMatch = cumulativePath.match(/^\/admin(\/[^/]+)?$/)
+  if (adminMatch && !adminMatch[1]) return 'Admin'
 
   // Clean up the segment label
-  if (segment.startsWith("tv-")) return segment; // keep tv- slugs as-is
-  if (/^tv-/.test(segment)) return segment;
+  if (segment.startsWith('tv-')) return segment // keep tv- slugs as-is
+  if (/^tv-/.test(segment)) return segment
 
   // Generic: capitalize, replace dashes
-  return segment
-    .replace(/-/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+  return segment.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }

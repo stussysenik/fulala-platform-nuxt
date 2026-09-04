@@ -53,8 +53,8 @@
 
   /* ── Thumb zones (percentage of viewport height) ── */
   /* These define where content lands relative to grip. */
-  --zone-comfort-top: 75%;    /* Bottom 25% = comfort */
-  --zone-stretch-top: 25%;    /* Middle 50% = stretch */
+  --zone-comfort-top: 75%; /* Bottom 25% = comfort */
+  --zone-stretch-top: 25%; /* Middle 50% = stretch */
   /* Above 25% = reach (two-handed or shift-grip) */
 
   /* ── Safe areas (notches, home indicators, rounded corners) ── */
@@ -110,8 +110,12 @@
   flex-direction: column;
   gap: var(--space-4);
 }
-.ruler-stack--tight { gap: var(--space-2); }
-.ruler-stack--loose { gap: var(--space-6); }
+.ruler-stack--tight {
+  gap: var(--space-2);
+}
+.ruler-stack--loose {
+  gap: var(--space-6);
+}
 
 /* Cluster: horizontal wrap with consistent gap */
 .ruler-cluster {
@@ -186,7 +190,15 @@
   border-radius: 50%;
   flex-shrink: 0;
 }
-.actor-dot--guest { background: #2563eb; }
-.actor-dot--staff { background: #d97706; }
-.actor-dot--kitchen { background: #16a34a; }
-.actor-dot--manager { background: var(--color-fulala-red); }
+.actor-dot--guest {
+  background: #2563eb;
+}
+.actor-dot--staff {
+  background: #d97706;
+}
+.actor-dot--kitchen {
+  background: #16a34a;
+}
+.actor-dot--manager {
+  background: var(--color-fulala-red);
+}

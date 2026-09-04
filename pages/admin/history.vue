@@ -5,76 +5,96 @@
 // by-hour bars, top items, slowest prep) and a day-grouped ledger with gap
 // timing. Wires to /api/order-analytics.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
-import ProvenanceChip from "~/components/ProvenanceChip.vue";
 
-definePageMeta({ layout: "admin" });
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
 
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+definePageMeta({ layout: 'admin' })
+
+const auth = useAuth()
+const _locale = useLocale()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
 interface Summary {
-  orderCount: number; totalRevenue: number; peakHour: number | null;
-  byHour: { hour: number; count: number }[];
-  topItems: { name: string; quantity: number }[];
-  prep: { avgMs: number | null; p90Ms: number | null };
-  handoff: { avgMs: number | null; p90Ms: number | null };
-  slowest: { orderNumber: string; prepMs: number }[];
+  orderCount: number
+  totalRevenue: number
+  peakHour: number | null
+  byHour: { hour: number; count: number }[]
+  topItems: { name: string; quantity: number }[]
+  prep: { avgMs: number | null; p90Ms: number | null }
+  handoff: { avgMs: number | null; p90Ms: number | null }
+  slowest: { orderNumber: string; prepMs: number }[]
 }
 interface HistoryRow {
-  id: string; dayKey: string; orderNumber: string; createdAt: number;
-  itemCount: number; tableNumber: string | null; source: string;
-  total: number; status: string; kdsStatus: string;
+  id: string
+  dayKey: string
+  orderNumber: string
+  createdAt: number
+  itemCount: number
+  tableNumber: string | null
+  source: string
+  total: number
+  status: string
+  kdsStatus: string
 }
-const { data } = await useFetch<{ summary: Summary; history: HistoryRow[] }>("/api/order-analytics");
+const { data } = await useFetch<{ summary: Summary; history: HistoryRow[] }>('/api/order-analytics')
 
-const summary = computed(() => data.value?.summary ?? null);
-const rows = computed(() => data.value?.history ?? []);
+const summary = computed(() => data.value?.summary ?? null)
+const rows = computed(() => data.value?.history ?? [])
 
-function dur(ms: number | null): string {
-  if (ms == null) return "—";
-  const s = Math.round(ms / 1000);
-  if (s < 60) return `${s}s`;
-  const m = Math.floor(s / 60);
-  const rem = s % 60;
-  if (m < 60) return rem ? `${m}m ${rem}s` : `${m}m`;
-  return `${Math.floor(m / 60)}h ${m % 60}m`;
+function _dur(ms: number | null): string {
+  if (ms == null) return '—'
+  const s = Math.round(ms / 1000)
+  if (s < 60) return `${s}s`
+  const m = Math.floor(s / 60)
+  const rem = s % 60
+  if (m < 60) return rem ? `${m}m ${rem}s` : `${m}m`
+  return `${Math.floor(m / 60)}h ${m % 60}m`
 }
-function hourLabel(h: number): string { return `${String(h).padStart(2, "0")}h`; }
-function clock(at: number): string {
-  return new Date(at).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
+function _hourLabel(h: number): string {
+  return `${String(h).padStart(2, '0')}h`
 }
-function dayLabel(dayKey: string): string {
-  return new Date(`${dayKey}T12:00:00`).toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "short" });
+function _clock(at: number): string {
+  return new Date(at).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })
+}
+function _dayLabel(dayKey: string): string {
+  return new Date(`${dayKey}T12:00:00`).toLocaleDateString('cs-CZ', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  })
 }
 
-const peakCount = computed(() => Math.max(1, ...(summary.value?.byHour ?? []).map((h) => h.count)));
+const _peakCount = computed(() => Math.max(1, ...(summary.value?.byHour ?? []).map(h => h.count)))
 
 // Group rolling history by day; attach gap since the older neighbor.
-const dayGroups = computed(() => {
-  const groups: { dayKey: string; orders: { row: HistoryRow; gapMs: number | null }[] }[] = [];
-  const list = rows.value;
+const _dayGroups = computed(() => {
+  const groups: { dayKey: string; orders: { row: HistoryRow; gapMs: number | null }[] }[] = []
+  const list = rows.value
   for (let i = 0; i < list.length; i++) {
-    const row = list[i];
-    const key = row.dayKey ?? "—";
-    let group = groups.find((g) => g.dayKey === key);
-    if (!group) { group = { dayKey: key, orders: [] }; groups.push(group); }
-    const older = list[i + 1];
-    const gapMs = older && older.dayKey === row.dayKey ? row.createdAt - older.createdAt : null;
-    group.orders.push({ row, gapMs });
+    const row = list[i]
+    const key = row.dayKey ?? '—'
+    let group = groups.find(g => g.dayKey === key)
+    if (!group) {
+      group = { dayKey: key, orders: [] }
+      groups.push(group)
+    }
+    const older = list[i + 1]
+    const gapMs = older && older.dayKey === row.dayKey ? row.createdAt - older.createdAt : null
+    group.orders.push({ row, gapMs })
   }
-  return groups;
-});
+  return groups
+})
 
-const openId = ref<string | null>(null);
-function toggle(id: string) { openId.value = openId.value === id ? null : id; }
+const openId = ref<string | null>(null)
+function _toggle(id: string) {
+  openId.value = openId.value === id ? null : id
+}
 </script>
 
 <template>

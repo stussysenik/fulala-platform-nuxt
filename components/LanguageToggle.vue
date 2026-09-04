@@ -1,15 +1,15 @@
 <script setup lang="ts">
 // LanguageToggle — CZ/EN/ZH/DE pill switch. Clean, accessible.
-import { useLocale } from "~/composables/useLocale.ts";
-import type { Locale } from "~/utils/types.ts";
+import { useLocale } from '~/composables/useLocale.ts'
+import type { Locale } from '~/utils/types.ts'
 
-const locale = useLocale();
+const _locale = useLocale()
 
-const LANGS: { code: Locale; label: string }[] = [
-  { code: "cs", label: "CZ" },
-  { code: "en", label: "EN" },
-  { code: "zh", label: "中" },
-];
+const _LANGS: { code: Locale; label: string }[] = [
+  { code: 'cs', label: 'CZ' },
+  { code: 'en', label: 'EN' },
+  { code: 'zh', label: '中' },
+]
 </script>
 
 <template>

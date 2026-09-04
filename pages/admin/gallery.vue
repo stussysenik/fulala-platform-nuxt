@@ -3,53 +3,71 @@
 // Admin gallery — manage gallery images (add / remove / recategorize).
 // Faithful port of the reference admin/gallery (shared GalleryPage surface).
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
 
-definePageMeta({ layout: "admin" });
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+definePageMeta({ layout: 'admin' })
+const auth = useAuth()
+const _locale = useLocale()
+const router = useRouter()
 
-onMounted(async () => { await auth.fetchMe(); if (!auth.isAuthenticated.value) router.push("/admin/login"); });
+onMounted(async () => {
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
-interface GalleryImage { id: string; title: string | null; category: string; url: string; sortOrder: number }
-
-const { data, refresh } = await useFetch<{ images: GalleryImage[]; categories: { name: string }[] }>("/api/gallery");
-const images = computed(() => data.value?.images ?? []);
-const categories = computed(() => data.value?.categories ?? []);
-
-const showForm = ref(false);
-const newTitle = ref("");
-const newCategory = ref("food");
-const newUrl = ref("");
-
-const CAT_OPTIONS = ["food", "interior", "team", "drinks"];
-
-async function addImage() {
-  if (!newUrl.value.trim()) return;
-  const body = { title: newTitle.value.trim() || null, category: newCategory.value, url: newUrl.value.trim() };
-  await $fetch("/api/admin/gallery", { method: "POST", body });
-  newTitle.value = ""; newUrl.value = ""; newCategory.value = "food";
-  showForm.value = false;
-  await refresh();
+interface GalleryImage {
+  id: string
+  title: string | null
+  category: string
+  url: string
+  sortOrder: number
 }
 
-async function removeImage(id: string) {
-  if (!confirm("Remove this image?")) return;
-  await $fetch(`/api/admin/gallery/${id}`, { method: "DELETE" });
-  await refresh();
-}
+const { data, refresh } = await useFetch<{
+  images: GalleryImage[]
+  categories: { name: string }[]
+}>('/api/gallery')
+const images = computed(() => data.value?.images ?? [])
+const _categories = computed(() => data.value?.categories ?? [])
 
-const grouped = computed(() => {
-  const map = new Map<string, GalleryImage[]>();
-  for (const img of images.value) {
-    const arr = map.get(img.category) ?? [];
-    arr.push(img);
-    map.set(img.category, arr);
+const showForm = ref(false)
+const newTitle = ref('')
+const newCategory = ref('food')
+const newUrl = ref('')
+
+const _CAT_OPTIONS = ['food', 'interior', 'team', 'drinks']
+
+async function _addImage() {
+  if (!newUrl.value.trim()) return
+  const body = {
+    title: newTitle.value.trim() || null,
+    category: newCategory.value,
+    url: newUrl.value.trim(),
   }
-  return map;
-});
+  await $fetch('/api/admin/gallery', { method: 'POST', body })
+  newTitle.value = ''
+  newUrl.value = ''
+  newCategory.value = 'food'
+  showForm.value = false
+  await refresh()
+}
+
+async function _removeImage(id: string) {
+  if (!confirm('Remove this image?')) return
+  await $fetch(`/api/admin/gallery/${id}`, { method: 'DELETE' })
+  await refresh()
+}
+
+const _grouped = computed(() => {
+  const map = new Map<string, GalleryImage[]>()
+  for (const img of images.value) {
+    const arr = map.get(img.category) ?? []
+    arr.push(img)
+    map.set(img.category, arr)
+  }
+  return map
+})
 </script>
 
 <template>

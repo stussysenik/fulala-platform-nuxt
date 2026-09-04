@@ -1,9 +1,9 @@
 // POST /api/menu — create a new menu item
-import { createMenuItem } from "../utils/db.ts";
-import { parseCreateMenuItem } from "../utils/validate.ts";
+import { createMenuItem } from '../utils/db.ts'
+import { parseCreateMenuItem } from '../utils/validate.ts'
 
-export default defineEventHandler(async (event) => {
-  const input = parseCreateMenuItem(await readBody(event));
+export default defineEventHandler(async event => {
+  const input = parseCreateMenuItem(await readBody(event))
   const item = createMenuItem({
     id: crypto.randomUUID(),
     name: input.name,
@@ -24,6 +24,6 @@ export default defineEventHandler(async (event) => {
     dietaryTags: input.dietaryTags,
     portionGrams: input.portionGrams,
     servingSize: input.servingSize,
-  });
-  return { ok: true, item };
-});
+  })
+  return { ok: true, item }
+})

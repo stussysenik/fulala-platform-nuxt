@@ -3,32 +3,44 @@
 // Admin schedule — active week + date range for the menu. Faithful port of the
 // reference /admin/schedule. Wires to /api/settings/schedule.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
 
-definePageMeta({ layout: "admin" });
+definePageMeta({ layout: 'admin' })
 
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+const auth = useAuth()
+const _locale = useLocale()
+const router = useRouter()
 
 onMounted(async () => {
-  await auth.fetchMe();
-  if (!auth.isAuthenticated.value) router.push("/admin/login");
-});
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
-interface Schedule { weekNumber: number; monthLabel: string; year: number; startDate: string; endDate: string }
-const { data: schedule, refresh } = await useFetch<Schedule>("/api/settings/schedule");
+interface Schedule {
+  weekNumber: number
+  monthLabel: string
+  year: number
+  startDate: string
+  endDate: string
+}
+const { data: schedule, refresh } = await useFetch<Schedule>('/api/settings/schedule')
 
-const form = ref({ ...schedule.value! });
-watch(schedule, (s) => { if (s) form.value = { ...s }; }, { immediate: true });
+const form = ref({ ...schedule.value! })
+watch(
+  schedule,
+  s => {
+    if (s) form.value = { ...s }
+  },
+  { immediate: true },
+)
 
-const saved = ref(false);
-async function save() {
-  await $fetch("/api/settings/schedule", { method: "PUT", body: form.value });
-  await refresh();
-  saved.value = true;
-  setTimeout(() => (saved.value = false), 2000);
+const saved = ref(false)
+async function _save() {
+  await $fetch('/api/settings/schedule', { method: 'PUT', body: form.value })
+  await refresh()
+  saved.value = true
+  setTimeout(() => (saved.value = false), 2000)
 }
 </script>
 

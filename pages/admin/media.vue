@@ -3,26 +3,34 @@
 // Admin media library — browse all managed image assets. Faithful port of the
 // reference admin/media (shared MediaPage surface). Links to gallery manager.
 // ============================================================================
-import { useAuth } from "~/composables/useAuth.ts";
-import { useLocale } from "~/composables/useLocale.ts";
+import { useAuth } from '~/composables/useAuth.ts'
+import { useLocale } from '~/composables/useLocale.ts'
 
-definePageMeta({ layout: "admin" });
-const auth = useAuth();
-const locale = useLocale();
-const router = useRouter();
+definePageMeta({ layout: 'admin' })
+const auth = useAuth()
+const _locale = useLocale()
+const router = useRouter()
 
-onMounted(async () => { await auth.fetchMe(); if (!auth.isAuthenticated.value) router.push("/admin/login"); });
+onMounted(async () => {
+  await auth.fetchMe()
+  if (!auth.isAuthenticated.value) router.push('/admin/login')
+})
 
-interface GalleryImage { id: string; title: string | null; category: string; url: string }
+interface GalleryImage {
+  id: string
+  title: string | null
+  category: string
+  url: string
+}
 
-const { data } = await useFetch<GalleryImage[]>("/api/admin/media");
-const images = computed(() => data.value ?? []);
-const selected = ref<Set<string>>(new Set());
+const { data } = await useFetch<GalleryImage[]>('/api/admin/media')
+const _images = computed(() => data.value ?? [])
+const selected = ref<Set<string>>(new Set())
 
-function toggle(id: string) {
-  const next = new Set(selected.value);
-  next.has(id) ? next.delete(id) : next.add(id);
-  selected.value = next;
+function _toggle(id: string) {
+  const next = new Set(selected.value)
+  next.has(id) ? next.delete(id) : next.add(id)
+  selected.value = next
 }
 </script>
 

@@ -3,8 +3,9 @@
  * Image node — a placed picture. Faithful port of the reference
  * ImageNodeView.svelte.
  */
-import type { ImageNode } from "~/utils/canvas/document.ts";
-defineProps<{ node: ImageNode }>();
+import type { ImageNode } from '~/utils/canvas/document.ts'
+
+defineProps<{ node: ImageNode }>()
 </script>
 
 <template>
