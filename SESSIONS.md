@@ -14,7 +14,7 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 - Verified: homepage 200, all public pages 200, admin pages 200, API routes 200
 - Build passes clean
 **Status:** merged
-**Deploy:** pending
+**Deploy:** https://fulala-platform-nuxt.vercel.app
 
 ## 2026-09-04 — menu-audit-trail
 **Branch:** `feature/menu-builder-xstate`
