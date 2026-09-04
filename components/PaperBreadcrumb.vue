@@ -6,7 +6,7 @@ import { useLocale } from '~/composables/useLocale.ts'
 import { useNavCustomization } from '~/composables/useNavCustomization.ts'
 
 const route = useRoute()
-const _nav = useNavCustomization()
+const nav = useNavCustomization()
 const locale = useLocale()
 
 interface Crumb {
@@ -47,7 +47,7 @@ const crumbs = computed<Crumb[]>(() => {
 })
 
 // Parent route for the back button
-const _parentRoute = computed(() => {
+const parentRoute = computed(() => {
   if (crumbs.value.length <= 1) return null
   return crumbs.value[crumbs.value.length - 2].to
 })

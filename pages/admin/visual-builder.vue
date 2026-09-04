@@ -8,7 +8,7 @@ import { TEMPLATES } from '~/utils/canvas/templates.ts'
 definePageMeta({ layout: 'admin' })
 
 const auth = useAuth()
-const _locale = useLocale()
+const locale = useLocale()
 const router = useRouter()
 
 onMounted(async () => {
@@ -55,10 +55,10 @@ const menuRows = ref<LiveMenuCategory[]>([])
 const { data: menuData } = await useFetch<LiveMenuCategory[]>('/api/menu')
 if (menuData.value) menuRows.value = menuData.value
 
-const _dataSource = computed(() => menuDataSourceFromCategories(menuRows.value, n => `${n} Kč`))
+const dataSource = computed(() => menuDataSourceFromCategories(menuRows.value, n => `${n} Kč`))
 
 // Group screens by season
-const _groupedScreens = computed(() => {
+const groupedScreens = computed(() => {
   const groups: Array<{ season: (typeof SEASONS)[number]; screens: Screen[] }> = []
   for (const season of SEASONS) {
     const items = screens.value.filter(s => (s.season ?? 'evergreen') === season.id && !s.archived)
@@ -113,7 +113,7 @@ const editing = ref<string | null>(null)
 const editDoc = ref<CanvasDoc | null>(null)
 const saveStatus = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
 
-function _startEdit(screen: Screen) {
+function startEdit(screen: Screen) {
   editing.value = screen.slug
   editDoc.value = canvasDocs.value[screen.slug] ?? defaultDoc(screen.slug, 'tv-portrait')
 }
@@ -223,7 +223,7 @@ async function _createScreen() {
 }
 
 // --- Stats -----------------------------------------------------------------
-const _stats = computed(() => {
+const stats = computed(() => {
   const active = screens.value.filter(s => !s.archived)
   return {
     total: active.length,

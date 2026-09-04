@@ -79,7 +79,7 @@ const currentFloor = computed(() => floors.value?.find(f => f.id === selectedFlo
 
 // --- Information dosing: ONE table is the hero at a time ----------------
 const activeTableId = ref<string | null>(null)
-const _activeTable = computed(
+const activeTable = computed(
   () => currentFloor.value?.tables.find(t => t.id === activeTableId.value) ?? null,
 )
 watch(
@@ -91,9 +91,9 @@ watch(
 )
 
 // --- Komorebi tiler: rails collapse, master absorbs freed space ----------
-const _layout = reactive({ left: true, right: true }) // true = expanded
+const layout = reactive({ left: true, right: true }) // true = expanded
 const menuOpen = ref(false) // secondary-actions popover on the hero
-const _stagePos = reactive({ x: 24, y: 24 }) // user-dragged QR stage origin
+const stagePos = reactive({ x: 24, y: 24 }) // user-dragged QR stage origin
 
 // --- Math-in-js: measure the master pane, size the QR hero from it ------
 const centerRef = ref<HTMLElement | null>(null)
@@ -107,7 +107,7 @@ onMounted(() => {
   ro.observe(centerRef.value)
 })
 onUnmounted(() => ro?.disconnect())
-const _qrSize = computed(() => Math.round(Math.max(200, Math.min(heroWidth.value * 0.44, 540))))
+const qrSize = computed(() => Math.round(Math.max(200, Math.min(heroWidth.value * 0.44, 540))))
 function _onHeroImgLoad() {
   /* placeholder for future HiDPI swap */
 }
@@ -165,7 +165,7 @@ async function _rotateTable(tableId: string) {
   }
 }
 
-async function _deactivate(tableId: string) {
+async function deactivate(tableId: string) {
   busyId.value = tableId
   menuOpen.value = false
   try {
@@ -230,14 +230,14 @@ const STATUS_CLASS: Record<string, string> = {
   served: 'is-done',
   collected: 'is-done',
 }
-function _statusClass(status: string): string {
+function statusClass(status: string): string {
   return STATUS_CLASS[status] ?? 'is-unknown'
 }
-function _statusLabel(status: string): string {
+function statusLabel(status: string): string {
   return locale.t(`admin.qr.status.${status}`, status)
 }
 
-function _timeAgo(ts: number): string {
+function timeAgo(ts: number): string {
   const diff = Math.floor((Date.now() - ts) / 60000)
   if (diff < 1) return locale.t('admin.qr.time.justNow')
   if (diff < 60) return tt('admin.qr.time.minutesAgo', { m: diff })
@@ -245,7 +245,7 @@ function _timeAgo(ts: number): string {
 }
 
 // --- Click-outside to close the secondary-actions popover ----------------
-function _closeMenu() {
+function closeMenu() {
   menuOpen.value = false
 }
 </script>

@@ -12,7 +12,7 @@ import type { MenuItem } from '~/utils/types.ts'
 
 const cart = useCart()
 const game = useGame()
-const _locale = useLocale()
+const locale = useLocale()
 const dishes = useDishes()
 
 // Game profile always available (guest mode for now)
@@ -21,19 +21,19 @@ onMounted(() => {
 })
 await dishes.load()
 
-function _handleAdd(item: MenuItem) {
+function handleAdd(item: MenuItem) {
   cart.add({ id: item.id, name: item.name, price: item.price, signatureEmoji: item.signatureEmoji })
 }
 
-const _cartOpen = ref(false)
-const _searchOpen = ref(false)
+const cartOpen = ref(false)
+const searchOpen = ref(false)
 
 // Category navigation
 const categoryRefs = ref<Record<string, HTMLElement>>({})
 const activeCategory = ref<string | null>(null)
 const _showCategoryNav = ref(false)
 
-const _categories = computed(() => dishes.byCategory.value.map(g => g.category))
+const categories = computed(() => dishes.byCategory.value.map(g => g.category))
 
 onMounted(() => {
   // Sticky category nav appears on scroll

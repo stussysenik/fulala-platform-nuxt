@@ -9,7 +9,7 @@ import type { Category, MenuItem } from '~/utils/types.ts'
 
 defineProps<{ groups: { category: Category; items: MenuItem[] }[] }>()
 
-function _price(kr: number): string {
+function price(kr: number): string {
   return `${kr.toLocaleString('cs-CZ')} Kč`
 }
 </script>

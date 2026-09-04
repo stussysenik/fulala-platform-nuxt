@@ -22,7 +22,7 @@ const props = defineProps<{
   memberSince?: number
 }>()
 
-const _tierConfig = computed(() => {
+const tierConfig = computed(() => {
   const tiers: Record<string, { label: string; color: string; gradient: string; icon: string }> = {
     dough: {
       label: 'Dough',
@@ -63,7 +63,7 @@ const nextTier = computed(() => {
   return tiers[current + 1] ?? null
 })
 
-const _progress = computed(() => {
+const progress = computed(() => {
   if (!nextTier.value) return 100
   const tiers = [
     { id: 'dough', min: 0 },

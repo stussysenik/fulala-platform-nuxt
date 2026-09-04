@@ -21,7 +21,7 @@ const props = defineProps<{
 }>()
 
 const positioned = computed(() => props.mode === 'canvas')
-const _style = computed(() =>
+const style = computed(() =>
   positioned.value
     ? {
         position: 'absolute',

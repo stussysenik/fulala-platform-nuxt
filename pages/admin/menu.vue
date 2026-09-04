@@ -1,91 +1,135 @@
 <script setup lang="ts">
 // ============================================================================
 // Menu Manager — drag-and-drop "lego block" builder with live TV preview.
-// Drag items between categories, reorder, hide/show categories — and see
-// exactly how it'll look on the TV display in real time.
+//
+// State is owned by an XState v5 machine (utils/menu/machine.ts). Every
+// mutation does an OPTIMISTIC local update via pure immutable transitions
+// (utils/menu/transitions.ts), snapshots the previous state, then runs the
+// Effect.ts API layer (utils/menu/api.ts). On success the optimistic state
+// stands; on failure we ROLL BACK and surface a typed error. No silent
+// catches, no empty states — load errors render an explicit Retry affordance.
 // ============================================================================
 
+import { useMachine } from '@xstate/vue'
 import { useAuth } from '~/composables/useAuth.ts'
 import { useLocale } from '~/composables/useLocale.ts'
+import { menuMachine } from '~/utils/menu/machine.ts'
 import type { Category, MenuItem } from '~/utils/types.ts'
 
 definePageMeta({ layout: 'admin' })
 
 const auth = useAuth()
-const _locale = useLocale()
+const locale = useLocale()
 const router = useRouter()
+
+// ── Machine ────────────────────────────────────────────────────────────────
+const { snapshot, send } = useMachine(menuMachine)
+
+const groups = computed(() => snapshot.value.context.groups)
+const isLoading = computed(() => snapshot.value.matches('loading'))
+const isLoadError = computed(() => snapshot.value.matches('loadError'))
+const lastError = computed(() => snapshot.value.context.lastError)
+const saving = computed(() => snapshot.value.context.saving)
+
+// ── Audit history (retraceable per any user) ───────────────────────────────
+const auditEntries = computed(() => snapshot.value.context.auditEntries)
+const auditLoading = computed(() => snapshot.value.context.auditLoading)
+
+/** Distinct actors that appear in the history — drives the filter dropdown. */
+const auditActors = computed(() => {
+  const map = new Map<string, { id: string; name: string | null; role: string }>()
+  for (const e of auditEntries.value) {
+    if (!map.has(e.actorId)) map.set(e.actorId, { id: e.actorId, name: e.actorName, role: e.actorRole })
+  }
+  return [...map.values()]
+})
+
+// Local filter state for the history panel.
+const auditFilterActor = ref<string | undefined>(undefined)
+const auditFilterAction = ref<string | undefined>(undefined)
+const showHistory = ref(false)
+
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  create: 'Created',
+  update: 'Updated',
+  delete: 'Deleted',
+  toggle: 'Toggled',
+  reorder: 'Reordered',
+}
+
+function describeAuditEntry(e: typeof auditEntries.value[number]): string {
+  const entity = e.entityId === '*' ? 'all' : e.entityId
+  const action = AUDIT_ACTION_LABELS[e.action] ?? e.action
+  if (e.action === 'toggle') {
+    const to = e.after && typeof e.after === 'object' && 'isActive' in (e.after as object)
+      ? ((e.after as { isActive: boolean }).isActive ? 'visible' : 'hidden')
+      : (e.after as { isAvailable: boolean } | null)?.isAvailable ? 'available' : 'unavailable'
+    return `${action} ${e.entityType} ${entity} → ${to}`
+  }
+  return `${action} ${e.entityType} ${entity}`
+}
+
+function fmtTime(ts: number): string {
+  return new Date(ts).toLocaleString('cs', { dateStyle: 'short', timeStyle: 'medium' })
+}
+
+function applyAuditFilter() {
+  send({
+    type: 'LOAD_AUDIT',
+    query: {
+      actorId: auditFilterActor.value,
+      action: auditFilterAction.value,
+      limit: 200,
+    },
+  })
+}
 
 onMounted(async () => {
   await auth.fetchMe()
   if (!auth.isAuthenticated.value) router.push('/admin/login')
-  await loadData()
+  // The machine self-loads via its `loading` invoke actor — no manual fetch.
 })
 
 // ---------------------------------------------------------------------------
-// Types
+// Computed: TV preview data (only active + available), stats
 // ---------------------------------------------------------------------------
-interface CategoryGroup {
-  category: Category
-  items: MenuItem[]
-}
+const tvPreviewData = computed(() =>
+  groups.value
+    .filter(g => g.category.isActive)
+    .map(g => ({ category: g.category, items: g.items.filter(i => i.isAvailable) })),
+)
+
+const stats = computed(() => {
+  const allItems = groups.value.flatMap(g => g.items)
+  return {
+    total: allItems.length,
+    available: allItems.filter(i => i.isAvailable).length,
+    categories: groups.value.filter(g => g.category.isActive).length,
+    hidden: groups.value.filter(g => !g.category.isActive).length,
+  }
+})
 
 // ---------------------------------------------------------------------------
-// State
+// Drag state (purely visual — data lives in the machine)
 // ---------------------------------------------------------------------------
-const groups = ref<CategoryGroup[]>([])
-const loading = ref(true)
-const _saving = ref(false)
-
-// Drag state
 const dragItem = ref<{ itemId: string; fromCatId: string } | null>(null)
 const dragOverCatId = ref<string | null>(null)
 const dragOverItemIndex = ref<number | null>(null)
 const dragCategoryId = ref<string | null>(null)
 const dragOverCategoryId = ref<string | null>(null)
 
-// ---------------------------------------------------------------------------
-// Data loading
-// ---------------------------------------------------------------------------
-async function loadData() {
-  loading.value = true
-  try {
-    const data = await $fetch<{ category: Category; items: MenuItem[] }[]>('/api/menu?all=1')
-    // Also load inactive categories
-    const allCats = await $fetch<Category[]>('/api/menu/categories/all')
-    const _activeIds = new Set(data.map(d => d.category.id))
-    // Merge: include inactive categories with empty items
-    const merged: CategoryGroup[] = []
-    for (const cat of allCats.sort((a, b) => a.sortOrder - b.sortOrder)) {
-      const existing = data.find(d => d.category.id === cat.id)
-      merged.push({
-        category: cat,
-        items: existing?.items ?? [],
-      })
-    }
-    groups.value = merged
-  } catch {
-    // silent
-  } finally {
-    loading.value = false
-  }
+function clearDrag() {
+  dragItem.value = null
+  dragOverCatId.value = null
+  dragOverItemIndex.value = null
+  dragCategoryId.value = null
+  dragOverCategoryId.value = null
 }
 
 // ---------------------------------------------------------------------------
-// Computed: TV preview data (only active categories, sorted)
+// Item drag & drop — translate DOM events into machine events
 // ---------------------------------------------------------------------------
-const _tvPreviewData = computed(() => {
-  return groups.value
-    .filter(g => g.category.isActive)
-    .map(g => ({
-      category: g.category,
-      items: g.items.filter(i => i.isAvailable),
-    }))
-})
-
-// ---------------------------------------------------------------------------
-// Item drag & drop
-// ---------------------------------------------------------------------------
-function _onItemDragStart(e: DragEvent, itemId: string, fromCatId: string) {
+function onItemDragStart(e: DragEvent, itemId: string, fromCatId: string) {
   dragItem.value = { itemId, fromCatId }
   dragCategoryId.value = null
   if (e.dataTransfer) {
@@ -94,7 +138,7 @@ function _onItemDragStart(e: DragEvent, itemId: string, fromCatId: string) {
   }
 }
 
-function _onItemDragOver(e: DragEvent, catId: string, itemIndex: number) {
+function onItemDragOver(e: DragEvent, catId: string, itemIndex: number) {
   e.preventDefault()
   if (dragItem.value) {
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
@@ -103,63 +147,30 @@ function _onItemDragOver(e: DragEvent, catId: string, itemIndex: number) {
   }
 }
 
-function _onCatDragOver(e: DragEvent, catId: string) {
+function onCatDragOver(e: DragEvent, catId: string) {
   e.preventDefault()
   if (dragItem.value) {
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
     dragOverCatId.value = catId
-    // If we're dragging over the category header area (not an item), append to end
   }
 }
 
-async function _onItemDrop(e: DragEvent, toCatId: string, toIndex: number) {
-  e.preventDefault()
-  const { itemId, fromCatId } = dragItem.value ?? {}
+function onItemDrop(_e: DragEvent, toCatId: string, toIndex: number) {
+  const { itemId } = dragItem.value ?? {}
   if (!itemId) return
-
-  // Find source
-  const fromGroup = groups.value.find(g => g.category.id === fromCatId)
-  const toGroup = groups.value.find(g => g.category.id === toCatId)
-  if (!fromGroup || !toGroup) return
-
-  const itemIdx = fromGroup.items.findIndex(i => i.id === itemId)
-  if (itemIdx === -1) return
-
-  const [item] = fromGroup.items.splice(itemIdx, 1)
-
-  // Adjust index if moving within same category
-  let insertAt = toIndex
-  if (fromCatId === toCatId && itemIdx < toIndex) {
-    insertAt = Math.max(0, toIndex - 1)
-  }
-
-  // Clamp
-  insertAt = Math.min(insertAt, toGroup.items.length)
-  toGroup.items.splice(insertAt, 0, { ...item, categoryId: toCatId })
-
-  // Reindex and persist
-  await persistItemOrder(toCatId)
-  if (fromCatId !== toCatId) {
-    await persistItemOrder(fromCatId)
-  }
-
-  dragItem.value = null
-  dragOverCatId.value = null
-  dragOverItemIndex.value = null
+  // Optimistic update + persist happens inside the machine.
+  send({ type: 'MOVE_ITEM', itemId, toCatId, toIndex })
+  clearDrag()
 }
 
-function _onItemDragEnd() {
-  dragItem.value = null
-  dragOverCatId.value = null
-  dragOverItemIndex.value = null
-  dragCategoryId.value = null
-  dragOverCategoryId.value = null
+function onItemDragEnd() {
+  clearDrag()
 }
 
 // ---------------------------------------------------------------------------
 // Category drag & drop (reorder)
 // ---------------------------------------------------------------------------
-function _onCategoryDragStart(e: DragEvent, catId: string) {
+function onCategoryDragStart(e: DragEvent, catId: string) {
   dragCategoryId.value = catId
   dragItem.value = null
   if (e.dataTransfer) {
@@ -168,7 +179,7 @@ function _onCategoryDragStart(e: DragEvent, catId: string) {
   }
 }
 
-function _onCategoryDragOver(e: DragEvent, catId: string) {
+function onCategoryDragOver(e: DragEvent, catId: string) {
   e.preventDefault()
   if (dragCategoryId.value && dragCategoryId.value !== catId) {
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
@@ -176,157 +187,70 @@ function _onCategoryDragOver(e: DragEvent, catId: string) {
   }
 }
 
-async function _onCategoryDrop(e: DragEvent, toCatId: string) {
-  e.preventDefault()
+function onCategoryDrop(_e: DragEvent, toCatId: string) {
   const fromCatId = dragCategoryId.value
   if (!fromCatId || fromCatId === toCatId) return
-
-  const sorted = [...groups.value]
-  const fromIdx = sorted.findIndex(g => g.category.id === fromCatId)
-  const toIdx = sorted.findIndex(g => g.category.id === toCatId)
+  const fromIdx = groups.value.findIndex(g => g.category.id === fromCatId)
+  const toIdx = groups.value.findIndex(g => g.category.id === toCatId)
   if (fromIdx === -1 || toIdx === -1) return
-
-  const [moved] = sorted.splice(fromIdx, 1)
-  sorted.splice(toIdx, 0, moved)
-  groups.value = sorted
-
-  await persistCategoryOrder()
-
-  dragCategoryId.value = null
-  dragOverCategoryId.value = null
+  send({ type: 'MOVE_CATEGORY', fromIndex: fromIdx, toIndex: toIdx })
+  clearDrag()
 }
 
 // ---------------------------------------------------------------------------
-// Persistence
+// Toggles, quick add, delete — all delegated to the machine
 // ---------------------------------------------------------------------------
-async function persistItemOrder(catId: string) {
-  const group = groups.value.find(g => g.category.id === catId)
-  if (!group) return
-  // Update sortOrder locally
-  group.items.forEach((item, i) => {
-    item.sortOrder = i
-  })
-  try {
-    await $fetch('/api/customizer/reorder', {
-      method: 'POST',
-      body: { orderedIds: group.items.map(i => i.id) },
-    })
-  } catch {
-    await loadData()
-  }
+function toggleCategoryActive(catId: string) {
+  send({ type: 'TOGGLE_CATEGORY', catId })
 }
 
-async function persistCategoryOrder() {
-  const orderedIds = groups.value.map(g => g.category.id)
-  groups.value.forEach((g, i) => {
-    g.category.sortOrder = i
-  })
-  try {
-    await $fetch('/api/menu/categories/reorder', {
-      method: 'POST',
-      body: { orderedIds },
-    })
-  } catch {
-    await loadData()
-  }
+function toggleItemAvailable(item: MenuItem) {
+  send({ type: 'TOGGLE_ITEM', itemId: item.id })
 }
 
-async function _toggleCategoryActive(catId: string) {
-  const group = groups.value.find(g => g.category.id === catId)
-  if (!group) return
-  const newVal = !group.category.isActive
-  group.category.isActive = newVal
-  try {
-    await $fetch(`/api/menu/categories/${catId}/toggle`, {
-      method: 'PATCH',
-      body: { isActive: newVal },
-    })
-  } catch {
-    group.category.isActive = !newVal // rollback
-  }
+function deleteItem(itemId: string) {
+  if (!confirm('Archive this item? It will be hidden but kept in the database.')) return
+  send({ type: 'DELETE_ITEM', itemId })
 }
 
-// ---------------------------------------------------------------------------
-// Quick add item
-// ---------------------------------------------------------------------------
+// Quick add item (local form state; submit goes through the machine)
 const quickAddCatId = ref<string | null>(null)
 const quickAddName = ref('')
 const quickAddPrice = ref<number>(0)
 
-function _startQuickAdd(catId: string) {
+function startQuickAdd(catId: string) {
   quickAddCatId.value = catId
   quickAddName.value = ''
   quickAddPrice.value = 0
 }
 
-async function _submitQuickAdd() {
+function submitQuickAdd() {
   if (!quickAddCatId.value || !quickAddName.value.trim()) return
-  const catId = quickAddCatId.value
-  try {
-    const res = await $fetch<{ item: MenuItem }>('/api/menu', {
-      method: 'POST',
-      body: {
-        name: quickAddName.value.trim(),
-        price: quickAddPrice.value,
-        categoryId: catId,
-        isAvailable: true,
-      },
-    })
-    const group = groups.value.find(g => g.category.id === catId)
-    if (group) {
-      group.items.push(res.item)
-    }
-    quickAddCatId.value = null
-    quickAddName.value = ''
-    quickAddPrice.value = 0
-  } catch {
-    // silent
-  }
+  send({
+    type: 'QUICK_ADD',
+    name: quickAddName.value.trim(),
+    price: quickAddPrice.value,
+    catId: quickAddCatId.value,
+  })
+  quickAddCatId.value = null
+  quickAddName.value = ''
+  quickAddPrice.value = 0
 }
 
 // ---------------------------------------------------------------------------
-// Toggle item availability
-// ---------------------------------------------------------------------------
-async function _toggleItemAvailable(item: MenuItem) {
-  const newVal = !item.isAvailable
-  item.isAvailable = newVal
-  try {
-    await $fetch(`/api/customizer/${item.id}/toggle`, { method: 'PATCH' })
-  } catch {
-    item.isAvailable = !newVal
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Delete item
-// ---------------------------------------------------------------------------
-async function _deleteItem(_itemId: string) {
-  if (!confirm('Archive this item? It will be hidden but kept in the database.')) return
-  try {
-    await $fetch(`/api/customizer/${item.itemId}`, { method: 'DELETE' })
-    for (const group of groups.value) {
-      const idx = group.items.findIndex(i => i.id === item.itemId)
-      if (idx !== -1) group.items.splice(idx, 1)
-    }
-  } catch {
-    // silent
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Category management
+// Category modal
 // ---------------------------------------------------------------------------
 const showCatModal = ref(false)
 const editingCat = ref<Category | null>(null)
 const catForm = ref({ name: '', displayName: '', displayNameLocal: '', subtitle: '' })
 
-function _openCreateCategory() {
+function openCreateCategory() {
   editingCat.value = null
   catForm.value = { name: '', displayName: '', displayNameLocal: '', subtitle: '' }
   showCatModal.value = true
 }
 
-function _openEditCategory(cat: Category) {
+function openEditCategory(cat: Category) {
   editingCat.value = cat
   catForm.value = {
     name: cat.name,
@@ -337,44 +261,34 @@ function _openEditCategory(cat: Category) {
   showCatModal.value = true
 }
 
-async function _saveCategory() {
+function saveCategory() {
   const f = catForm.value
   if (!f.name || !f.displayName) return
-  try {
-    if (editingCat.value) {
-      await $fetch(`/api/menu/categories/${editingCat.value.id}`, {
-        method: 'PATCH',
-        body: {
-          name: f.name,
-          displayName: f.displayName,
-          displayNameLocal: f.displayNameLocal || undefined,
-          subtitle: f.subtitle || undefined,
-        },
-      })
-      const group = groups.value.find(g => g.category.id === editingCat.value?.id)
-      if (group) {
-        group.category.name = f.name
-        group.category.displayName = f.displayName
-        group.category.displayNameLocal = f.displayNameLocal || undefined
-        group.category.subtitle = f.subtitle || undefined
-      }
-    } else {
-      const res = await $fetch<{ category: Category }>('/api/menu/categories', {
-        method: 'POST',
-        body: {
-          name: f.name,
-          displayName: f.displayName,
-          displayNameLocal: f.displayNameLocal || undefined,
-          subtitle: f.subtitle || undefined,
-          sortOrder: groups.value.length,
-        },
-      })
-      groups.value.push({ category: res.category, items: [] })
-    }
-    showCatModal.value = false
-  } catch {
-    // silent
+  if (editingCat.value) {
+    send({
+      type: 'SAVE_CATEGORY',
+      id: editingCat.value.id,
+      body: {
+        name: f.name,
+        displayName: f.displayName,
+        displayNameLocal: f.displayNameLocal || undefined,
+        subtitle: f.subtitle || undefined,
+      },
+    })
+  } else {
+    send({
+      type: 'CREATE_CATEGORY',
+      input: {
+        name: f.name,
+        displayName: f.displayName,
+        displayNameLocal: f.displayNameLocal || undefined,
+        subtitle: f.subtitle || undefined,
+        sortOrder: groups.value.length,
+      },
+    })
   }
+  showCatModal.value = false
+  editingCat.value = null
 }
 
 // ---------------------------------------------------------------------------
@@ -399,7 +313,7 @@ const itemForm = ref({
   isGlutenFree: false,
 })
 
-function _openEditItem(item: MenuItem) {
+function openEditItem(item: MenuItem) {
   editingItem.value = item
   itemForm.value = {
     name: item.name,
@@ -420,46 +334,44 @@ function _openEditItem(item: MenuItem) {
   showItemModal.value = true
 }
 
-async function _saveItem() {
+function saveItem() {
   const f = itemForm.value
   if (!f.name || !f.categoryId || !editingItem.value) return
-  const id = editingItem.value.id
-  try {
-    await $fetch(`/api/customizer/${id}`, {
-      method: 'PATCH',
-      body: {
-        name: f.name,
-        nameLocal: f.nameLocal || undefined,
-        nameChinese: f.nameChinese || undefined,
-        nameGerman: f.nameGerman || undefined,
-        description: f.description || undefined,
-        price: f.price,
-        categoryId: f.categoryId,
-        quantity: f.quantity || undefined,
-        signatureEmoji: f.signatureEmoji || undefined,
-        imageUrl: f.imageUrl || undefined,
-        isAvailable: f.isAvailable,
-        isFeatured: f.isFeatured,
-        isSweet: f.isSweet,
-        isGlutenFree: f.isGlutenFree,
-      },
-    })
-    await loadData()
-    showItemModal.value = false
-  } catch {
-    // silent
-  }
+  send({
+    type: 'SAVE_ITEM',
+    id: editingItem.value.id,
+    body: {
+      name: f.name,
+      nameLocal: f.nameLocal || undefined,
+      nameChinese: f.nameChinese || undefined,
+      nameGerman: f.nameGerman || undefined,
+      description: f.description || undefined,
+      price: f.price,
+      categoryId: f.categoryId,
+      quantity: f.quantity || undefined,
+      signatureEmoji: f.signatureEmoji || undefined,
+      imageUrl: f.imageUrl || undefined,
+      isAvailable: f.isAvailable,
+      isFeatured: f.isFeatured,
+      isSweet: f.isSweet,
+      isGlutenFree: f.isGlutenFree,
+    },
+  })
+  // Modal closes via the watcher below when the persist returns to `ready`.
 }
 
-const _stats = computed(() => {
-  const allItems = groups.value.flatMap(g => g.items)
-  return {
-    total: allItems.length,
-    available: allItems.filter(i => i.isAvailable).length,
-    categories: groups.value.filter(g => g.category.isActive).length,
-    hidden: groups.value.filter(g => !g.category.isActive).length,
-  }
-})
+// Close the item modal once the save/delete persist returns to `ready`.
+watch(
+  [() => snapshot.value.value, () => snapshot.value.context.lastError],
+  ([state, err], [prevState]) => {
+    const terminal = ['loading', 'loadError', 'ready']
+    const wasPersisting = !terminal.includes(prevState as string)
+    if (wasPersisting && state === 'ready' && !err && showItemModal.value) {
+      showItemModal.value = false
+      editingItem.value = null
+    }
+  },
+)
 </script>
 
 <template>
@@ -476,6 +388,14 @@ const _stats = computed(() => {
         </p>
       </div>
       <div class="mm-header-actions">
+        <button
+          class="mm-btn mm-btn-ghost"
+          :class="{ 'mm-btn-active': showHistory }"
+          title="Show full change history"
+          @click="showHistory = !showHistory"
+        >
+          📜 History
+        </button>
         <button class="mm-btn mm-btn-secondary" @click="openCreateCategory">+ Category</button>
         <a href="/menu" target="_blank" class="mm-btn mm-btn-ghost">👁 Preview</a>
       </div>
@@ -487,7 +407,19 @@ const _stats = computed(() => {
     <div class="mm-panes">
       <!-- LEFT: Drag builder -->
       <div class="mm-builder">
-        <div v-if="loading" class="mm-loading">Loading…</div>
+        <!-- Operation error banner (never silent) -->
+        <div v-if="lastError" class="mm-error-banner">
+          <span>{{ lastError }}</span>
+          <button class="mm-error-dismiss" title="Dismiss" @click="send({ type: 'DISMISS_ERROR' })">✕</button>
+        </div>
+
+        <div v-if="isLoading" class="mm-loading">Loading…</div>
+
+        <div v-else-if="isLoadError" class="mm-load-error">
+          <p>Couldn't load the menu</p>
+          <p class="mm-load-error-detail">{{ lastError }}</p>
+          <button class="mm-btn mm-btn-primary" @click="send({ type: 'RETRY' })">Retry</button>
+        </div>
 
         <div v-else class="mm-groups">
           <div
@@ -729,6 +661,48 @@ const _stats = computed(() => {
       </div>
     </div>
   </div>
+
+  <!-- ============================================================ -->
+  <!-- AUDIT HISTORY — retraceable record of every change, per user -->
+  <!-- ============================================================ -->
+  <div v-if="showHistory" class="mm-history-overlay" @click="showHistory = false">
+    <div class="mm-history" @click.stop>
+      <div class="mm-history-header">
+        <h2>Change history</h2>
+        <div class="mm-history-filters">
+          <select v-model="auditFilterActor" class="mm-select" @change="applyAuditFilter">
+            <option :value="undefined">All users</option>
+            <option v-for="a in auditActors" :key="a.id" :value="a.id">
+              {{ a.name || a.id }} ({{ a.role }})
+            </option>
+          </select>
+          <select v-model="auditFilterAction" class="mm-select" @change="applyAuditFilter">
+            <option :value="undefined">All actions</option>
+            <option v-for="label in AUDIT_ACTION_LABELS" :key="label" :value="label.toLowerCase()">{{ label }}</option>
+          </select>
+          <button class="mm-btn mm-btn-secondary" @click="applyAuditFilter">Refresh</button>
+        </div>
+        <button class="mm-icon-btn" title="Close" @click="showHistory = false">✕</button>
+      </div>
+
+      <p class="mm-history-note">
+        Hash-chained &amp; tamper-evident — every create, update, delete, toggle, and reorder is recorded with who, when, and before/after.
+      </p>
+
+      <div v-if="auditLoading" class="mm-loading">Loading history…</div>
+      <div v-else-if="auditEntries.length === 0" class="mm-history-empty">No changes recorded yet.</div>
+      <ul v-else class="mm-history-list">
+        <li v-for="e in auditEntries" :key="e.id" class="mm-history-row">
+          <span class="mm-history-action" :class="`mm-action-${e.action}`">{{ AUDIT_ACTION_LABELS[e.action] ?? e.action }}</span>
+          <span class="mm-history-desc">{{ describeAuditEntry(e) }}</span>
+          <span class="mm-history-meta">
+            <strong>{{ e.actorName || e.actorId }}</strong> · {{ e.actorRole }} · {{ fmtTime(e.at) }}
+          </span>
+          <code class="mm-history-hash" :title="e.hash">{{ e.hash.slice(0, 8) }}</code>
+        </li>
+      </ul>
+    </div>
+  </div>
 </template>
 
 <style scoped>
@@ -826,6 +800,55 @@ const _stats = computed(() => {
   justify-content: center;
   height: 100%;
   color: #6B6B6B;
+}
+
+/* ── Error banner (operation failed) ── */
+.mm-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.75rem 0.75rem 0;
+  padding: 0.6rem 0.85rem;
+  background: rgba(232, 54, 54, 0.08);
+  border: 1px solid rgba(232, 54, 54, 0.3);
+  border-radius: 0.5rem;
+  font-size: 0.78rem;
+  color: #b91c1c;
+  font-weight: 500;
+}
+.mm-error-dismiss {
+  border: none;
+  background: transparent;
+  color: #b91c1c;
+  cursor: pointer;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+.mm-error-dismiss:hover { opacity: 1; }
+
+/* ── Load error (initial fetch failed) ── */
+.mm-load-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 100%;
+  color: #6B6B6B;
+  text-align: center;
+  padding: 2rem;
+}
+.mm-load-error p:first-child {
+  font-weight: 700;
+  color: #2C2C2C;
+  margin: 0;
+}
+.mm-load-error-detail {
+  font-size: 0.72rem;
+  color: #b91c1c;
+  max-width: 24rem;
+  margin: 0;
 }
 
 /* ── Category groups ── */
@@ -1219,4 +1242,50 @@ const _stats = computed(() => {
   cursor: pointer;
 }
 .mm-flag input { accent-color: #E83636; }
+
+/* ── History toggle (header) ── */
+.mm-btn-active { box-shadow: inset 0 0 0 2px #E83636; }
+
+/* ── History panel ── */
+.mm-history-overlay {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45);
+  display: flex; align-items: center; justify-content: center; z-index: 200;
+}
+.mm-history {
+  background: #fff; border-radius: 12px; width: min(860px, 94vw); max-height: 86vh;
+  display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3); overflow: hidden;
+}
+.mm-history-header {
+  display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem;
+  border-bottom: 1px solid #eee;
+}
+.mm-history-header h2 { font-size: 1.1rem; margin: 0; flex-shrink: 0; }
+.mm-history-filters { display: flex; gap: 0.5rem; flex: 1; align-items: center; }
+.mm-select {
+  padding: 0.4rem 0.6rem; border: 1px solid #d1d5db; border-radius: 6px;
+  font-size: 0.82rem; background: #fff;
+}
+.mm-history-note {
+  margin: 0; padding: 0.6rem 1.25rem; font-size: 0.75rem; color: #737373;
+  background: #fafafa; border-bottom: 1px solid #eee;
+}
+.mm-history-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+.mm-history-empty { padding: 2rem; text-align: center; color: #a3a3a3; }
+.mm-history-row {
+  display: grid; grid-template-columns: 80px 1fr auto auto; gap: 0.75rem; align-items: center;
+  padding: 0.7rem 1.25rem; border-bottom: 1px solid #f5f5f5; font-size: 0.82rem;
+}
+.mm-history-row:last-child { border-bottom: none; }
+.mm-history-action {
+  font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.03em;
+  padding: 0.15rem 0.4rem; border-radius: 4px; text-align: center; color: #fff;
+}
+.mm-action-create { background: #16a34a; }
+.mm-action-update { background: #2563eb; }
+.mm-action-delete { background: #dc2626; }
+.mm-action-toggle { background: #d97706; }
+.mm-action-reorder { background: #7c3aed; }
+.mm-history-desc { color: #262626; }
+.mm-history-meta { color: #737373; font-size: 0.74rem; white-space: nowrap; }
+.mm-history-hash { font-size: 0.68rem; color: #a3a3a3; background: #f5f5f5; padding: 0.1rem 0.3rem; border-radius: 3px; }
 </style>

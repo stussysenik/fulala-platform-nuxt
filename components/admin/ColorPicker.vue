@@ -29,7 +29,7 @@ const contrastRatio = computed(() => {
     l2 = luminance(props.contrastWith)
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
 })
-const _contrastLevel = computed(() => {
+const contrastLevel = computed(() => {
   const r = contrastRatio.value
   if (r == null) return null
   if (r >= 7) return { label: 'AAA', cls: 'excellent', pass: true }
@@ -38,7 +38,7 @@ const _contrastLevel = computed(() => {
   return { label: locale.t('admin.atColorFail'), cls: 'poor', pass: false }
 })
 
-function _onInput(e: Event) {
+function onInput(e: Event) {
   emit('change', (e.target as HTMLInputElement).value)
 }
 </script>

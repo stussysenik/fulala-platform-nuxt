@@ -7,7 +7,7 @@ import type { MenuItem } from '~/utils/types.ts'
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: []; add: [item: MenuItem] }>()
 
-const _locale = useLocale()
+const locale = useLocale()
 const query = ref('')
 const results = ref<MenuItem[]>([])
 const searching = ref(false)

@@ -8,7 +8,7 @@ import { useLocale } from '~/composables/useLocale.ts'
 
 definePageMeta({ layout: 'admin' })
 const auth = useAuth()
-const _locale = useLocale()
+const locale = useLocale()
 const router = useRouter()
 
 onMounted(async () => {
@@ -29,7 +29,7 @@ const { data, refresh } = await useFetch<{
   categories: { name: string }[]
 }>('/api/gallery')
 const images = computed(() => data.value?.images ?? [])
-const _categories = computed(() => data.value?.categories ?? [])
+const categories = computed(() => data.value?.categories ?? [])
 
 const showForm = ref(false)
 const newTitle = ref('')

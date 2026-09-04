@@ -8,7 +8,7 @@ import { useLocale } from '~/composables/useLocale.ts'
 
 definePageMeta({ layout: 'admin' })
 const auth = useAuth()
-const _locale = useLocale()
+const locale = useLocale()
 const router = useRouter()
 
 onMounted(async () => {
@@ -24,7 +24,7 @@ interface GalleryImage {
 }
 
 const { data } = await useFetch<GalleryImage[]>('/api/admin/media')
-const _images = computed(() => data.value ?? [])
+const images = computed(() => data.value ?? [])
 const selected = ref<Set<string>>(new Set())
 
 function _toggle(id: string) {

@@ -10,7 +10,7 @@ import { useLocale } from '~/composables/useLocale.ts'
 definePageMeta({ layout: 'admin' })
 
 const auth = useAuth()
-const _locale = useLocale()
+const locale = useLocale()
 const router = useRouter()
 
 onMounted(async () => {
@@ -30,7 +30,7 @@ onUnmounted(() => {
 })
 
 type Stage = 'confirmed' | 'preparing' | 'ready' | 'served'
-const _columns: { key: Stage; labelKey: string }[] = [
+const columns: { key: Stage; labelKey: string }[] = [
   { key: 'confirmed', labelKey: 'admin.colNew' },
   { key: 'preparing', labelKey: 'admin.colPreparing' },
   { key: 'ready', labelKey: 'admin.colReady' },
@@ -48,18 +48,18 @@ function _orderNum(o: { dailyNumber: number | null }): string {
   return o.dailyNumber != null ? `#${o.dailyNumber}` : '—'
 }
 
-function _mins(ts: number): number {
+function mins(ts: number): number {
   return Math.floor(((board.value?.now ?? Date.now()) - ts) / 60000)
 }
 
-function _byStage(s: Stage) {
+function byStage(s: Stage) {
   return (board.value?.orders ?? []).filter(o => {
     if (s === 'served') return o.status === 'served' || o.status === 'collected'
     return o.status === s
   })
 }
 
-async function _advance(orderId: string, to: string) {
+async function advance(orderId: string, to: string) {
   await $fetch(`/api/order/${orderId}`, { method: 'PATCH', body: { status: to } })
   await refresh()
 }

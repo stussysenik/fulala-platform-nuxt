@@ -19,7 +19,7 @@ const locale = useLocale()
 // Why a slot is unavailable, in priority order. Tables are the guest's
 // constraint first ("no table"), then the kitchen ("food can't be cooked").
 // Returns null for a bookable slot.
-function _reason(
+function reason(
   day: CalendarDay,
   slot: { remainingKitchen: number; remainingTables: number },
 ): string | null {

@@ -114,7 +114,7 @@ const canOrder = computed(() => {
 const submitting = ref(false)
 const justPlaced = ref('')
 
-async function _checkout() {
+async function checkout() {
   if (!canOrder.value) return
   submitting.value = true
   try {

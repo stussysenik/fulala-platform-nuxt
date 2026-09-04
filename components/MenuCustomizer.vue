@@ -3,7 +3,7 @@
 import { useLocale } from '~/composables/useLocale.ts'
 import type { Category, MenuItem } from '~/utils/types.ts'
 
-const _locale = useLocale()
+const locale = useLocale()
 
 const { data: groups, refresh } =
   await useFetch<{ category: Category; items: MenuItem[] }[]>('/api/menu')

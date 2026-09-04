@@ -9,16 +9,16 @@ import type { CurrencyCode, ThemeConfig } from '~/utils/theme/defaults.ts'
 
 const props = defineProps<{ theme: ThemeConfig }>()
 const emit = defineEmits<{ change: [theme: ThemeConfig] }>()
-const _locale = useLocale()
+const locale = useLocale()
 
 type Tab = 'colors' | 'typography' | 'display' | 'currency'
-const _activeTab = ref<Tab>('colors')
+const activeTab = ref<Tab>('colors')
 
 function update(updates: Partial<ThemeConfig>) {
   Object.assign(props.theme, updates)
   emit('change', props.theme)
 }
-function _updateColors(key: keyof ThemeConfig['colors'], value: string) {
+function updateColors(key: keyof ThemeConfig['colors'], value: string) {
   update({ colors: { ...props.theme.colors, [key]: value } })
 }
 function _updateTypography(key: keyof ThemeConfig['typography'], value: string | number) {
@@ -27,13 +27,13 @@ function _updateTypography(key: keyof ThemeConfig['typography'], value: string |
 function _updateFonts(key: keyof ThemeConfig['fonts'], value: string) {
   update({ fonts: { ...props.theme.fonts, [key]: value } })
 }
-function _updateDisplay(key: keyof ThemeConfig['display'], value: boolean | string) {
+function updateDisplay(key: keyof ThemeConfig['display'], value: boolean | string) {
   update({ display: { ...props.theme.display, [key]: value } })
 }
-function _updateSpacing(key: 'itemGap' | 'categoryGap', value: string) {
+function updateSpacing(key: 'itemGap' | 'categoryGap', value: string) {
   update({ spacing: { ...props.theme.spacing, [key]: value } })
 }
-function _updateTv(key: 'scaleFactor' | 'columnCount', value: number) {
+function updateTv(key: 'scaleFactor' | 'columnCount', value: number) {
   update({ tv: { ...props.theme.tv, [key]: value } })
 }
 function updateCurrency<K extends keyof ThemeConfig['currency']>(
@@ -59,7 +59,7 @@ function _toggleDisplayCurrency(currency: CurrencyCode, enabled: boolean) {
     updated.length ? updated : [props.theme.currency.baseCurrency],
   )
 }
-const _allCurrencies: CurrencyCode[] = ['CZK', 'EUR', 'USD', 'CNY']
+const allCurrencies: CurrencyCode[] = ['CZK', 'EUR', 'USD', 'CNY']
 </script>
 
 <template>

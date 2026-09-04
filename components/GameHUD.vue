@@ -3,8 +3,8 @@
 import { useGame } from '~/composables/useGame.ts'
 import { useLocale } from '~/composables/useLocale.ts'
 
-const _game = useGame()
-const _locale = useLocale()
+const game = useGame()
+const locale = useLocale()
 </script>
 
 <template>

@@ -38,18 +38,18 @@ const props = defineProps<{
   onEditMenuItem?: (menuItemId: string, patch: Record<string, unknown>) => void | Promise<void>
   saveLabel?: string
 }>()
-const _saveLabel = computed(() => props.saveLabel ?? 'Up to date')
+const saveLabel = computed(() => props.saveLabel ?? 'Up to date')
 
 const phase = ref<EditorPhase>('editing')
 const selectedId = ref<string | null>(null)
 
 const format = computed(() => getFormatOrDefault(doc.value.formatId))
 const selected = computed(() => doc.value.nodes.find(n => n.id === selectedId.value) ?? null)
-const _overflow = computed(() => overflowNodes(doc.value, format.value))
+const overflow = computed(() => overflowNodes(doc.value, format.value))
 const locked = computed(() => isLocked(phase.value))
 
 const _ADD_TYPES: NodeType[] = ['text', 'foodGrid', 'foodItem', 'banner', 'image', 'shape']
-const _NODE_LABEL: Record<NodeType, string> = {
+const NODE_LABEL: Record<NodeType, string> = {
   text: 'Text',
   foodGrid: 'Food grid',
   foodItem: 'Dish',
@@ -97,7 +97,7 @@ function patchNode(id: string, patch: Partial<CanvasNode>, coalesceKey?: string)
     coalesceKey,
   )
 }
-function _getPath(node: CanvasNode, path: string): unknown {
+function getPath(node: CanvasNode, path: string): unknown {
   if (path.includes('.')) {
     const [a, b] = path.split('.')
     const sub = (node as Record<string, unknown>)[a] as Record<string, unknown> | undefined
@@ -105,7 +105,7 @@ function _getPath(node: CanvasNode, path: string): unknown {
   }
   return (node as unknown as Record<string, unknown>)[path]
 }
-function _setPath(id: string, path: string, value: unknown) {
+function setPath(id: string, path: string, value: unknown) {
   const node = doc.value.nodes.find(n => n.id === id)
   if (!node) return
   // Continuous typing into one field collapses to a single undo step; the
@@ -148,7 +148,7 @@ function _deleteNode(id: string) {
   commit(doc.value.nodes.filter(n => n.id !== id))
   if (selectedId.value === id) selectedId.value = null
 }
-function _moveLayer(id: string, delta: number) {
+function moveLayer(id: string, delta: number) {
   const i = doc.value.nodes.findIndex(n => n.id === id)
   const j = i + delta
   if (i < 0 || j < 0 || j >= doc.value.nodes.length) return
@@ -238,7 +238,7 @@ function endDrag() {
   historySeal()
   window.removeEventListener('pointermove', onDrag)
 }
-function _startDrag(kind: 'move' | 'resize', e: PointerEvent) {
+function startDrag(kind: 'move' | 'resize', e: PointerEvent) {
   if (doc.value.mode !== 'canvas' || !selected.value || locked.value) return
   e.preventDefault()
   dragSeq += 1
@@ -259,11 +259,11 @@ function _startDrag(kind: 'move' | 'resize', e: PointerEvent) {
 }
 
 // --- Phase + persistence -----------------------------------------------------
-function _preview() {
+function preview() {
   phase.value = transition(phase.value, { type: phase.value === 'previewing' ? 'edit' : 'preview' })
   if (phase.value !== 'editing') selectedId.value = null
 }
-function _save() {
+function save() {
   props.onSave?.(doc.value)
 }
 function _publish() {

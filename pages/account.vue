@@ -11,7 +11,7 @@ import { useLocale } from '~/composables/useLocale.ts'
 definePageMeta({ layout: 'default' })
 
 const game = useGame()
-const _locale = useLocale()
+const locale = useLocale()
 const _router = useRouter()
 
 type Mode = 'login' | 'signup' | 'profile'
@@ -116,7 +116,7 @@ const LEVEL_THRESHOLDS = [0, 100, 250, 500, 1000, 2000, 4000, 8000]
 function xpForLevel(level: number): number {
   return LEVEL_THRESHOLDS[Math.min(level - 1, LEVEL_THRESHOLDS.length - 1)] ?? (level - 1) * 500
 }
-function _xpToNext(profile: { xp: number; level: number }): {
+function xpToNext(profile: { xp: number; level: number }): {
   current: number
   needed: number
   pct: number

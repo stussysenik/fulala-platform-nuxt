@@ -11,7 +11,7 @@ import type { MenuItem, Order } from '~/utils/types.ts'
 definePageMeta({ layout: 'admin' })
 
 const auth = useAuth()
-const _locale = useLocale()
+const locale = useLocale()
 const router = useRouter()
 const menu = useMenuStore()
 
@@ -23,7 +23,7 @@ onMounted(async () => {
 
 const { data: orders } = await useFetch<Order[]>('/api/orders')
 
-const _orderStats = computed(() => {
+const orderStats = computed(() => {
   const all = orders.value ?? []
   const active = all.filter(o => !['served', 'collected', 'cancelled'].includes(o.status))
   return {

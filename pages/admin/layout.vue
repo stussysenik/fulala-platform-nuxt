@@ -28,9 +28,9 @@ onMounted(async () => {
 
 const selectedPageType = ref<PageType>('display')
 const previewLayoutType = ref<LayoutType>('standard-list')
-const _showPreview = ref(false)
+const showPreview = ref(false)
 
-const _layoutLabels: Record<LayoutType, { name: string; desc: string; icon: string }> = {
+const layoutLabels: Record<LayoutType, { name: string; desc: string; icon: string }> = {
   'standard-list': {
     name: () => locale.t('admin.acLayStandardName'),
     desc: () => locale.t('admin.acLayStandardDesc'),
@@ -96,7 +96,7 @@ const { data: layoutsResp, refresh } = await useFetch<LayoutsResponse>('/api/adm
 })
 
 const allLayouts = computed(() => layoutsResp.value?.layouts ?? [])
-const _layouts = computed(() => allLayouts.value.filter(l => l.pageType === selectedPageType.value))
+const layouts = computed(() => allLayouts.value.filter(l => l.pageType === selectedPageType.value))
 const _needsMigration = computed(() => allLayouts.value.some(l => !l.pageType))
 
 // ---------------------------------------------------------------------------

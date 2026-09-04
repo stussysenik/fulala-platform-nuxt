@@ -22,11 +22,11 @@ const all = computed(() =>
     ? props.data.itemsInCategory(props.node.categoryName).filter(i => i.available)
     : [],
 )
-const _items = computed(() => {
+const items = computed(() => {
   const o = ordered(all.value, props.node.itemOrder)
   return props.node.maxItems > 0 ? o.slice(0, props.node.maxItems) : o
 })
-const _columns = computed(() => (props.node.columns > 0 ? props.node.columns : 1))
+const columns = computed(() => (props.node.columns > 0 ? props.node.columns : 1))
 </script>
 
 <template>

@@ -13,8 +13,8 @@ import type { Store } from '~/utils/actor.ts'
 definePageMeta({ layout: 'admin' })
 
 const auth = useAuth()
-const _locale = useLocale()
-const _actor = useActor()
+const locale = useLocale()
+const actor = useActor()
 const router = useRouter()
 
 onMounted(async () => {

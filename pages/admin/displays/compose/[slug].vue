@@ -9,7 +9,7 @@ import { useLocale } from '~/composables/useLocale.ts'
 
 definePageMeta({ layout: 'admin' })
 const auth = useAuth()
-const _locale = useLocale()
+const locale = useLocale()
 const router = useRouter()
 const route = useRoute()
 const slug = route.params.slug as string
@@ -59,7 +59,7 @@ function _removeSection(id: string) {
   save(sections.value.filter(s => s.id !== id))
 }
 
-function _updateConfig(id: string, config: Record<string, unknown>) {
+function updateConfig(id: string, config: Record<string, unknown>) {
   save(sections.value.map(s => (s.id === id ? { ...s, config } : s)))
 }
 

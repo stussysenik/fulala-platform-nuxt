@@ -10,8 +10,8 @@ definePageMeta({ layout: 'default' })
 const locale = useLocale()
 
 type Tab = 'table' | 'space' | 'manage'
-const _activeTab = ref<Tab>('table')
-const _inputClass = 'w-full rounded-lg border px-3 py-2 outline-none transition-colors'
+const activeTab = ref<Tab>('table')
+const inputClass = 'w-full rounded-lg border px-3 py-2 outline-none transition-colors'
 const today = new Date().toISOString().split('T')[0]
 
 // table form — live slot availability (ports reference getAvailableSlots).
@@ -119,7 +119,7 @@ const confirmation = ref<{
   partySize: number
 } | null>(null)
 
-function _formatDate(d: string) {
+function formatDate(d: string) {
   return new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', {
     weekday: 'long',
     year: 'numeric',

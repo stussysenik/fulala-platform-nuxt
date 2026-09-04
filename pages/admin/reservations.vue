@@ -10,7 +10,7 @@ import { useLocale } from '~/composables/useLocale.ts'
 
 definePageMeta({ layout: 'admin' })
 const auth = useAuth()
-const _locale = useLocale()
+const locale = useLocale()
 const router = useRouter()
 
 onMounted(async () => {
@@ -52,7 +52,7 @@ const { data, refresh } = await useFetch<Reservation[]>(
   () => `/api/reservations?date=${selectedDate.value}`,
 )
 
-const _filtered = computed(() => {
+const filtered = computed(() => {
   const rows = data.value ?? []
   const q = search.value.trim().toLowerCase()
   return rows
@@ -61,13 +61,13 @@ const _filtered = computed(() => {
     .sort((a, b) => `${a.timeSlot}`.localeCompare(`${b.timeSlot}`))
 })
 
-function _shiftDate(delta: number) {
+function shiftDate(delta: number) {
   const d = new Date(`${selectedDate.value}T00:00:00Z`)
   d.setUTCDate(d.getUTCDate() + delta)
   selectedDate.value = d.toISOString().split('T')[0]
 }
 
-async function _setStatus(id: string, status: string) {
+async function setStatus(id: string, status: string) {
   await $fetch(`/api/reservations/${id}`, { method: 'PATCH', body: { status } })
   await refresh()
 }
@@ -89,7 +89,7 @@ async function _openAssign(r: Reservation) {
     assigning.value = false
   }
 }
-async function _assign(r: Reservation, tableId: string) {
+async function assign(r: Reservation, tableId: string) {
   assigning.value = true
   try {
     await $fetch(`/api/reservations/${r.id}/assign`, { method: 'POST', body: { tableId } })

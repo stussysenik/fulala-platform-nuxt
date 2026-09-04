@@ -116,7 +116,7 @@ function _loadBuiltInPreset(name: string) {
   )
 }
 
-async function _saveAsPreset() {
+async function saveAsPreset() {
   const name = presetName.value.trim()
   if (!name) return
   saving.value = true
@@ -174,7 +174,7 @@ async function _resetToDefault() {
   }
 }
 
-function _openPreview(url: string) {
+function openPreview(url: string) {
   const width = 400,
     height = 700,
     left = window.screen.width - width - 50,

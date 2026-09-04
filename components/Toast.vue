@@ -2,7 +2,7 @@
 // Game toasts — floating level-up / achievement notifications.
 import { useGame } from '~/composables/useGame.ts'
 
-const _game = useGame()
+const game = useGame()
 </script>
 
 <template>

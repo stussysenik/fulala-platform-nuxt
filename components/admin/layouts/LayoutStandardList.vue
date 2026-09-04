@@ -20,7 +20,7 @@ const _props = defineProps<{
 
 const _emit = defineEmits<{ select: [item: MenuItem] }>()
 
-const _price = (p: number) => `${p} Kč`
+const price = (p: number) => `${p} Kč`
 </script>
 
 <template>

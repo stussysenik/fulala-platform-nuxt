@@ -7,7 +7,7 @@
 import { useLocale } from '~/composables/useLocale.ts'
 
 const props = defineProps<{ orderId: string; open?: boolean }>()
-const _locale = useLocale()
+const locale = useLocale()
 
 interface LedgerEvent {
   id: string

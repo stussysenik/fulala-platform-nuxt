@@ -10,7 +10,7 @@ const props = defineProps<{
   display?: boolean
 }>()
 
-const _emit = defineEmits<{ add: [item: MenuItem] }>()
+const emit = defineEmits<{ add: [item: MenuItem] }>()
 const locale = useLocale()
 
 const _displayTitle =

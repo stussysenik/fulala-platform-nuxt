@@ -9,7 +9,7 @@ import { useLocale } from '~/composables/useLocale.ts'
 
 definePageMeta({ layout: 'admin' })
 const auth = useAuth()
-const _locale = useLocale()
+const locale = useLocale()
 const router = useRouter()
 
 onMounted(async () => {
@@ -31,10 +31,10 @@ const { data, refresh } = await useFetch<{ screens: Screen[]; categories: { name
   '/api/admin/displays',
 )
 const screens = computed(() => data.value?.screens ?? [])
-const _categories = computed(() => data.value?.categories ?? [])
+const categories = computed(() => data.value?.categories ?? [])
 
-const _active = computed(() => screens.value.filter(s => !s.archived))
-const _archived = computed(() => screens.value.filter(s => s.archived))
+const active = computed(() => screens.value.filter(s => !s.archived))
+const archived = computed(() => screens.value.filter(s => s.archived))
 
 // New screen form
 const showForm = ref(false)
@@ -71,7 +71,7 @@ async function _submitNew() {
   }
 }
 
-async function _toggleArchive(s: Screen) {
+async function toggleArchive(s: Screen) {
   await $fetch(`/api/admin/displays/${s.slug}`, {
     method: 'PATCH',
     body: { archived: !s.archived },

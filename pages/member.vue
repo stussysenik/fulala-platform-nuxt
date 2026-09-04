@@ -14,7 +14,7 @@ const _game = useGameBus()
 
 const member = ref<any>(null)
 const transactions = ref<any[]>([])
-const _activeTab = ref<'card' | 'history' | 'achievements'>('card')
+const activeTab = ref<'card' | 'history' | 'achievements'>('card')
 
 onMounted(async () => {
   const memberId = route.query.member as string
@@ -72,7 +72,7 @@ onMounted(async () => {
   }
 })
 
-const _achievements = [
+const achievements = [
   {
     id: 'first_order',
     name: 'First Bite',

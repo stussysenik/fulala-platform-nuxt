@@ -21,7 +21,7 @@ const [state, send] = useMachine(
   }),
 )
 
-const _api = computed(() => accordion.connect(state.value, send, normalizeProps))
+const api = computed(() => accordion.connect(state.value, send, normalizeProps))
 </script>
 
 <template>

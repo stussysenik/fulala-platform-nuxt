@@ -26,7 +26,7 @@ const form = ref({ name: '', email: '', phone: '', avatarEmoji: '🥟' })
 const registeredMember = ref<any>(null)
 const registeredMembers = ref<any[]>([])
 
-const _avatars = ['🥟', '🍜', '🐉', '🌸', '🎋', '🏮', '🎍', '🐼']
+const avatars = ['🥟', '🍜', '🐉', '🌸', '🎋', '🏮', '🎍', '🐼']
 
 // Simulate NFC read (in production: Web NFC API or serial reader)
 function _simulateRead() {

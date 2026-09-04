@@ -6,7 +6,7 @@
 import { ref } from 'vue'
 import { useLocale } from '~/composables/useLocale.ts'
 
-const _locale = useLocale()
+const locale = useLocale()
 
 type FormState = 'idle' | 'sending' | 'success' | 'error'
 const formState = ref<FormState>('idle')

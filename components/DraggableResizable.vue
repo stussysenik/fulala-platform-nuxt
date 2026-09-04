@@ -82,19 +82,19 @@ function _onDragMove(e: PointerEvent) {
   persist()
 }
 
-function _onDragEnd() {
+function onDragEnd() {
   dragging.value = false
   resizing.value = false
 }
 
-function _onResizerDown(e: PointerEvent) {
+function onResizerDown(e: PointerEvent) {
   resizing.value = true
   ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   e.preventDefault()
   e.stopPropagation()
 }
 
-const _style = computed(() => ({
+const style = computed(() => ({
   left: `${pos.value.x}px`,
   top: `${pos.value.y}px`,
   width: `${size.value.width}px`,
