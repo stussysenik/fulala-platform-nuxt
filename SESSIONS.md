@@ -21,6 +21,18 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 **Status:** merged
 **Deploy:** not deployed (merged to `main` at `b15803a`)
 
+## 2026-09-06 — sidebar-nav-height-fix
+**Branch:** `feature/sidebar-nav-height-fix`
+**What:** Eradicate the "empty sidebar" — nav collapses to ~20px holding 12 invisible items on short viewports. User reported it returns every `pnpm dev`; asked for XState/effect.ts-grade architecture and a permanent fix + regression test.
+**Done:**
+- **Root cause (CSS, not state):** `.paper-nav` is `flex: 1 1 0%` + `overflow-y: auto`. Per CSS spec a flex item with non-visible overflow gets automatic min-height **0**, so when fixed chrome (actor 63 + brand 126 + footer 126 = 315px) eats the viewport the nav collapses toward 0 instead of staying usable + scrolling. Verified in-browser: 306px viewport → nav 20px / 668px content; 900px → nav 585px (fine). XState/effect.ts rejected — this is a layout bug, adding a state machine would be over-engineering (slop).
+- **Fix:** `min-height: 150px` on `.paper-nav` (overrides auto-min-0) + `.paper-sidebar` `overflow-y: auto` safety net (only engages below ~465px viewport; no regression at normal heights). Verified expanded + collapsed rail at 306px and 900px. Build green.
+- **Regression test** (`composables/__tests__/sidebar-nav-height.test.ts`): reads the real CSS and asserts the floor exists + matches the contract constant; models the height invariant to prove `nav >= floor` at every viewport 200–1200px. 9 new tests, all green (15/15 total).
+- **Docs:** added recurring-bug #3 + updated invariants/guardrails in `docs/layout-constraints.md`.
+- **Operational finding:** two *different* Nuxt dev servers (our project + `nuxt-blue-red-and-purple`) are both bound to port 3000 — explains the "works when Claude checks, breaks when I open it" loop. Flagged, not killed (second may be user's other work).
+**Status:** merged (pending)
+**Deploy:** not deployed
+
 ## 2026-09-04 — fix-underscore-template-vars
 **Branch:** `feature/menu-builder-xstate` → `main` (merge)
 **What:** Fix 500 error on every page — template variables declared with `_` prefix but referenced without it in templates
