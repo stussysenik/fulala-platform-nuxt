@@ -269,7 +269,8 @@ async function handleLogout() {
 .paper-sidebar {
   width: var(--sidebar-width);
   height: 100vh;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   flex-shrink: 0;
   transition: width 0.25s ease;
   background: rgba(255, 255, 255, 0.75);
@@ -315,6 +316,11 @@ async function handleLogout() {
   flex-direction: column;
   gap: 0.1rem;
   overflow-y: auto;
+  /* Floor: a flex item with overflow:auto gets an automatic min-height of 0, so when
+     the fixed chrome (actor + brand + footer ~315px) eats the viewport, the nav would
+     collapse to a ~20px sliver holding 668px of invisible items. This floor guarantees
+     a usable scroll container at ANY viewport height. */
+  min-height: 150px;
 }
 
 /* ── Nav sections (grouped IA) ── */
