@@ -26,8 +26,8 @@ This file serves two purposes:
 
 ### Structure
 ```
-paper-app (min-height: 100vh)
-  └── paper-app-inner (display: flex, min-height: 100vh, --sidebar-width: 14rem)
+paper-app (height: 100vh)
+  └── paper-app-inner (display: flex, height: 100vh, overflow: hidden, --sidebar-width: 14rem)
         ├── paper-sidebar (width: var(--sidebar-width), height: 100vh, position: sticky, top: 0, flex-col)
         │     ├── StoreSwitcher
         │     ├── paper-actor
@@ -36,7 +36,7 @@ paper-app (min-height: 100vh)
         │     └── paper-sidebar-footer
         ├── paper-sidebar-toggle (position: fixed, left: var(--sidebar-width) - 0.75rem) ← COLLAPSE TOGGLE
         └── paper-main (flex: 1)
-              └── paper-page (aspect-ratio: 1/1, width: min(800px, 100%, 100vh - 4rem))
+              └── paper-page (width: 100%, max-width: 1400px, height: 100%) ← FLUID PANEL
                     └── paper-content
                           ├── PaperBreadcrumb
                           └── paper-content-scroll (flex: 1, overflow-y: auto) ← SCROLLABLE
@@ -47,12 +47,13 @@ paper-app (min-height: 100vh)
 ```box
 where paper-sidebar always pins-to-viewport   // position: sticky; top: 0 (page scrolls, sidebar doesn't)
 where paper-sidebar never overflow            // height: 100vh + overflow: hidden
-where no ancestor-of-sidebar clips-sticky     // .paper-app-inner must NOT have overflow: hidden/auto
 where paper-nav fits paper-sidebar            // flex: 1 consumes constrained parent
 where paper-nav never overlap paper-footer    // footer is outside nav, sibling in flex col
 where paper-content-scroll never overflow-page // parent paper-page has overflow: hidden
 where paper-main never shrink-below-content   // padding: 2rem min, no width constraint
-where paper-page never overflow-viewport      // width: min(800px, 100%, 100vh - 4rem) — square shrinks on short-wide viewports
+where paper-page fills-available-space        // width: 100% + height: 100% — fluid, capped at max-width: 1400px
+where paper-page never overflows               // fluid width + internal scroll; no aspect-ratio to fight the viewport
+where inner-contains-all-scroll               // .paper-app-inner is height:100vh + overflow:hidden so content scrolls internally, body never scrolls
 where toggle never clips-offscreen            // position: fixed (NOT inside sidebar — overflow:hidden would clip it)
 where toggle always tracks-sidebar-edge       // left: var(--sidebar-width) - 0.75rem, follows collapse animation
 ```
@@ -61,8 +62,7 @@ where toggle always tracks-sidebar-edge       // left: var(--sidebar-width) - 0.
 
 ```box
 at tablet(900px) {
-  paper-page aspect-ratio auto             // square → full-width
-  paper-main padding 1rem                  // tighter
+  paper-main padding 1rem                  // tighter gutters on narrower screens
 }
 at mobile(640px) {
   paper-sidebar width 3.5rem               // icon-only rail (forced)
@@ -103,17 +103,17 @@ where state-persists                         // localStorage restore on mount
 2. `.paper-sidebar` is `position: sticky; top: 0` (pins while page scrolls).
 3. **No ancestor of the sidebar** (especially `.paper-app-inner`) has `overflow: hidden` or `overflow: auto` — that clips sticky.
 
-#### #2 — Paper-page square overflows on short-wide viewports (2026-09-05)
+#### #2 — Paper-page overflows on short-wide viewports AND wastes space as a postage stamp (2026-09-05)
 
-**Symptom:** On viewports like 1904×780 (wide but short — common on landscape laptops), the `main.paper-main` content overflows vertically. The page is 800px + 64px padding = 864px tall but the viewport is only 780px. Content below the fold is unreachable.
+**Symptom:** Two faces of the same bug. (a) On 1904×780 the 800×800 square overflowed vertically (864px with padding > 780px). (b) After capping it with `min()`, it became a centered postage stamp — collapsing the sidebar on a wide screen gave 500px+ gutters on each side because the square wouldn't grow into the space.
 
-**Root cause:** `.paper-page` had `aspect-ratio: 1/1` with `max-width: 800px` — it always rendered as an 800×800 square regardless of available height. The existing `@media (max-width: 900px)` breakpoint only catches *narrow* viewports, not *short-wide* ones.
+**Root cause:** `aspect-ratio: 1/1` makes a dimension that *cannot respond to the viewport*. A square can only (a) overflow when there's not enough room, or (b) waste space when there's too much. It has no middle ground. Every patch (min-height cap, max-width tweak) just moved the problem between (a) and (b) — whack-a-mole.
 
-**Fix (2026-09-05):** Changed `.paper-page` width from `width: 100%; max-width: 800px` to `width: min(800px, 100%, calc(100vh - 4rem))`. The `100vh - 4rem` term caps the square by available height (accounting for `.paper-main`'s 2rem vertical padding), so it shrinks on short viewports: 716×716 at 1904×780, full 800×800 at 1904×1080.
+**Fix (2026-09-05):** Removed `aspect-ratio: 1/1` entirely. `.paper-page` is now a fluid panel: `width: 100%` (fills available width) + `max-width: 1400px` (readability cap on huge screens) + `height: 100%` (fills viewport height). Content scrolls internally via `.paper-content-scroll`. It uses space when there's room and shrinks when there's not — no overflow, no wasted gutters.
 
-**Why it's easy to miss:** Responsive testing usually varies *width*. A square's overflow on a short-wide viewport only shows when you also constrain *height* — most dev screens are tall enough to hide it.
+**Why it's easy to miss:** Responsive testing usually varies *width* on a tall dev monitor, so a square's height problem never shows. Test short-wide (e.g. 1904×780) explicitly.
 
-**Guardrail:** When a component uses `aspect-ratio`, always ask "what happens on a short-wide viewport?" — add a `min()` height cap if the element must stay fully visible.
+**Guardrail:** `aspect-ratio` is a responsiveness trap for anything that must stay fully visible. Prefer fluid dimensions (`width/height: 100%` + `max-*` caps) and let content scroll internally.
 
 ---
 

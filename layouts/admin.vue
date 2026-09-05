@@ -182,8 +182,9 @@ async function handleLogout() {
   position: relative;
 }
 .paper-app-inner {
-  min-height: 100vh;
+  height: 100vh;
   display: flex;
+  overflow: hidden;
   background: linear-gradient(135deg, #f8f6f0 0%, #f0ece4 50%, #ebe5db 100%);
   position: relative;
   /* Sidebar width token — toggled by the collapse button. Defaults to expanded. */
@@ -486,13 +487,17 @@ async function handleLogout() {
   z-index: 5;
 }
 
-/* ── The square paper panel ── */
+/* ── The paper panel — fluid, not a forced square.
+     A square (aspect-ratio:1/1) cannot respond to width: on a wide screen it
+     becomes a postage stamp (huge gutters), on a short screen it overflows.
+     Instead the panel fills available width (capped at max-width) and the full
+     viewport height; content scrolls internally. Responsive by default.
+     Max-width is generous so a dashboard uses horizontal space for grids/cards;
+     on narrow viewports width:100% lets it breathe edge-to-edge. */
 .paper-page {
-  /* Square that fits BOTH the available width and the viewport height.
-     On short-wide viewports (e.g. 1904×780) the height term wins and the
-     square shrinks so it never overflows vertically (800 + 64 padding > 780). */
-  width: min(800px, 100%, calc(100vh - 4rem));
-  aspect-ratio: 1 / 1;
+  width: 100%;
+  max-width: 1400px;
+  height: 100%;
   background: #fff;
   border-radius: 0.5rem;
   box-shadow:
