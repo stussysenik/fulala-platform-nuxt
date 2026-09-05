@@ -105,7 +105,7 @@ async function _generateOne(t: Table) {
 }
 
 // floor plan selection → scroll that table's card into view.
-function _onSelect(t: Table) {
+function onSelect(t: Table) {
   document
     .getElementById(`table-card-${t.id}`)
     ?.scrollIntoView({ behavior: 'smooth', block: 'center' })

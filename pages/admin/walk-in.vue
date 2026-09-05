@@ -45,7 +45,7 @@ async function loadTables() {
   tables.value = await $fetch<TableRow[]>('/api/admin/tables')
 }
 
-async function _onTablePick(id: string) {
+async function onTablePick(id: string) {
   tableId.value = id
   const t = tables.value.find(x => x.id === id)
   tableLabel.value = t?.label ?? ''
@@ -62,7 +62,7 @@ const { data: menu } = await useFetch<{ category: Category; items: MenuItem[] }[
 const selectedItem = ref<MenuItem | null>(null)
 const showModifiers = ref(false)
 
-function _handleSelect(item: MenuItem) {
+function handleSelect(item: MenuItem) {
   if ((item.optionGroups ?? []).length > 0) {
     selectedItem.value = item
     showModifiers.value = true
@@ -76,7 +76,7 @@ function _handleSelect(item: MenuItem) {
   }
 }
 
-function _handleAddToOrder(payload: {
+function handleAddToOrder(payload: {
   item: MenuItem
   quantity: number
   options: OrderLineOption[]

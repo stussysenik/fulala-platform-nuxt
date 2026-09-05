@@ -17,7 +17,7 @@ onMounted(async () => {
 
 // Brand theming: one runtime-driven custom property cascades to the print
 // sheet + accent. Dynamic white-label theming, not a magic hex.
-const _brandVars = computed(() => ({ '--brand-color': wl.settings.value.primaryColor }))
+const brandVars = computed(() => ({ '--brand-color': wl.settings.value.primaryColor }))
 const brandName = computed(() => wl.settings.value.logoAlt || 'FULALA')
 function slugify(s: string): string {
   return s
@@ -108,7 +108,7 @@ onMounted(() => {
 })
 onUnmounted(() => ro?.disconnect())
 const qrSize = computed(() => Math.round(Math.max(200, Math.min(heroWidth.value * 0.44, 540))))
-function _onHeroImgLoad() {
+function onHeroImgLoad() {
   /* placeholder for future HiDPI swap */
 }
 
@@ -135,7 +135,7 @@ async function loadAllImages() {
 onMounted(loadAllImages)
 
 // --- QR provisioning actions ---------------------------------------------
-async function _provision(tableId: string) {
+async function provision(tableId: string) {
   busyId.value = tableId
   try {
     const table = currentFloor.value?.tables.find(t => t.id === tableId)
@@ -150,7 +150,7 @@ async function _provision(tableId: string) {
   }
 }
 
-async function _rotateTable(tableId: string) {
+async function rotateTable(tableId: string) {
   busyId.value = tableId
   menuOpen.value = false
   try {
@@ -177,7 +177,7 @@ async function deactivate(tableId: string) {
   }
 }
 
-function _downloadQr(tableId: string, label: string) {
+function downloadQr(tableId: string, label: string) {
   const img = qrImages.value[tableId]
   if (!img) return
   const a = document.createElement('a')
@@ -191,7 +191,7 @@ const printSheet = ref(false)
 const sheetLoading = ref(false)
 const sheetCodes = ref<{ label: string; seats: number; dataUrl: string }[]>([])
 
-async function _openPrintSheet() {
+async function openPrintSheet() {
   sheetLoading.value = true
   try {
     const res = await $fetch<{ codes: { label: string; seats: number; dataUrl: string }[] }>(
@@ -206,7 +206,7 @@ async function _openPrintSheet() {
   }
 }
 
-function _orderUrl(token: string, label?: string, seats?: number): string {
+function orderUrl(token: string, label?: string, seats?: number): string {
   const base = useRuntimeConfig().public.siteUrl
   const params = new URLSearchParams()
   if (label) params.set('t', label)

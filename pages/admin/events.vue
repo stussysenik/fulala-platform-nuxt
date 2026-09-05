@@ -133,7 +133,7 @@ function openEventForm(pkg: PackageRow | null = null) {
   pickedItemIds.value = pkg ? [...pkg.includedItems] : []
   showEventForm.value = true
 }
-async function _submitEvent() {
+async function submitEvent() {
   const body = { ...eventForm.value, includedItems: pickedItemIds.value }
   const url = editingEventId.value
     ? `/api/admin/events/packages/${editingEventId.value}`
@@ -157,7 +157,7 @@ function closeEventForm() {
   eventForm.value = emptyEvent()
   pickedItemIds.value = []
 }
-async function _toggleEventActive(id: string, isActive: boolean) {
+async function toggleEventActive(id: string, isActive: boolean) {
   try {
     await $fetch(`/api/admin/events/packages/${id}`, {
       method: 'PUT',
@@ -171,7 +171,7 @@ async function _toggleEventActive(id: string, isActive: boolean) {
     showToast(locale.t('admin.acEvPackageUpdateFailed'), 'error')
   }
 }
-async function _deleteEvent(id: string) {
+async function deleteEvent(id: string) {
   if (!confirm(locale.t('admin.acEvDeleteEventConfirm'))) return
   try {
     await $fetch(`/api/admin/events/packages/${id}`, { method: 'DELETE' })
@@ -206,7 +206,7 @@ function openCateringForm(menu: CateringRow | null = null) {
   pickedItemIds.value = menu ? [...menu.items] : []
   showCateringForm.value = true
 }
-async function _submitCatering() {
+async function submitCatering() {
   const body = { ...cateringForm.value, items: pickedItemIds.value }
   const url = editingCateringId.value
     ? `/api/admin/events/catering/${editingCateringId.value}`
@@ -230,7 +230,7 @@ function closeCateringForm() {
   cateringForm.value = emptyCatering()
   pickedItemIds.value = []
 }
-async function _toggleCateringActive(id: string, isActive: boolean) {
+async function toggleCateringActive(id: string, isActive: boolean) {
   try {
     await $fetch(`/api/admin/events/catering/${id}`, {
       method: 'PUT',
@@ -244,7 +244,7 @@ async function _toggleCateringActive(id: string, isActive: boolean) {
     showToast(locale.t('admin.acEvMenuUpdateFailed'), 'error')
   }
 }
-async function _deleteCatering(id: string) {
+async function deleteCatering(id: string) {
   if (!confirm(locale.t('admin.acEvDeleteCateringConfirm'))) return
   try {
     await $fetch(`/api/admin/events/catering/${id}`, { method: 'DELETE' })
@@ -288,7 +288,7 @@ function openSchoolForm(meal: SchoolRow | null = null) {
   pickedItemIds.value = meal ? [...meal.items] : []
   showSchoolForm.value = true
 }
-async function _submitSchool() {
+async function submitSchool() {
   const body = { ...schoolForm.value, items: pickedItemIds.value }
   const url = editingSchoolId.value
     ? `/api/admin/events/schools/${editingSchoolId.value}`
@@ -311,7 +311,7 @@ function closeSchoolForm() {
   editingSchoolId.value = null
   pickedItemIds.value = []
 }
-async function _toggleSchoolActive(id: string, isActive: boolean) {
+async function toggleSchoolActive(id: string, isActive: boolean) {
   try {
     await $fetch(`/api/admin/events/schools/${id}`, {
       method: 'PUT',
@@ -325,7 +325,7 @@ async function _toggleSchoolActive(id: string, isActive: boolean) {
     showToast(locale.t('admin.acEvMealUpdateFailed'), 'error')
   }
 }
-async function _deleteSchool(id: string) {
+async function deleteSchool(id: string) {
   if (!confirm(locale.t('admin.acEvDeleteSchoolConfirm'))) return
   try {
     await $fetch(`/api/admin/events/schools/${id}`, { method: 'DELETE' })

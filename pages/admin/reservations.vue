@@ -77,7 +77,7 @@ const assignFor = ref<string | null>(null)
 const freeTables = ref<TableOpt[]>([])
 const assigning = ref(false)
 
-async function _openAssign(r: Reservation) {
+async function openAssign(r: Reservation) {
   assignFor.value = r.id
   assigning.value = true
   try {

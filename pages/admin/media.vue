@@ -27,7 +27,7 @@ const { data } = await useFetch<GalleryImage[]>('/api/admin/media')
 const images = computed(() => data.value ?? [])
 const selected = ref<Set<string>>(new Set())
 
-function _toggle(id: string) {
+function toggle(id: string) {
   const next = new Set(selected.value)
   next.has(id) ? next.delete(id) : next.add(id)
   selected.value = next

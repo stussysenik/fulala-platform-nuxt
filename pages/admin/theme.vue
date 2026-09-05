@@ -73,12 +73,12 @@ watchEffect(() => {
 // ---------------------------------------------------------------------------
 // Theme editing
 // ---------------------------------------------------------------------------
-function _onThemeChange(theme: ThemeConfig) {
+function onThemeChange(theme: ThemeConfig) {
   workingTheme.value = theme
   hasChanges.value = true
 }
 
-async function _saveTheme() {
+async function saveTheme() {
   saving.value = true
   try {
     await $fetch('/api/admin/settings/theme', {
@@ -105,7 +105,7 @@ function _discardChanges() {
 // ---------------------------------------------------------------------------
 // Presets
 // ---------------------------------------------------------------------------
-function _loadBuiltInPreset(name: string) {
+function loadBuiltInPreset(name: string) {
   const preset = themePresets[name]
   if (!preset) return
   workingTheme.value = JSON.parse(JSON.stringify(preset))
@@ -141,7 +141,7 @@ async function saveAsPreset() {
   }
 }
 
-async function _loadPreset(name: string) {
+async function loadPreset(name: string) {
   saving.value = true
   try {
     const res = await $fetch<{ theme: ThemeConfig }>(
@@ -160,7 +160,7 @@ async function _loadPreset(name: string) {
   }
 }
 
-async function _resetToDefault() {
+async function resetToDefault() {
   saving.value = true
   try {
     await $fetch('/api/admin/settings/theme', { method: 'DELETE' })

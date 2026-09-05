@@ -44,7 +44,7 @@ const _titleKey: Record<Stage, string> = {
   served: 'admin.btnComplete',
 }
 
-function _orderNum(o: { dailyNumber: number | null }): string {
+function orderNum(o: { dailyNumber: number | null }): string {
   return o.dailyNumber != null ? `#${o.dailyNumber}` : '—'
 }
 

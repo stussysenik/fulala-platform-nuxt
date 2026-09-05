@@ -94,7 +94,7 @@ onMounted(async () => {
 // --- Toggle display on/off -------------------------------------------------
 const toggling = ref<Record<string, boolean>>({})
 
-async function _toggleDisplay(screen: Screen) {
+async function toggleDisplay(screen: Screen) {
   toggling.value[screen.slug] = true
   const newActive = !screen.displayActive
   try {
@@ -118,13 +118,13 @@ function startEdit(screen: Screen) {
   editDoc.value = canvasDocs.value[screen.slug] ?? defaultDoc(screen.slug, 'tv-portrait')
 }
 
-function _closeEdit() {
+function closeEdit() {
   editing.value = null
   editDoc.value = null
   saveStatus.value = 'idle'
 }
 
-async function _saveCanvas() {
+async function saveCanvas() {
   if (!editDoc.value) return
   saveStatus.value = 'saving'
   try {
@@ -201,7 +201,7 @@ const _categories = [
   'wontons',
 ]
 
-async function _createScreen() {
+async function createScreen() {
   if (!slugValid.value || !newTitle.value.trim()) return
   await $fetch('/api/admin/displays', {
     method: 'POST',

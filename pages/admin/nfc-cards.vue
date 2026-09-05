@@ -69,14 +69,14 @@ async function _registerCard() {
   state.value = 'done'
 }
 
-function _reset() {
+function reset() {
   state.value = 'waiting'
   cardUid.value = ''
   form.value = { name: '', email: '', phone: '', avatarEmoji: '🥟' }
   registeredMember.value = null
 }
 
-function _removeMember(id: string) {
+function removeMember(id: string) {
   registeredMembers.value = registeredMembers.value.filter(m => m.id !== id)
 }
 </script>

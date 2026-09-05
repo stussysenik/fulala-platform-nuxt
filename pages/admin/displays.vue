@@ -46,7 +46,7 @@ const submitting = ref(false)
 const successSlug = ref<string | null>(null)
 const slugValid = computed(() => /^tv-[a-z0-9-]+$/.test(newSlug.value))
 
-async function _submitNew() {
+async function submitNew() {
   if (!slugValid.value || !newTitle.value.trim() || !newCategory.value) return
   submitting.value = true
   try {

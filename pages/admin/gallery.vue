@@ -38,7 +38,7 @@ const newUrl = ref('')
 
 const _CAT_OPTIONS = ['food', 'interior', 'team', 'drinks']
 
-async function _addImage() {
+async function addImage() {
   if (!newUrl.value.trim()) return
   const body = {
     title: newTitle.value.trim() || null,
@@ -53,7 +53,7 @@ async function _addImage() {
   await refresh()
 }
 
-async function _removeImage(id: string) {
+async function removeImage(id: string) {
   if (!confirm('Remove this image?')) return
   await $fetch(`/api/admin/gallery/${id}`, { method: 'DELETE' })
   await refresh()

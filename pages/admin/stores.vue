@@ -44,7 +44,7 @@ async function loadStores() {
   }
 }
 
-function _openCreate() {
+function openCreate() {
   editing.value = null
   form.value = {
     name: '',
@@ -57,7 +57,7 @@ function _openCreate() {
   showForm.value = true
 }
 
-function _openEdit(store: Store) {
+function openEdit(store: Store) {
   editing.value = store
   form.value = {
     name: store.name,
@@ -75,7 +75,7 @@ function closeForm() {
   editing.value = null
 }
 
-async function _saveStore() {
+async function saveStore() {
   if (!form.value.name.trim() || !form.value.slug.trim()) return
   try {
     if (editing.value) {
@@ -90,7 +90,7 @@ async function _saveStore() {
   }
 }
 
-async function _toggleActive(store: Store) {
+async function toggleActive(store: Store) {
   try {
     await $fetch(`/api/admin/stores/${store.id}`, {
       method: 'PATCH',

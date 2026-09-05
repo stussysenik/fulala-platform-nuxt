@@ -92,7 +92,7 @@ const _dayGroups = computed(() => {
 })
 
 const openId = ref<string | null>(null)
-function _toggle(id: string) {
+function toggle(id: string) {
   openId.value = openId.value === id ? null : id
 }
 </script>

@@ -134,7 +134,7 @@ function cancelEditing() {
   editingLayout.value = null
   editConfig.value = {}
 }
-async function _saveEditing() {
+async function saveEditing() {
   if (!editingLayout.value) return
   isSaving.value = true
   try {
@@ -155,7 +155,7 @@ async function _saveEditing() {
 // ---------------------------------------------------------------------------
 // Actions
 // ---------------------------------------------------------------------------
-async function _handleInitDefaults() {
+async function handleInitDefaults() {
   isInitializing.value = true
   try {
     await $fetch('/api/admin/layouts/init', {
@@ -171,7 +171,7 @@ async function _handleInitDefaults() {
   }
 }
 
-async function _handleMigrate() {
+async function handleMigrate() {
   isMigrating.value = true
   try {
     const res = await $fetch<{ updated: number }>('/api/admin/layouts/migrate', { method: 'POST' })
@@ -184,7 +184,7 @@ async function _handleMigrate() {
   }
 }
 
-async function _handleActivate(layoutId: string) {
+async function handleActivate(layoutId: string) {
   activatingId.value = layoutId
   try {
     await $fetch(`/api/admin/layouts/${layoutId}/activate`, { method: 'POST' })
@@ -197,7 +197,7 @@ async function _handleActivate(layoutId: string) {
   }
 }
 
-function _setPreviewType(type: string) {
+function setPreviewType(type: string) {
   previewLayoutType.value = type as LayoutType
 }
 

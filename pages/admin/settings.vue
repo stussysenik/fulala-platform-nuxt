@@ -39,20 +39,20 @@ const dragId = ref<string | null>(null)
 const dragOverId = ref<string | null>(null)
 const iconPickerId = ref<string | null>(null)
 
-function _onDragStart(id: string) {
+function onDragStart(id: string) {
   dragId.value = id
 }
 
-function _onDragOver(e: DragEvent, id: string) {
+function onDragOver(e: DragEvent, id: string) {
   e.preventDefault()
   dragOverId.value = id
 }
 
-function _onDragLeave() {
+function onDragLeave() {
   dragOverId.value = null
 }
 
-function _onDrop(targetId: string) {
+function onDrop(targetId: string) {
   if (!dragId.value || dragId.value === targetId) return
   const ids = nav.items.value.map(i => i.id)
   const fromIdx = ids.indexOf(dragId.value)
@@ -65,13 +65,13 @@ function _onDrop(targetId: string) {
   dragOverId.value = null
 }
 
-function _onDragEnd() {
+function onDragEnd() {
   dragId.value = null
   dragOverId.value = null
 }
 
 // Keyboard reorder: move with arrow keys
-function _onKeydown(e: KeyboardEvent, id: string) {
+function onKeydown(e: KeyboardEvent, id: string) {
   if (e.key === 'ArrowUp') {
     e.preventDefault()
     nav.move(id, -1)
@@ -81,7 +81,7 @@ function _onKeydown(e: KeyboardEvent, id: string) {
   }
 }
 
-function _toggleIconPicker(id: string) {
+function toggleIconPicker(id: string) {
   iconPickerId.value = iconPickerId.value === id ? null : id
 }
 
@@ -105,7 +105,7 @@ function _cancelEditLabel() {
   editingLabelId.value = null
 }
 
-function _resetLabel(id: string) {
+function resetLabel(id: string) {
   nav.setLabel(id, undefined)
 }
 
@@ -115,7 +115,7 @@ function _pickIcon(id: string, icon: string) {
 }
 
 // Close icon picker on outside click
-function _closePicker() {
+function closePicker() {
   iconPickerId.value = null
 }
 
