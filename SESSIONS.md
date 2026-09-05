@@ -4,6 +4,18 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 
 ---
 
+## 2026-09-04 — sidebar-overflow-containment
+**Branch:** `feature/sidebar-overflow-containment`
+**What:** Fix recurring sidebar nav overflow bug (6th occurrence) — nav items unreachable below the fold, no scrollbar appears.
+**Done:**
+- Root cause: `.paper-sidebar` had no height constraint → `overflow-y: auto` on `.paper-nav` was dead code (nothing to overflow *against*)
+- Fix: added `height: 100vh; overflow: hidden` to `.paper-sidebar`
+- Created `docs/layout-constraints.md` — box-system-inspired invariant tracker with `where <box> never overflow` constraints, flex containment trees, and a recurring bug ledger
+- Wired constraint checking into `CLAUDE.md` section 8 — no layout change merges without verifying invariants
+- Audited other pages for same pattern: `activity.vue`, `board.vue`, `menu.vue`, `states.vue` have `overflow-y: auto` instances that need parent-chain verification
+**Status:** WIP (not merged)
+**Deploy:** not deployed
+
 ## 2026-09-04 — fix-underscore-template-vars
 **Branch:** `feature/menu-builder-xstate` → `main` (merge)
 **What:** Fix 500 error on every page — template variables declared with `_` prefix but referenced without it in templates

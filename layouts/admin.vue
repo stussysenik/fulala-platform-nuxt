@@ -227,6 +227,8 @@ async function handleLogout() {
 /* ── Sidebar ── */
 .paper-sidebar {
   width: 14rem;
+  height: 100vh;
+  overflow: hidden;
   flex-shrink: 0;
   background: rgba(255, 255, 255, 0.75);
   backdrop-filter: blur(8px);

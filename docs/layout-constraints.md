@@ -1,0 +1,137 @@
+# Layout Constraints — Invariants & Bug Ledger
+
+> Borrowed from the box-system constraint model (see `~/data-storage/valoric-one/box-system/skills.md`):
+> `where <box> never <violation>` — declarative invariants that must hold for the layout to function.
+
+This file serves two purposes:
+
+1. **Invariants** — declare what *must* be true for each layout (acts as a checklist)
+2. **Bug ledger** — every time a layout bug recurs, log it here with root cause so future sessions don't rediscover it
+
+---
+
+## How to use this file
+
+**Before merging any layout change**, grep this file for the layout you touched and verify every `where` constraint still holds in the browser.
+
+**When you fix a bug**, if it's the 2nd+ time seeing it, add a `## Recurring` entry with:
+- What the symptom looked like
+- The actual root cause (one sentence)
+- The fix (the CSS property or structural change)
+- Why it keeps coming back (the blind spot)
+
+---
+
+## Layout: `admin.vue` — Paper-folded admin shell
+
+### Structure
+```
+paper-app (min-height: 100vh)
+  └── paper-app-inner (display: flex, min-height: 100vh, overflow: hidden)
+        ├── paper-sidebar (width: 14rem, height: 100vh, display: flex, flex-col)
+        │     ├── StoreSwitcher
+        │     ├── paper-actor
+        │     ├── paper-sidebar-brand
+        │     ├── paper-nav (flex: 1, overflow-y: auto) ← SCROLLABLE
+        │     └── paper-sidebar-footer
+        └── paper-main (flex: 1)
+              └── paper-page (aspect-ratio: 1/1, max-width: 800px)
+                    └── paper-content
+                          ├── PaperBreadcrumb
+                          └── paper-content-scroll (flex: 1, overflow-y: auto) ← SCROLLABLE
+```
+
+### Invariants
+
+```box
+where paper-sidebar never overflow           // height: 100vh + overflow: hidden
+where paper-nav fits paper-sidebar            // flex: 1 consumes constrained parent
+where paper-nav never overlap paper-footer   // footer is outside nav, sibling in flex col
+where paper-content-scroll never overflow-page // parent paper-page has overflow: hidden
+where paper-main never shrink-below-content  // padding: 2rem min, no width constraint
+```
+
+### Breakpoints
+
+```box
+at tablet(900px) {
+  paper-page aspect-ratio auto             // square → full-width
+  paper-main padding 1rem                  // tighter
+}
+at mobile(640px) {
+  paper-sidebar width 3.5rem               // icon-only rail
+  paper-nav-label display none             // hide text
+}
+```
+
+### Recurring bugs
+
+#### #1 — Sidebar nav overflows / doesn't scroll (2025-01-22 × 3, 2026-09-04)
+
+**Symptom:** Nav items below the fold are unreachable — no scrollbar appears, content clips off-screen.
+
+**Root cause:** `.paper-sidebar` had no height constraint (`height`/`max-height`/`overflow`). Without a constrained parent, `overflow-y: auto` on `.paper-nav` is dead code — flex items grow to fit content, so there's nothing to overflow *against*.
+
+**Fix:** `height: 100vh; overflow: hidden` on `.paper-sidebar`.
+
+**Why it keeps coming back:** Every "redesign" or "simplify" commit touches `.paper-nav-item` styling (borders, backgrounds, colors) but never touches `.paper-sidebar` structural properties. The `overflow-y: auto` on `.paper-nav` *looks* correct so nobody questions it. **The constraint lives two levels up from the scrollable element.**
+
+**Guardrail:** Before merging any sidebar change, check that `.paper-sidebar` has both a height constraint AND `overflow: hidden`. Without both, the nav scroll is fake.
+
+---
+
+## Layout: Default (`default.vue`)
+
+### Structure
+```
+└── __nuxt (full viewport, block flow)
+      ├── header (sticky)
+      ├── <slot /> (main content, grows to fill)
+      └── footer
+```
+
+### Invariants
+
+```box
+where header never overlap main           // sticky positioning, not fixed
+where footer never overlap main           // natural block flow, no negative margins
+```
+
+---
+
+## Pattern: The Overflow Trap
+
+> **If you see `overflow-y: auto` or `overflow: auto` in CSS, immediately check:**
+> 1. Does the element have a constrained parent (height, max-height, or flex-basis)?
+> 2. Is the parent a flex column item with `flex: 1`? If so, does *its* parent have a height?
+> 3. Is there `overflow: hidden` somewhere in the ancestor chain that would actually trigger scroll?
+
+**The rule:** `overflow: auto` only works when the element's size is bounded. In flexbox, this means tracing up to find where the height constraint actually lives. If you can't find it, the scroll is decorative.
+
+### Known instances to audit
+
+| File | Selector | Has parent constrained? | Status |
+|---|---|---|---|
+| `layouts/admin.vue:271` | `.paper-nav` | ✅ `.paper-sidebar { height: 100vh; overflow: hidden }` | Fixed 2026-09-04 |
+| `layouts/admin.vue:461` | `.paper-content-scroll` | ✅ `.paper-page { overflow: hidden }` | OK |
+| `pages/admin/activity.vue:255` | (unknown) | ❓ Needs audit | — |
+| `pages/admin/board.vue:165` | (unknown) | ❓ Needs audit | — |
+| `pages/admin/menu.vue:792` | (unknown) | ❓ Needs audit | — |
+| `pages/admin/menu.vue:1148` | (unknown) | ❓ Needs audit | — |
+| `pages/admin/menu.vue:1272` | `.mm-history-list` | ❓ Needs audit | — |
+| `pages/admin/qr.vue:801` | (unknown) | Has its own design system | Likely OK |
+| `pages/admin/states.vue:183` | `.st-published` | `height: 100%` — but parent chain? | ❓ |
+
+---
+
+## Adding a new layout
+
+When you create a new layout or major page structure:
+
+1. Add a `## Layout: <name>` section above
+2. Write the box-tree showing the flex containment chain
+3. Declare `where` invariants for every scrollable region
+4. Add a breakpoint section if responsive
+5. Commit this file alongside the layout change
+
+**No layout change merges without an entry here.** This is the canary — if you can't declare the invariants, you don't understand the layout well enough to modify it safely.

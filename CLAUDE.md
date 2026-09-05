@@ -128,7 +128,20 @@ In Vue 3 `<script setup>`, top-level bindings are exposed to the template **by t
 - Never prefix handler names with `_` unless they are purely internal and never referenced in the template.
 - If a function is only called internally (not in the template), the `_` prefix is appropriate — but then it must NEVER appear in a template binding.
 
-## 8. Key Files
+## 8. Layout Constraint Ledger (`docs/layout-constraints.md`)
+
+**Before merging any layout or structural CSS change, read `docs/layout-constraints.md` and verify every `where` invariant still holds.**
+
+This file tracks:
+- The flexbox containment chain for each layout
+- Declarative invariants (`where <box> never overflow`)
+- A **recurring bug ledger** — every time a layout bug resurfaces, it gets logged with root cause so future sessions don't rediscover it
+
+**The overflow trap:** When you see `overflow-y: auto` in CSS, trace UP to find the height constraint. If no ancestor has `height`/`max-height` + `overflow: hidden`, the scrollbar is decorative. This has caused the sidebar nav bug 6+ times.
+
+Adding a new layout? Write the box-tree and invariants in `docs/layout-constraints.md` before merging.
+
+## 9. Key Files
 
 | File | Role |
 |---|---|
