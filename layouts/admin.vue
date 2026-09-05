@@ -16,6 +16,7 @@ const actor = useActor()
 const router = useRouter()
 const route = useRoute()
 const authReady = ref(false)
+const sidebarCollapsed = ref(false)
 
 const localeLabels: Record<string, string> = { en: 'EN', cs: 'CS', zh: '中文' }
 
@@ -36,7 +37,15 @@ onMounted(async () => {
     return
   }
   authReady.value = true
+  // Restore sidebar collapsed state
+  const saved = localStorage.getItem('fulala:admin-sidebar-collapsed')
+  if (saved === '1') sidebarCollapsed.value = true
 })
+
+function toggleSidebar() {
+  sidebarCollapsed.value = !sidebarCollapsed.value
+  localStorage.setItem('fulala:admin-sidebar-collapsed', sidebarCollapsed.value ? '1' : '0')
+}
 
 // Derive page title from visible nav items
 const pageTitle = computed(() => {
@@ -58,7 +67,7 @@ async function handleLogout() {
     <div v-if="!authReady" class="paper-auth-loading">
       <PhIcon name="PhSpinner" :size="28" class="paper-auth-spinner" />
     </div>
-    <div v-else class="paper-app-inner">
+    <div v-else class="paper-app-inner" :class="{ 'paper-app-inner--collapsed': sidebarCollapsed }">
       <!-- Fold stripes (origami creases) -->
     <div class="paper-creases">
       <div class="crease crease-1" />
@@ -132,10 +141,23 @@ async function handleLogout() {
         </div>
         <NuxtLink to="/" class="paper-back-link">← Customer view</NuxtLink>
         <button class="paper-logout" @click="handleLogout">
-          <PhIcon name="PhSignOut" :size="14" /> Sign out
+          <PhIcon name="PhSignOut" :size="14" /><span class="paper-logout-text"> Sign out</span>
         </button>
       </div>
     </aside>
+
+    <!-- Collapse toggle: sits on the sidebar's right edge, extends right into main.
+         A sibling of <aside> (NOT a child) so sidebar's overflow:hidden can't clip it. -->
+    <button
+      class="paper-sidebar-toggle"
+      :class="{ 'paper-sidebar-toggle--collapsed': sidebarCollapsed }"
+      :title="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+      :aria-label="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+      :aria-expanded="!sidebarCollapsed"
+      @click="toggleSidebar"
+    >
+      <PhIcon :name="sidebarCollapsed ? 'PhCaretDoubleRight' : 'PhCaretDoubleLeft'" :size="12" />
+    </button>
 
     <!-- Main content — the "unfolded paper" -->
     <main class="paper-main">
@@ -164,6 +186,12 @@ async function handleLogout() {
   display: flex;
   background: linear-gradient(135deg, #f8f6f0 0%, #f0ece4 50%, #ebe5db 100%);
   position: relative;
+  /* Sidebar width token — toggled by the collapse button. Defaults to expanded. */
+  --sidebar-width: 14rem;
+  transition: --sidebar-width 0.25s ease;
+}
+.paper-app-inner--collapsed {
+  --sidebar-width: 3.5rem;
 }
 
 /* ── Crease lines (paper fold marks) ── */
@@ -177,7 +205,7 @@ async function handleLogout() {
   position: absolute;
   background: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.03) 50%, transparent 100%);
 }
-.crease-1 { top: 0; bottom: 0; left: 14rem; width: 1px; }
+.crease-1 { top: 0; bottom: 0; left: var(--sidebar-width); width: 1px; transition: left 0.25s ease; }
 .crease-2 { top: 0; bottom: 0; left: 50%; width: 1px; opacity: 0.5; }
 .crease-3 { left: 0; right: 0; top: 4rem; height: 1px; }
 .crease-4 { left: 0; right: 0; bottom: 3rem; height: 1px; opacity: 0.5; }
@@ -225,10 +253,11 @@ async function handleLogout() {
 
 /* ── Sidebar ── */
 .paper-sidebar {
-  width: 14rem;
+  width: var(--sidebar-width);
   height: 100vh;
   overflow: hidden;
   flex-shrink: 0;
+  transition: width 0.25s ease;
   background: rgba(255, 255, 255, 0.75);
   backdrop-filter: blur(8px);
   border-right: 1px solid rgba(0, 0, 0, 0.06);
@@ -399,6 +428,53 @@ async function handleLogout() {
   color: #E83636;
 }
 
+/* ── Sidebar collapse toggle (sibling of <aside>, not a child — avoids overflow clipping).
+     position:fixed pins it to the viewport so it tracks the sidebar edge at every scroll offset. ── */
+.paper-sidebar-toggle {
+  position: fixed;
+  left: calc(var(--sidebar-width) - 0.75rem);
+  top: 50vh;
+  transform: translateY(-50%);
+  z-index: 20;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6B6B6B;
+  cursor: pointer;
+  transition: left 0.25s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.paper-sidebar-toggle:hover {
+  color: #E83636;
+  box-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.18);
+}
+.paper-sidebar-toggle:active {
+  transform: translateY(-50%) scale(0.92);
+}
+
+/* ── Collapsed sidebar: icon-only rail ── */
+.paper-app-inner--collapsed .paper-actor { display: none; }
+.paper-app-inner--collapsed .paper-sidebar-brand { padding: 0.75rem 0.5rem; }
+.paper-app-inner--collapsed .paper-brand-name { display: none; }
+.paper-app-inner--collapsed .paper-logo { width: 2.25rem !important; height: 2.25rem !important; }
+.paper-app-inner--collapsed .paper-nav-section-label { display: none; }
+.paper-app-inner--collapsed .paper-nav-label { display: none; }
+.paper-app-inner--collapsed .paper-nav-item { justify-content: center; padding: 0.6rem 0.4rem; }
+.paper-app-inner--collapsed .paper-nav { padding: 0.5rem 0.3rem; }
+.paper-app-inner--collapsed .paper-sidebar-footer { padding: 0.5rem 0.3rem; }
+.paper-app-inner--collapsed .paper-locale-switch { flex-direction: column; }
+.paper-app-inner--collapsed .paper-locale-btn { font-size: 0.55rem; padding: 0.15rem 0; }
+.paper-app-inner--collapsed .paper-back-link { font-size: 0; padding: 0.3rem; }
+.paper-app-inner--collapsed .paper-back-link::before { content: '←'; font-size: 0.7rem; }
+.paper-app-inner--collapsed .paper-logout { justify-content: center; padding: 0.4rem; font-size: 0; }
+.paper-app-inner--collapsed .paper-logout .paper-logout-text { display: none; }
+
 /* ── Main content area (the unfolded paper) ── */
 .paper-main {
   flex: 1;
@@ -412,8 +488,10 @@ async function handleLogout() {
 
 /* ── The square paper panel ── */
 .paper-page {
-  width: 100%;
-  max-width: 800px;
+  /* Square that fits BOTH the available width and the viewport height.
+     On short-wide viewports (e.g. 1904×780) the height term wins and the
+     square shrinks so it never overflows vertically (800 + 64 padding > 780). */
+  width: min(800px, 100%, calc(100vh - 4rem));
   aspect-ratio: 1 / 1;
   background: #fff;
   border-radius: 0.5rem;
@@ -499,6 +577,8 @@ async function handleLogout() {
   .paper-nav-section-settings { padding-top: 0.25rem; }
   .paper-locale-switch { flex-direction: column; }
   .paper-locale-btn { font-size: 0.6rem; padding: 0.2rem 0; }
+  /* Sidebar is always collapsed on mobile — hide the toggle */
+  .paper-sidebar-toggle { display: none; }
 }
 
 /* Auth loading gate */

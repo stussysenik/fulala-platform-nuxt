@@ -27,15 +27,16 @@ This file serves two purposes:
 ### Structure
 ```
 paper-app (min-height: 100vh)
-  └── paper-app-inner (display: flex, min-height: 100vh)
-        ├── paper-sidebar (width: 14rem, height: 100vh, position: sticky, top: 0, flex-col)
+  └── paper-app-inner (display: flex, min-height: 100vh, --sidebar-width: 14rem)
+        ├── paper-sidebar (width: var(--sidebar-width), height: 100vh, position: sticky, top: 0, flex-col)
         │     ├── StoreSwitcher
         │     ├── paper-actor
         │     ├── paper-sidebar-brand
         │     ├── paper-nav (flex: 1, overflow-y: auto) ← SCROLLABLE
         │     └── paper-sidebar-footer
+        ├── paper-sidebar-toggle (position: fixed, left: var(--sidebar-width) - 0.75rem) ← COLLAPSE TOGGLE
         └── paper-main (flex: 1)
-              └── paper-page (aspect-ratio: 1/1, max-width: 800px)
+              └── paper-page (aspect-ratio: 1/1, width: min(800px, 100%, 100vh - 4rem))
                     └── paper-content
                           ├── PaperBreadcrumb
                           └── paper-content-scroll (flex: 1, overflow-y: auto) ← SCROLLABLE
@@ -51,6 +52,9 @@ where paper-nav fits paper-sidebar            // flex: 1 consumes constrained pa
 where paper-nav never overlap paper-footer    // footer is outside nav, sibling in flex col
 where paper-content-scroll never overflow-page // parent paper-page has overflow: hidden
 where paper-main never shrink-below-content   // padding: 2rem min, no width constraint
+where paper-page never overflow-viewport      // width: min(800px, 100%, 100vh - 4rem) — square shrinks on short-wide viewports
+where toggle never clips-offscreen            // position: fixed (NOT inside sidebar — overflow:hidden would clip it)
+where toggle always tracks-sidebar-edge       // left: var(--sidebar-width) - 0.75rem, follows collapse animation
 ```
 
 ### Breakpoints
@@ -61,9 +65,21 @@ at tablet(900px) {
   paper-main padding 1rem                  // tighter
 }
 at mobile(640px) {
-  paper-sidebar width 3.5rem               // icon-only rail
+  paper-sidebar width 3.5rem               // icon-only rail (forced)
   paper-nav-label display none             // hide text
+  paper-sidebar-toggle display none        // toggle hidden — sidebar already collapsed
 }
+```
+
+### Collapsible sidebar
+
+The sidebar toggles between expanded (`--sidebar-width: 14rem`) and collapsed (`--sidebar-width: 3.5rem`) via `.paper-app-inner--collapsed`. State persists to `localStorage['fulala:admin-sidebar-collapsed']`.
+
+```box
+where collapsed-hides-labels-only            // icons remain, text/brand/actor hidden — still usable
+where collapsed-centers-icons                // nav items + footer justify-content: center
+where transition-is-smooth                   // width + left both transition 0.25s ease
+where state-persists                         // localStorage restore on mount
 ```
 
 ### Recurring bugs
@@ -86,6 +102,18 @@ at mobile(640px) {
 1. `.paper-sidebar` has a height constraint (`height: 100vh`) AND `overflow: hidden`.
 2. `.paper-sidebar` is `position: sticky; top: 0` (pins while page scrolls).
 3. **No ancestor of the sidebar** (especially `.paper-app-inner`) has `overflow: hidden` or `overflow: auto` — that clips sticky.
+
+#### #2 — Paper-page square overflows on short-wide viewports (2026-09-05)
+
+**Symptom:** On viewports like 1904×780 (wide but short — common on landscape laptops), the `main.paper-main` content overflows vertically. The page is 800px + 64px padding = 864px tall but the viewport is only 780px. Content below the fold is unreachable.
+
+**Root cause:** `.paper-page` had `aspect-ratio: 1/1` with `max-width: 800px` — it always rendered as an 800×800 square regardless of available height. The existing `@media (max-width: 900px)` breakpoint only catches *narrow* viewports, not *short-wide* ones.
+
+**Fix (2026-09-05):** Changed `.paper-page` width from `width: 100%; max-width: 800px` to `width: min(800px, 100%, calc(100vh - 4rem))`. The `100vh - 4rem` term caps the square by available height (accounting for `.paper-main`'s 2rem vertical padding), so it shrinks on short viewports: 716×716 at 1904×780, full 800×800 at 1904×1080.
+
+**Why it's easy to miss:** Responsive testing usually varies *width*. A square's overflow on a short-wide viewport only shows when you also constrain *height* — most dev screens are tall enough to hide it.
+
+**Guardrail:** When a component uses `aspect-ratio`, always ask "what happens on a short-wide viewport?" — add a `min()` height cap if the element must stay fully visible.
 
 ---
 
