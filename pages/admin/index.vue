@@ -34,7 +34,7 @@ const orderStats = computed(() => {
   }
 })
 
-const _quickActions = [
+const quickActions = [
   { to: '/admin/board', icon: '👨‍🍳', labelKey: 'admin.board', desc: 'Kitchen display system' },
   { to: '/admin/walk-in', icon: '🛍️', labelKey: 'admin.walkIn', desc: 'Counter & phone orders' },
   {

@@ -46,7 +46,7 @@ async function loadStores() {
   }
 }
 
-function _selectStore(store: Store) {
+function selectStore(store: Store) {
   actor.setStore(store)
   isOpen.value = false
 }

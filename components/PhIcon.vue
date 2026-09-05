@@ -10,7 +10,7 @@ const props = defineProps<{
   color?: string
 }>()
 
-const _iconComponent = computed(() => {
+const iconComponent = computed(() => {
   const key = props.name as keyof typeof icons
   return icons[key] || icons.PhQuestion
 })

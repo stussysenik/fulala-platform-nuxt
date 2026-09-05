@@ -70,7 +70,7 @@ async function handleLogout() {
     <!-- Sidebar — the "folded edge" with grouped IA + white-label brand -->
     <aside class="paper-sidebar">
       <!-- Store switcher (multi-store) -->
-      <StoreSwitcher />
+      <AdminStoreSwitcher />
 
       <!-- Actor presence: who's operating right now -->
       <div v-if="actor.actor.value" class="paper-actor">
