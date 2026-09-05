@@ -40,11 +40,24 @@ onMounted(async () => {
   // Restore sidebar collapsed state
   const saved = localStorage.getItem('fulala:admin-sidebar-collapsed')
   if (saved === '1') sidebarCollapsed.value = true
+  // Mobile always collapses — through the same class as the toggle (1 source of truth)
+  applyMobileCollapse()
+  window.addEventListener('resize', applyMobileCollapse)
+})
+onUnmounted(() => {
+  window.removeEventListener('resize', applyMobileCollapse)
 })
 
 function toggleSidebar() {
   sidebarCollapsed.value = !sidebarCollapsed.value
   localStorage.setItem('fulala:admin-sidebar-collapsed', sidebarCollapsed.value ? '1' : '0')
+}
+function applyMobileCollapse() {
+  // Mobile always uses the collapsed rail. Drive it through the same class as
+  // the toggle so there's ONE definition of "collapsed" (no duplicate rules).
+  // Only ever FORCE collapse on mobile — never force-expand, so the user's
+  // toggle state + localStorage are respected on desktop across resizes.
+  if (window.innerWidth <= 640) sidebarCollapsed.value = true
 }
 
 // Derive page title from visible nav items
@@ -555,11 +568,15 @@ async function handleLogout() {
   }
 }
 
-/* ── Responsive: square becomes full-width on smaller screens ── */
+/* ── Responsive ──
+     The paper panel is fluid (width:100%/height:100%/max-width:1400px) so it
+     already adapts to any viewport. The only tweak tablet needs is tighter
+     gutters + top alignment. Mobile collapse is NOT re-implemented here —
+     collapse is a single concept owned by .paper-app-inner--collapsed; mobile
+     forces that class via JS (see resize handler) so there's one source of
+     truth and the --sidebar-width token keeps everything in sync. */
 @media (max-width: 900px) {
   .paper-page {
-    aspect-ratio: auto;
-    min-height: calc(100vh - 4rem);
     max-width: 100%;
   }
   .paper-main {
@@ -568,20 +585,11 @@ async function handleLogout() {
   }
 }
 @media (max-width: 640px) {
-  .paper-sidebar {
-    width: 3.5rem;
-  }
-  .paper-nav-label,
-  .paper-nav-section-label,
-  .paper-brand-name { display: none; }
-  .paper-nav-item { justify-content: center; padding: 0.6rem; }
-  .paper-sidebar-brand { padding: 0.75rem 0.5rem; }
-  .paper-logo { width: 2.25rem !important; height: 2.25rem !important; }
-  .paper-back-link, .paper-logout { font-size: 0.65rem; padding: 0.3rem 0.4rem; }
+  /* Mobile uses a narrower nav-section spacing than the desktop collapse;
+     the rest (labels hidden, icons centered, logo shrunk, footer restyled)
+     comes from .paper-app-inner--collapsed, applied by the resize handler. */
   .paper-nav-section { padding-top: 0.25rem; }
   .paper-nav-section-settings { padding-top: 0.25rem; }
-  .paper-locale-switch { flex-direction: column; }
-  .paper-locale-btn { font-size: 0.6rem; padding: 0.2rem 0; }
   /* Sidebar is always collapsed on mobile — hide the toggle */
   .paper-sidebar-toggle { display: none; }
 }

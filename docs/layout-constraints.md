@@ -65,9 +65,10 @@ at tablet(900px) {
   paper-main padding 1rem                  // tighter gutters on narrower screens
 }
 at mobile(640px) {
-  paper-sidebar width 3.5rem               // icon-only rail (forced)
-  paper-nav-label display none             // hide text
   paper-sidebar-toggle display none        // toggle hidden — sidebar already collapsed
+  /* Collapse is forced via JS applying .paper-app-inner--collapsed — which is
+     the SAME class the toggle uses. One source of truth: the 13 icon-only rules
+     live under .paper-app-inner--collapsed, NOT duplicated here. */
 }
 ```
 
