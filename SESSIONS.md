@@ -16,8 +16,9 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 - Updated `docs/layout-constraints.md` with new invariants, collapsible-sidebar section, and a #2 recurring-bug entry for the short-wide overflow trap.
 - Verified live at 1904×780 and 1904×1080: page fits viewport in both, collapse/expand cycle works, state persists across reload. 0 console warnings.
 - **Fluid panel** (`90f127e`): removed the `aspect-ratio:1/1` square entirely — it was a responsiveness trap (overflowed on short-wide viewports OR wasted space as a postage stamp with 500px+ gutters). Replaced with fluid `width:100% + max-width:1400px + height:100%`, content scrolls internally. Verified centered + no overflow at 1904×780/1080 and 952×780, collapsed + expanded. Updated `docs/layout-constraints.md` #2 bug entry.
-**Status:** WIP (not merged)
-**Deploy:** not deployed
+- **Binding-mismatch sweep, full** (`4f88fbd`): console errors on `/admin/qr` revealed the underscore-prefix bug was still systemic — 47 handlers across 16 pages (`qr.vue` `brandVars`/`orderUrl`/`provision`/etc, `events.vue` 9, `settings.vue` 9, `theme.vue` 5, …) defined as `_foo` but bound as `foo` in the template. Token-boundary perl rename (so `_toggle` never bled into `_toggleEventActive`). Re-scan confirmed 0 remaining mismatches. Build green.
+**Status:** merged
+**Deploy:** not deployed (merged to `main` at `4f88fbd`)
 
 ## 2026-09-04 — fix-underscore-template-vars
 **Branch:** `feature/menu-builder-xstate` → `main` (merge)
