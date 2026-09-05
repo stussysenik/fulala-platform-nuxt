@@ -12,7 +12,7 @@ const brand = useWhiteLabel()
 const brandForm = ref({ ...brand.settings.value })
 const brandSaved = ref(false)
 
-function _saveBrand() {
+function saveBrand() {
   brand.updateSettings(brandForm.value)
   brandSaved.value = true
   setTimeout(() => {
@@ -20,7 +20,7 @@ function _saveBrand() {
   }, 2000)
 }
 
-function _resetBrand() {
+function resetBrand() {
   brandForm.value = { ...brand.defaults }
   brand.updateSettings(brandForm.value)
 }
