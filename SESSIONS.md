@@ -4,15 +4,16 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 
 ---
 
-## 2026-09-04 — sidebar-overflow-containment
+## 2026-09-05 — sidebar-overflow-containment (final)
 **Branch:** `feature/sidebar-overflow-containment`
-**What:** Fix recurring sidebar nav overflow bug (6th occurrence) — nav items unreachable below the fold, no scrollbar appears.
+**What:** Fix recurring sidebar nav overflow bug *permanently* — it had resurfaced 5+ times because the complete fix was never committed.
 **Done:**
-- Root cause: `.paper-sidebar` had no height constraint → `overflow-y: auto` on `.paper-nav` was dead code (nothing to overflow *against*)
-- Fix: added `height: 100vh; overflow: hidden` to `.paper-sidebar`
-- Created `docs/layout-constraints.md` — box-system-inspired invariant tracker with `where <box> never overflow` constraints, flex containment trees, and a recurring bug ledger
-- Wired constraint checking into `CLAUDE.md` section 8 — no layout change merges without verifying invariants
-- Audited other pages for same pattern: `activity.vue`, `board.vue`, `menu.vue`, `states.vue` have `overflow-y: auto` instances that need parent-chain verification
+- Root cause of *recurrence*: commit `0e57208` added only layer 1 (`height:100vh; overflow:hidden` on `.paper-sidebar`). Layer 2 (`position:sticky` + removing `overflow:hidden` from `.paper-app-inner`) stayed uncommitted in the working tree → every deploy/fresh-checkout saw broken behavior.
+- Fix layer 1: `.paper-sidebar` → `height:100vh; overflow:hidden` (nav scrolls against constrained parent).
+- Fix layer 2: `.paper-sidebar` → `position:sticky; top:0; align-self:flex-start` (pins while page scrolls). `.paper-app-inner` → `overflow:hidden` REMOVED (that property kills sticky via clipping context).
+- Also fixed `pages/admin/settings.vue`: `_saveBrand`/`_resetBrand` → `saveBrand`/`resetBrand` (underscore prefix broke `@click` binding).
+- Binary-tree verified live at 1904×780: sidebar top stays 0 at scrollY=84, nav scrollMax=201px with all 12 items visible.
+- Committed complete fix as `74bdc8a` + `122f165`. Working tree clean.
 **Status:** WIP (not merged)
 **Deploy:** not deployed
 

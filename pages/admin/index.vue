@@ -68,11 +68,11 @@ const quickActions = [
 
 const expandedCategory = ref<string | null>(null)
 
-function _toggleCategory(catId: string) {
+function toggleCategory(catId: string) {
   expandedCategory.value = expandedCategory.value === catId ? null : catId
 }
 
-async function _quickToggle(item: MenuItem) {
+async function quickToggle(item: MenuItem) {
   await menu.toggleAvailable(item.id)
 }
 </script>
