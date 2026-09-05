@@ -15,6 +15,7 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 - **Responsive main** (`08b595e`): `paper-page` uses `width: min(800px, 100%, calc(100vh - 4rem))` so the square shrinks on short-wide viewports (1904×780 → 716×716) instead of overflowing. Full 800×800 on tall viewports.
 - Updated `docs/layout-constraints.md` with new invariants, collapsible-sidebar section, and a #2 recurring-bug entry for the short-wide overflow trap.
 - Verified live at 1904×780 and 1904×1080: page fits viewport in both, collapse/expand cycle works, state persists across reload. 0 console warnings.
+- **Fluid panel** (`90f127e`): removed the `aspect-ratio:1/1` square entirely — it was a responsiveness trap (overflowed on short-wide viewports OR wasted space as a postage stamp with 500px+ gutters). Replaced with fluid `width:100% + max-width:1400px + height:100%`, content scrolls internally. Verified centered + no overflow at 1904×780/1080 and 952×780, collapsed + expanded. Updated `docs/layout-constraints.md` #2 bug entry.
 **Status:** WIP (not merged)
 **Deploy:** not deployed
 
