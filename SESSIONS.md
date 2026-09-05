@@ -4,16 +4,17 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 
 ---
 
-## 2026-09-05 — sidebar-overflow-containment (final)
+## 2026-09-05 — admin-shell-hardening
 **Branch:** `feature/sidebar-overflow-containment`
-**What:** Fix recurring sidebar nav overflow bug *permanently* — it had resurfaced 5+ times because the complete fix was never committed.
+**What:** Fix recurring sidebar overflow *permanently*, sweep remaining binding-mismatch bugs, add collapsible sidebar + responsive main content.
 **Done:**
-- Root cause of *recurrence*: commit `0e57208` added only layer 1 (`height:100vh; overflow:hidden` on `.paper-sidebar`). Layer 2 (`position:sticky` + removing `overflow:hidden` from `.paper-app-inner`) stayed uncommitted in the working tree → every deploy/fresh-checkout saw broken behavior.
-- Fix layer 1: `.paper-sidebar` → `height:100vh; overflow:hidden` (nav scrolls against constrained parent).
-- Fix layer 2: `.paper-sidebar` → `position:sticky; top:0; align-self:flex-start` (pins while page scrolls). `.paper-app-inner` → `overflow:hidden` REMOVED (that property kills sticky via clipping context).
-- Also fixed `pages/admin/settings.vue`: `_saveBrand`/`_resetBrand` → `saveBrand`/`resetBrand` (underscore prefix broke `@click` binding).
-- Binary-tree verified live at 1904×780: sidebar top stays 0 at scrollY=84, nav scrollMax=201px with all 12 items visible.
-- Committed complete fix as `74bdc8a` + `122f165`. Working tree clean.
+- Root cause of *recurrence*: commit `0e57208` added only layer 1 (`height:100vh; overflow:hidden` on `.paper-sidebar`). Layer 2 (`position:sticky` + removing `overflow:hidden` from `.paper-app-inner`) stayed uncommitted → every deploy/fresh-checkout saw broken behavior.
+- Fix layer 1+2 committed as `74bdc8a`.
+- Binding-mismatch sweep (underscore prefix broke template bindings): `settings.vue` `saveBrand`/`resetBrand` (`122f165`); `index.vue` `toggleCategory`/`quickToggle` (`0618bb3`). All verified 0 console warnings.
+- **Collapsible sidebar** (`08b595e`): edge toggle button (sibling of `<aside>`, not child — avoids overflow clipping), one-click expand/collapse, `--sidebar-width` token animates sidebar+crease+toggle in sync, localStorage persistence, icon-only rail when collapsed. Hidden on mobile.
+- **Responsive main** (`08b595e`): `paper-page` uses `width: min(800px, 100%, calc(100vh - 4rem))` so the square shrinks on short-wide viewports (1904×780 → 716×716) instead of overflowing. Full 800×800 on tall viewports.
+- Updated `docs/layout-constraints.md` with new invariants, collapsible-sidebar section, and a #2 recurring-bug entry for the short-wide overflow trap.
+- Verified live at 1904×780 and 1904×1080: page fits viewport in both, collapse/expand cycle works, state persists across reload. 0 console warnings.
 **Status:** WIP (not merged)
 **Deploy:** not deployed
 
