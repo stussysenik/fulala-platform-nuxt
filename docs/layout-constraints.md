@@ -27,8 +27,8 @@ This file serves two purposes:
 ### Structure
 ```
 paper-app (min-height: 100vh)
-  └── paper-app-inner (display: flex, min-height: 100vh, overflow: hidden)
-        ├── paper-sidebar (width: 14rem, height: 100vh, display: flex, flex-col)
+  └── paper-app-inner (display: flex, min-height: 100vh)
+        ├── paper-sidebar (width: 14rem, height: 100vh, position: sticky, top: 0, flex-col)
         │     ├── StoreSwitcher
         │     ├── paper-actor
         │     ├── paper-sidebar-brand
@@ -44,11 +44,13 @@ paper-app (min-height: 100vh)
 ### Invariants
 
 ```box
-where paper-sidebar never overflow           // height: 100vh + overflow: hidden
+where paper-sidebar always pins-to-viewport   // position: sticky; top: 0 (page scrolls, sidebar doesn't)
+where paper-sidebar never overflow            // height: 100vh + overflow: hidden
+where no ancestor-of-sidebar clips-sticky     // .paper-app-inner must NOT have overflow: hidden/auto
 where paper-nav fits paper-sidebar            // flex: 1 consumes constrained parent
-where paper-nav never overlap paper-footer   // footer is outside nav, sibling in flex col
+where paper-nav never overlap paper-footer    // footer is outside nav, sibling in flex col
 where paper-content-scroll never overflow-page // parent paper-page has overflow: hidden
-where paper-main never shrink-below-content  // padding: 2rem min, no width constraint
+where paper-main never shrink-below-content   // padding: 2rem min, no width constraint
 ```
 
 ### Breakpoints
@@ -66,17 +68,24 @@ at mobile(640px) {
 
 ### Recurring bugs
 
-#### #1 — Sidebar nav overflows / doesn't scroll (2025-01-22 × 3, 2026-09-04)
+#### #1 — Sidebar nav overflows / doesn't scroll (2025-01-22 × 3, 2026-09-04, 2026-09-05)
 
-**Symptom:** Nav items below the fold are unreachable — no scrollbar appears, content clips off-screen.
+**Symptom:** Nav items below the fold are unreachable — no scrollbar appears, content clips off-screen. On wide-but-short viewports the entire sidebar scrolls off the top of the page.
 
-**Root cause:** `.paper-sidebar` had no height constraint (`height`/`max-height`/`overflow`). Without a constrained parent, `overflow-y: auto` on `.paper-nav` is dead code — flex items grow to fit content, so there's nothing to overflow *against*.
+**Root cause (two layers):**
+1. `.paper-sidebar` had no height constraint → `overflow-y: auto` on `.paper-nav` was dead code (the original 2026-09-04 fix added `height: 100vh; overflow: hidden`).
+2. `.paper-sidebar` was `position: relative` inside `.paper-app-inner`, so when the main content (paper-page 800px + 64px padding = 864px) exceeds the viewport, the **body scrolls and the sidebar rides off-screen** — taking the nav with it. The nav's internal scroll never even gets a chance to engage because the whole sidebar left the viewport.
 
-**Fix:** `height: 100vh; overflow: hidden` on `.paper-sidebar`.
+**Fix (2026-09-05):**
+- `.paper-sidebar` → `position: sticky; top: 0; align-self: flex-start` so it pins to the viewport while the page scrolls.
+- `.paper-app-inner` → **removed `overflow: hidden`**. This property was silently killing the sticky positioning: an `overflow: hidden` ancestor creates a clipping context that traps a sticky element, so it could never stick past the parent's bounds. With it removed, the sidebar sticks and `.paper-nav { flex: 1; overflow-y: auto }` handles nav-internal overflow.
 
-**Why it keeps coming back:** Every "redesign" or "simplify" commit touches `.paper-nav-item` styling (borders, backgrounds, colors) but never touches `.paper-sidebar` structural properties. The `overflow-y: auto` on `.paper-nav` *looks* correct so nobody questions it. **The constraint lives two levels up from the scrollable element.**
+**Why it keeps coming back:** The 2026-09-04 fix only addressed layer 1 (nav internal scroll) but not layer 2 (sidebar scrolling away with the page). It also added `overflow: hidden` to `.paper-app-inner`, which later defeats any `position: sticky` attempt. **The scroll trap has two independent failure modes — both must be fixed.**
 
-**Guardrail:** Before merging any sidebar change, check that `.paper-sidebar` has both a height constraint AND `overflow: hidden`. Without both, the nav scroll is fake.
+**Guardrail:** Before merging any sidebar change, verify ALL of:
+1. `.paper-sidebar` has a height constraint (`height: 100vh`) AND `overflow: hidden`.
+2. `.paper-sidebar` is `position: sticky; top: 0` (pins while page scrolls).
+3. **No ancestor of the sidebar** (especially `.paper-app-inner`) has `overflow: hidden` or `overflow: auto` — that clips sticky.
 
 ---
 
@@ -112,7 +121,7 @@ where footer never overlap main           // natural block flow, no negative mar
 
 | File | Selector | Has parent constrained? | Status |
 |---|---|---|---|
-| `layouts/admin.vue:271` | `.paper-nav` | ✅ `.paper-sidebar { height: 100vh; overflow: hidden }` | Fixed 2026-09-04 |
+| `layouts/admin.vue:267` | `.paper-nav` | ✅ `.paper-sidebar { height: 100vh; overflow: hidden; position: sticky; top: 0 }` + no `overflow` on `.paper-app-inner` | Fixed 2026-09-05 |
 | `layouts/admin.vue:461` | `.paper-content-scroll` | ✅ `.paper-page { overflow: hidden }` | OK |
 | `pages/admin/activity.vue:255` | (unknown) | ❓ Needs audit | — |
 | `pages/admin/board.vue:165` | (unknown) | ❓ Needs audit | — |

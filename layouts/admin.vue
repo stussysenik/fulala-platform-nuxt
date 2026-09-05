@@ -164,7 +164,6 @@ async function handleLogout() {
   display: flex;
   background: linear-gradient(135deg, #f8f6f0 0%, #f0ece4 50%, #ebe5db 100%);
   position: relative;
-  overflow: hidden;
 }
 
 /* ── Crease lines (paper fold marks) ── */
@@ -235,7 +234,9 @@ async function handleLogout() {
   border-right: 1px solid rgba(0, 0, 0, 0.06);
   display: flex;
   flex-direction: column;
-  position: relative;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
   z-index: 10;
   box-shadow: 2px 0 12px -4px rgba(0, 0, 0, 0.04);
 }
