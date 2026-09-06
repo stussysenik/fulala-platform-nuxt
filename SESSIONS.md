@@ -281,3 +281,15 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 - Note: `biome check` is broken repo-wide by pre-existing `biome.json` unknown key `css` (from biome session, untouched).
 **Status:** committed (0f233de), not merged
 **Deploy:** not deployed
+
+## 2026-09-06 — menu-red-brand-fix
+**Branch:** `feature/menu-category-binding-fix` → `main` (fast-forward)
+**What:** Deployed site showed BLUE accents on menu/order surfaces — should be Fulala RED. User reported deploy "still not working".
+**Done:**
+- **Root cause (CSS, not deploy):** `[data-design="ordering"]` redefines `--color-accent` to `#2563eb` (blue). All 6 customer menu surfaces referenced `var(--color-accent)` for lines/prices/badges/CTAs → blue. The red fix existed only as uncommitted working-tree changes, so every deploy stayed blue.
+- **Fix:** 6 surfaces (`MenuCategory`, `MenuItemCard`, `MenuSearch`, `CartDrawer`, `menu.vue`, `order.vue`) now use `--color-fulala-red` (`#e83636`, never overridden per-scope). Hardcoded hex/rgba moved to tokens; shadows via `color-mix`.
+- **Design-system gate** (`composables/__tests__/design-system.test.ts`, new): red-brand check (no `accent`/hardcoded colors on menu surfaces), template-binding integrity (CLAUDE.md §7) across all pages/components/layouts, token-resolution check. Fixed 2 gate false positives (`.value`/`.checked` prop reads after `($event.target as X)`).
+- **Binding sweep:** 50 real `_foo`-vs-`foo` mismatches across 31 files renamed (`handleLogin` on account/login, canvas editor 8 handlers, 7× `_emit`→`emit` relays, contact/reserve/forms…). All were silent production no-ops.
+- Verified: 129/129 tests green, `nuxt build` clean, merged to `main`, deployed to production.
+**Status:** merged
+**Deploy:** https://fulala-platform-nuxt.vercel.app (verified live: `--color-fulala-red:#e83636` in entry CSS, MenuCategory `border-bottom:3px solid var(--color-fulala-red)`, 0 `color-accent` refs; `/`, `/menu`, `/order`, `/api/menu` all 200)
