@@ -36,7 +36,7 @@ watch(
 )
 
 const saved = ref(false)
-async function _save() {
+async function save() {
   await $fetch('/api/settings/schedule', { method: 'PUT', body: form.value })
   await refresh()
   saved.value = true

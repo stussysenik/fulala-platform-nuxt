@@ -28,7 +28,7 @@ const props = defineProps<{
   gap?: number
 }>()
 
-const _emit = defineEmits<(e: 'select', table: PlanTable) => void>()
+const emit = defineEmits<(e: 'select', table: PlanTable) => void>()
 
 const CELL = computed(() => props.cell ?? 96)
 const GAP = computed(() => props.gap ?? 12)

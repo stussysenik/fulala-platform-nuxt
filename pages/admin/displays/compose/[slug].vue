@@ -44,7 +44,7 @@ const _CAT_OPTIONS = [
   'wontons',
 ]
 
-function _addSection() {
+function addSection() {
   const cfg = { type: 'menu-category', title: 'New section', category: 'steamed-dumplings' }
   const newSec: Section = {
     id: crypto.randomUUID(),
@@ -55,7 +55,7 @@ function _addSection() {
   save([...sections.value, newSec])
 }
 
-function _removeSection(id: string) {
+function removeSection(id: string) {
   save(sections.value.filter(s => s.id !== id))
 }
 

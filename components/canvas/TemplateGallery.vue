@@ -12,7 +12,7 @@ import type { CanvasDoc } from '~/utils/canvas/document.ts'
 import { demoData } from '~/utils/canvas/fixtures.ts'
 import type { MenuTemplate } from '~/utils/canvas/templates.ts'
 
-const _emit = defineEmits<(e: 'pick', template: MenuTemplate) => void>()
+const emit = defineEmits<(e: 'pick', template: MenuTemplate) => void>()
 
 // Demo data so previews render structure without a live query.
 const _previewData = demoData

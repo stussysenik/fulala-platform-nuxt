@@ -26,7 +26,7 @@ const { data: displayData, refresh: refreshDisplay } = await useFetch<{ displayA
 )
 const displayActive = computed(() => displayData.value?.displayActive ?? true)
 
-async function _toggleDisplay() {
+async function toggleDisplay() {
   await $fetch(`/api/admin/displays/${slug}/toggle-active`, { method: 'POST' })
   await refreshDisplay()
 }

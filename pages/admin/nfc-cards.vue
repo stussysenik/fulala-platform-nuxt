@@ -29,7 +29,7 @@ const registeredMembers = ref<any[]>([])
 const avatars = ['🥟', '🍜', '🐉', '🌸', '🎋', '🏮', '🎍', '🐼']
 
 // Simulate NFC read (in production: Web NFC API or serial reader)
-function _simulateRead() {
+function simulateRead() {
   state.value = 'waiting'
   setTimeout(() => {
     cardUid.value = `NFC-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
@@ -37,7 +37,7 @@ function _simulateRead() {
   }, 1500)
 }
 
-async function _registerCard() {
+async function registerCard() {
   if (!cardUid.value || !form.value.name.trim()) return
   state.value = 'registering'
 

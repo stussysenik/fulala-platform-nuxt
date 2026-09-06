@@ -42,7 +42,7 @@ function onFont(key: keyof ThemeConfig['fonts'], e: Event) {
 function onSize(key: keyof ThemeConfig['typography'], e: Event) {
   emit('changeTypography', key, (e.target as HTMLSelectElement).value)
 }
-function _onLine(e: Event) {
+function onLine(e: Event) {
   emit('changeTypography', 'lineSpacing', parseFloat((e.target as HTMLInputElement).value))
 }
 </script>

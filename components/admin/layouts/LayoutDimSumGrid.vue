@@ -17,7 +17,7 @@ const props = defineProps<{
   interactive?: boolean
 }>()
 
-const _emit = defineEmits<{ select: [item: MenuItem] }>()
+const emit = defineEmits<{ select: [item: MenuItem] }>()
 
 const _cols = computed(() => props.config.columnsPerRow || 2)
 const price = (p: number) => `${p} Kč`

@@ -29,13 +29,13 @@ const _faqs = [
   { qKey: 'contact.faq4q' as const, aKey: 'contact.faq4a' as const },
 ]
 
-async function _handleSubmit() {
+async function handleSubmit() {
   formState.value = 'sending'
   await new Promise(r => setTimeout(r, 1500))
   formState.value = 'success'
 }
 
-function _resetForm() {
+function resetForm() {
   form.value = { name: '', email: '', subject: '', message: '' }
   formState.value = 'idle'
 }

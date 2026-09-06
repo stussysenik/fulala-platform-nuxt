@@ -51,7 +51,7 @@ const totalDisplays = computed(
 )
 
 // --- Quick toggle (same as dashboard) -----------------------------------
-async function _quickToggle(item: MenuItem) {
+async function quickToggle(item: MenuItem) {
   await menu.toggleAvailable(item.id)
 }
 

@@ -23,7 +23,7 @@ onMounted(async () => {
 
 const { data: groups } = await useFetch<{ category: Category; items: MenuItem[] }[]>('/api/menu')
 
-function _doPrint() {
+function doPrint() {
   window.print()
 }
 </script>

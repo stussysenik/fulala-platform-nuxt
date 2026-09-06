@@ -128,7 +128,7 @@ function formatDate(d: string) {
   })
 }
 
-async function _handleTableSubmit() {
+async function handleTableSubmit() {
   error.value = ''
   if (!selectedTime.value) {
     error.value = 'Please select a time slot'
@@ -164,7 +164,7 @@ async function _handleTableSubmit() {
   }
 }
 
-async function _handleSpaceSubmit() {
+async function handleSpaceSubmit() {
   error.value = ''
   if (!selectedBlock.value || !eventType.value) {
     error.value = 'Please select a time block and event type'
@@ -223,7 +223,7 @@ async function handleLookup() {
   }
 }
 
-async function _handleCancel(id: string) {
+async function handleCancel(id: string) {
   if (!confirm(locale.t('reservations.manageCancelConfirm'))) return
   cancellingId.value = id
   try {
@@ -235,7 +235,7 @@ async function _handleCancel(id: string) {
   }
 }
 
-function _resetAll() {
+function resetAll() {
   submitted.value = false
   confirmation.value = null
   error.value = ''

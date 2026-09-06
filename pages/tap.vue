@@ -84,7 +84,7 @@ onMounted(async () => {
   }
 })
 
-function _startNewMember() {
+function startNewMember() {
   router.push({ path: '/order', query: { card: cardUid.value } })
 }
 </script>

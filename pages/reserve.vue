@@ -171,20 +171,20 @@ async function confirm() {
 // The reference mounts a live Stripe PaymentElement / publishes a Qerko bill.
 // Here we simulate the tender choice and a confirmed outcome so the flow can be
 // click-through verified without a payment backend.
-async function _chooseCard() {
+async function chooseCard() {
   tender.value = 'card'
   payPhase.value = 'preparing'
   await new Promise(r => setTimeout(r, 400))
   payPhase.value = 'ready'
 }
-async function _chooseQerko() {
+async function chooseQerko() {
   tender.value = 'qerko'
   payPhase.value = 'preparing'
   await new Promise(r => setTimeout(r, 400))
   qerkoCode.value = `QK-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
   payPhase.value = 'ready'
 }
-async function _confirmPayment() {
+async function confirmPayment() {
   payPhase.value = 'confirming'
   await new Promise(r => setTimeout(r, 500))
   payPhase.value = 'idle'
@@ -202,7 +202,7 @@ async function _cancelHeld() {
   phase.value = 'form'
 }
 
-function _reset() {
+function reset() {
   selected.value = null
   guestName.value = ''
   phone.value = ''

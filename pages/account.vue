@@ -37,7 +37,7 @@ onMounted(async () => {
   }
 })
 
-async function _handleLogin() {
+async function handleLogin() {
   if (submitting.value) return
   error.value = ''
   submitting.value = true

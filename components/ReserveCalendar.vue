@@ -12,7 +12,7 @@ const _props = defineProps<{
   selected: { date: string; time: string } | null
 }>()
 
-const _emit = defineEmits<(e: 'select', value: { date: string; time: string }) => void>()
+const emit = defineEmits<(e: 'select', value: { date: string; time: string }) => void>()
 
 const locale = useLocale()
 

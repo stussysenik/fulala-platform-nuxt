@@ -67,7 +67,7 @@ async function loadVersions(slug: string) {
 }
 
 const selectedSections = ref<Record<string, unknown> | null>(null)
-function _selectVersion(v: SectionVersion) {
+function selectVersion(v: SectionVersion) {
   selectedSections.value = v.config
 }
 

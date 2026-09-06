@@ -19,7 +19,7 @@ const props = defineProps<{
   interactive?: boolean
 }>()
 
-const _emit = defineEmits<{ select: [item: MenuItem] }>()
+const emit = defineEmits<{ select: [item: MenuItem] }>()
 
 const scheme = computed(() => {
   const s = props.config.colorScheme || 'classic-red'

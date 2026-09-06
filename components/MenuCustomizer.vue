@@ -14,13 +14,13 @@ const editName = ref('')
 const dragId = ref<string | null>(null)
 const saved = ref(false)
 
-function _openEdit(item: MenuItem) {
+function openEdit(item: MenuItem) {
   selectedItem.value = item
   editPrice.value = item.price
   editName.value = item.name
 }
 
-async function _saveItem() {
+async function saveItem() {
   if (!selectedItem.value) return
   await $fetch(`/api/customizer/${selectedItem.value.id}`, {
     method: 'PATCH',
@@ -32,16 +32,16 @@ async function _saveItem() {
   selectedItem.value = null
 }
 
-async function _toggleAvailable(item: MenuItem) {
+async function toggleAvailable(item: MenuItem) {
   await $fetch(`/api/customizer/${item.id}/toggle`, { method: 'PATCH' })
   await refresh()
 }
 
-function _onDragStart(id: string) {
+function onDragStart(id: string) {
   dragId.value = id
 }
 
-async function _onDrop(targetId: string) {
+async function onDrop(targetId: string) {
   const src = dragId.value
   if (!src || src === targetId) return
   // Swap within the reactive data

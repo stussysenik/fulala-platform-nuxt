@@ -22,7 +22,7 @@ const visibleSections = ref<Set<string>>(new Set())
 let observers: IntersectionObserver[] = []
 let scrollHandler: ((e: Event) => void) | null = null
 
-function _goToSection(index: number) {
+function goToSection(index: number) {
   const el = shellRef.value
   if (!el) return
   const target = el.querySelectorAll('.fluid-section')[index] as HTMLElement | undefined

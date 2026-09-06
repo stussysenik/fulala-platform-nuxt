@@ -131,7 +131,7 @@ function setPath(id: string, path: string, value: unknown) {
   patchNode(id, { [path]: value } as Partial<CanvasNode>, key)
 }
 
-function _addNode(type: NodeType) {
+function addNode(type: NodeType) {
   const id = uniqueNodeId(doc.value, type)
   const node = createNode(type, { id })
   if (doc.value.mode === 'canvas') {
@@ -144,7 +144,7 @@ function _addNode(type: NodeType) {
   commit([...doc.value.nodes, node])
   selectedId.value = id
 }
-function _deleteNode(id: string) {
+function deleteNode(id: string) {
   commit(doc.value.nodes.filter(n => n.id !== id))
   if (selectedId.value === id) selectedId.value = null
 }
@@ -159,16 +159,16 @@ function moveLayer(id: string, delta: number) {
   })
   commit(nodes)
 }
-function _toggleVisible(id: string) {
+function toggleVisible(id: string) {
   const n = doc.value.nodes.find(x => x.id === id)
   if (n) patchNode(id, { visible: !n.visible })
 }
 
-function _setMode(mode: LayoutMode) {
+function setMode(mode: LayoutMode) {
   doc.value = { ...doc.value, mode }
   historyPush(doc.value)
 }
-function _setFormat(formatId: string) {
+function setFormat(formatId: string) {
   doc.value = { ...doc.value, formatId }
   historyPush(doc.value)
 }
@@ -196,7 +196,7 @@ function measure() {
 }
 onUpdated(measure)
 
-function _onStageClick(e: MouseEvent) {
+function onStageClick(e: MouseEvent) {
   const el = (e.target as HTMLElement).closest('[data-node-id]') as HTMLElement | null
   selectedId.value = el?.dataset.nodeId ?? null
 }
@@ -266,7 +266,7 @@ function preview() {
 function save() {
   props.onSave?.(doc.value)
 }
-function _publish() {
+function publish() {
   props.onPublish?.(doc.value)
 }
 
@@ -300,7 +300,7 @@ async function _editShared(menuItemId: string, label: string, key: string, e: Ev
   await props.onEditMenuItem?.(menuItemId, { [key]: next })
 }
 
-async function _selectFromLayer(id: string) {
+async function selectFromLayer(id: string) {
   selectedId.value = id
   await nextTick()
   measure()

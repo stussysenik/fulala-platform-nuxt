@@ -18,7 +18,7 @@ const _props = defineProps<{
   interactive?: boolean
 }>()
 
-const _emit = defineEmits<{ select: [item: MenuItem] }>()
+const emit = defineEmits<{ select: [item: MenuItem] }>()
 
 const price = (p: number) => `${p} Kč`
 </script>

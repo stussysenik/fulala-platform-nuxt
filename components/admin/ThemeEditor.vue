@@ -21,10 +21,10 @@ function update(updates: Partial<ThemeConfig>) {
 function updateColors(key: keyof ThemeConfig['colors'], value: string) {
   update({ colors: { ...props.theme.colors, [key]: value } })
 }
-function _updateTypography(key: keyof ThemeConfig['typography'], value: string | number) {
+function updateTypography(key: keyof ThemeConfig['typography'], value: string | number) {
   update({ typography: { ...props.theme.typography, [key]: value } })
 }
-function _updateFonts(key: keyof ThemeConfig['fonts'], value: string) {
+function updateFonts(key: keyof ThemeConfig['fonts'], value: string) {
   update({ fonts: { ...props.theme.fonts, [key]: value } })
 }
 function updateDisplay(key: keyof ThemeConfig['display'], value: boolean | string) {
@@ -42,7 +42,7 @@ function updateCurrency<K extends keyof ThemeConfig['currency']>(
 ) {
   update({ currency: { ...props.theme.currency, [key]: value } })
 }
-function _updateRate(currency: CurrencyCode, value: number) {
+function updateRate(currency: CurrencyCode, value: number) {
   update({
     currency: {
       ...props.theme.currency,
@@ -50,7 +50,7 @@ function _updateRate(currency: CurrencyCode, value: number) {
     },
   })
 }
-function _toggleDisplayCurrency(currency: CurrencyCode, enabled: boolean) {
+function toggleDisplayCurrency(currency: CurrencyCode, enabled: boolean) {
   const current = props.theme.currency.displayCurrencies
   const updated = enabled ? [...current, currency] : current.filter(c => c !== currency)
   if (!updated.length) return

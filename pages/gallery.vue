@@ -30,7 +30,7 @@ const filtered = computed(() => {
   return data.value.images.filter(i => i.category === activeCategory.value)
 })
 
-function _openLightbox(item: GalleryImage, index: number) {
+function openLightbox(item: GalleryImage, index: number) {
   lightboxItem.value = item
   lightboxIndex.value = index
   document.body.style.overflow = 'hidden'

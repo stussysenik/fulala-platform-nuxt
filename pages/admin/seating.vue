@@ -64,7 +64,7 @@ async function seed() {
 }
 
 const generating = ref(false)
-async function _bulkGenerate() {
+async function bulkGenerate() {
   generating.value = true
   try {
     await $fetch('/api/admin/qr', { method: 'POST', body: { bulk: true } })

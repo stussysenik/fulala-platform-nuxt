@@ -54,7 +54,7 @@ function toggleSelect(id: string) {
   else s.add(id)
 }
 
-function _startOrder() {
+function startOrder() {
   const q: Record<string, number> = {}
   for (const id of selected.value) {
     const item = inventory.value.find(i => i.id === id)
@@ -73,7 +73,7 @@ const _orderTotal = computed(() => {
   return total
 })
 
-function _confirmOrder() {
+function confirmOrder() {
   // Would POST to /api/admin/procurement
   showOrder.value = false
   selected.value.clear()

@@ -39,10 +39,10 @@ const missingGroups = computed(() =>
 const canAdd = computed(() => missingGroups.value.length === 0)
 
 // --- picking -------------------------------------------------------------
-function _pickSingle(key: string, value: string) {
+function pickSingle(key: string, value: string) {
   selections.value = { ...selections.value, [key]: selections.value[key] === value ? '' : value }
 }
-function _toggleMulti(key: string, value: string) {
+function toggleMulti(key: string, value: string) {
   const current = Array.isArray(selections.value[key]) ? (selections.value[key] as string[]) : []
   selections.value = {
     ...selections.value,
@@ -62,7 +62,7 @@ function handleClose() {
   emit('close')
 }
 
-function _handleAddToOrder() {
+function handleAddToOrder() {
   if (!canAdd.value) return
   const options: OrderLineOption[] = []
   for (const g of groups.value) {

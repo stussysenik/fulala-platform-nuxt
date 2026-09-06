@@ -94,7 +94,7 @@ async function saveTheme() {
   }
 }
 
-function _discardChanges() {
+function discardChanges() {
   workingTheme.value = themeData.value?.theme
     ? JSON.parse(JSON.stringify(themeData.value.theme))
     : { ...defaultTheme }

@@ -58,7 +58,7 @@ function persist() {
 let dragOffX = 0
 let dragOffY = 0
 
-function _onDragStart(e: PointerEvent) {
+function onDragStart(e: PointerEvent) {
   if ((e.target as HTMLElement).dataset.resizer) return
   dragging.value = true
   dragOffX = e.clientX - pos.value.x
@@ -67,7 +67,7 @@ function _onDragStart(e: PointerEvent) {
   e.preventDefault()
 }
 
-function _onDragMove(e: PointerEvent) {
+function onDragMove(e: PointerEvent) {
   if (!dragging.value && !resizing.value) return
   if (dragging.value) {
     pos.value = { x: e.clientX - dragOffX, y: e.clientY - dragOffY }

@@ -166,7 +166,7 @@ async function _publishCanvas() {
   }
 }
 
-async function _unpublish(slug: string) {
+async function unpublish(slug: string) {
   await $fetch(`/api/canvas/${slug}/publish`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
