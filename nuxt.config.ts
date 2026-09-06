@@ -41,6 +41,16 @@ export default defineNuxtConfig({
     ],
   },
 
+  postcss: {
+    plugins: {
+      'postcss-import': {},
+      autoprefixer: {},
+      cssnano: {
+        preset: 'default',
+      },
+    },
+  },
+
   app: {
     head: {
       title: 'FULALA - Old School New Soul',

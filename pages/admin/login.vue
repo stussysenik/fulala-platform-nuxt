@@ -140,16 +140,16 @@ function pickLocale(l: Locale) {
   display: flex;
   align-items: stretch;
   position: relative;
-  max-width: 340px;
+  max-width: 360px;
   transition: max-width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .login-card-extended {
-  max-width: 660px;
+  max-width: 680px;
 }
 
 .login-paper {
-  width: 340px;
-  aspect-ratio: 1 / 1;
+  width: 360px;
+  min-height: 450px;
   flex-shrink: 0;
   background: #fff;
   border-radius: 0.5rem;
@@ -162,7 +162,7 @@ function pickLocale(l: Locale) {
   opacity: 0;
   transform: scale(0.85) rotateX(5deg);
   transform-origin: top center;
-  transition: all 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .login-card-unfolded .login-paper {
   opacity: 1;
@@ -186,13 +186,13 @@ function pickLocale(l: Locale) {
 }
 
 .login-inner {
-  position: absolute;
-  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 2rem;
+  padding: 2.25rem 2rem;
+  min-height: 450px;
+  box-sizing: border-box;
 }
 
 .login-logo {
@@ -395,10 +395,10 @@ function pickLocale(l: Locale) {
 @media (max-width: 640px) {
   .login-card {
     flex-direction: column;
-    max-width: 340px;
+    max-width: 360px;
   }
   .login-card-extended {
-    max-width: 340px;
+    max-width: 360px;
   }
   .login-paper {
     width: 100%;

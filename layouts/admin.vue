@@ -76,119 +76,125 @@ async function handleLogout() {
 
 <template>
   <div class="paper-app">
-    <!-- Auth gate: wait for session check before rendering -->
+    <!-- Auth gate overlay: non-destructive overlay so NuxtPage/slot is never unmounted -->
     <div v-if="!authReady" class="paper-auth-loading">
       <PhIcon name="PhSpinner" :size="28" class="paper-auth-spinner" />
     </div>
-    <div v-else class="paper-app-inner" :class="{ 'paper-app-inner--collapsed': sidebarCollapsed }">
+    <div class="paper-app-inner" :class="{ 'paper-app-inner--collapsed': sidebarCollapsed }">
       <!-- Fold stripes (origami creases) -->
-    <div class="paper-creases">
-      <div class="crease crease-1" />
-      <div class="crease crease-2" />
-      <div class="crease crease-3" />
-      <div class="crease crease-4" />
-    </div>
+      <div class="paper-creases">
+        <div class="crease crease-1" />
+        <div class="crease crease-2" />
+        <div class="crease crease-3" />
+        <div class="crease crease-4" />
+      </div>
 
-    <!-- Sidebar — the "folded edge" with grouped IA + white-label brand -->
-    <aside class="paper-sidebar">
-      <!-- Store switcher (multi-store) -->
-      <AdminStoreSwitcher />
+      <!-- Sidebar — the "folded edge" with grouped IA + white-label brand -->
+      <aside class="paper-sidebar">
+        <!-- Store switcher (multi-store) -->
+        <AdminStoreSwitcher />
 
-      <!-- Actor presence: who's operating right now -->
-      <div v-if="actor.actor.value" class="paper-actor">
-        <span class="paper-actor-dot" :class="`paper-actor-dot--${actor.role.value}`" />
-        <div class="paper-actor-info">
-          <span class="paper-actor-name">{{ actor.actor.value.name }}</span>
-          <span class="paper-actor-role">{{ actor.role.value }}</span>
+        <!-- Actor presence: who's operating right now -->
+        <div v-if="actor.actor.value" class="paper-actor">
+          <span class="paper-actor-dot" :class="`paper-actor-dot--${actor.role.value}`" />
+          <div class="paper-actor-info">
+            <span class="paper-actor-name">{{ actor.actor.value.name }}</span>
+            <span class="paper-actor-role">{{ actor.role.value }}</span>
+          </div>
         </div>
-      </div>
 
-      <div class="paper-sidebar-brand">
-        <img
-          :src="brand.settings.value.logoUrl"
-          :alt="brand.settings.value.logoAlt"
-          class="paper-logo"
-          :style="{ width: brand.settings.value.logoSize + 'px', height: brand.settings.value.logoSize + 'px' }"
-        />
-        <span class="paper-brand-name">{{ brand.settings.value.logoAlt }}</span>
-      </div>
-      <nav class="paper-nav">
-        <template v-for="group in nav.groupedItems.value" :key="group.section.id">
-          <div class="paper-nav-section">
-            <span class="paper-nav-section-label">{{ group.section.label }}</span>
+        <div class="paper-sidebar-brand">
+          <img
+            :src="brand.settings.value.logoUrl"
+            :alt="brand.settings.value.logoAlt"
+            class="paper-logo"
+            :style="{ width: brand.settings.value.logoSize + 'px', height: brand.settings.value.logoSize + 'px' }"
+          />
+          <span class="paper-brand-name">{{ brand.settings.value.logoAlt }}</span>
+        </div>
+        <nav class="paper-nav">
+          <template v-for="group in nav.groupedItems.value" :key="group.section.id">
+            <div class="paper-nav-section">
+              <span class="paper-nav-section-label">{{ group.section.label }}</span>
+              <NuxtLink
+                v-for="item in group.items"
+                :key="item.id"
+                :to="item.to"
+                class="paper-nav-item"
+                active-class="paper-nav-active"
+              >
+                <PhIcon :name="item.icon" :size="17" class="paper-nav-icon" />
+                <span class="paper-nav-label">{{ item.customLabel || locale.t(item.labelKey) }}</span>
+              </NuxtLink>
+            </div>
+          </template>
+          <div class="paper-nav-section paper-nav-section-settings">
             <NuxtLink
-              v-for="item in group.items"
-              :key="item.id"
-              :to="item.to"
+              to="/admin/settings"
               class="paper-nav-item"
               active-class="paper-nav-active"
             >
-              <PhIcon :name="item.icon" :size="17" class="paper-nav-icon" />
-              <span class="paper-nav-label">{{ item.customLabel || locale.t(item.labelKey) }}</span>
+              <PhIcon name="PhGear" :size="17" class="paper-nav-icon" />
+              <span class="paper-nav-label">Settings</span>
             </NuxtLink>
           </div>
-        </template>
-        <div class="paper-nav-section paper-nav-section-settings">
-          <NuxtLink
-            to="/admin/settings"
-            class="paper-nav-item"
-            active-class="paper-nav-active"
-          >
-            <PhIcon name="PhGear" :size="17" class="paper-nav-icon" />
-            <span class="paper-nav-label">Settings</span>
-          </NuxtLink>
-        </div>
-      </nav>
-      <div class="paper-sidebar-footer">
-        <!-- Locale switcher -->
-        <div class="paper-locale-switch">
-          <button
-            v-for="l in ['en', 'cs', 'zh'] as const"
-            :key="l"
-            class="paper-locale-btn"
-            :class="{ 'paper-locale-btn-active': locale.locale.value === l }"
-            @click="locale.setLocale(l)"
-          >
-            {{ localeLabels[l] }}
+        </nav>
+        <div class="paper-sidebar-footer">
+          <!-- Locale switcher -->
+          <div class="paper-locale-switch">
+            <button
+              v-for="l in ['en', 'cs', 'zh'] as const"
+              :key="l"
+              class="paper-locale-btn"
+              :class="{ 'paper-locale-btn-active': locale.locale.value === l }"
+              @click="locale.setLocale(l)"
+            >
+              {{ localeLabels[l] }}
+            </button>
+          </div>
+          <NuxtLink to="/" class="paper-back-link">← Customer view</NuxtLink>
+          <button class="paper-logout" @click="handleLogout">
+            <PhIcon name="PhSignOut" :size="14" /><span class="paper-logout-text"> Sign out</span>
           </button>
         </div>
-        <NuxtLink to="/" class="paper-back-link">← Customer view</NuxtLink>
-        <button class="paper-logout" @click="handleLogout">
-          <PhIcon name="PhSignOut" :size="14" /><span class="paper-logout-text"> Sign out</span>
-        </button>
-      </div>
-    </aside>
+      </aside>
 
-    <!-- Collapse toggle: sits on the sidebar's right edge, extends right into main.
-         A sibling of <aside> (NOT a child) so sidebar's overflow:hidden can't clip it. -->
-    <button
-      class="paper-sidebar-toggle"
-      :class="{ 'paper-sidebar-toggle--collapsed': sidebarCollapsed }"
-      :title="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
-      :aria-label="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
-      :aria-expanded="!sidebarCollapsed"
-      @click="toggleSidebar"
-    >
-      <PhIcon :name="sidebarCollapsed ? 'PhCaretDoubleRight' : 'PhCaretDoubleLeft'" :size="12" />
-    </button>
+      <!-- Collapse toggle: sits on the sidebar's right edge, extends right into main.
+           A sibling of <aside> (NOT a child) so sidebar's overflow:hidden can't clip it. -->
+      <button
+        class="paper-sidebar-toggle"
+        :class="{ 'paper-sidebar-toggle--collapsed': sidebarCollapsed }"
+        :title="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+        :aria-label="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+        :aria-expanded="!sidebarCollapsed"
+        @click="toggleSidebar"
+      >
+        <PhIcon :name="sidebarCollapsed ? 'PhCaretDoubleRight' : 'PhCaretDoubleLeft'" :size="12" />
+      </button>
 
-    <!-- Main content — the "unfolded paper" -->
-    <main class="paper-main">
-      <div class="paper-page">
-        <div class="paper-corner-fold" />
-        <div class="paper-content">
-          <PaperBreadcrumb />
-          <div class="paper-content-scroll">
-            <slot />
+      <!-- Main content — the "unfolded paper" -->
+      <main class="paper-main">
+        <div class="paper-page">
+          <div class="paper-corner-fold" />
+          <div class="paper-content">
+            <PaperBreadcrumb />
+            <div class="paper-content-scroll">
+              <slot />
+            </div>
           </div>
         </div>
-      </div>
-    </main>
-  </div>
+      </main>
     </div>
+  </div>
 </template>
 
 <style scoped>
+@property --sidebar-width {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 14rem;
+}
+
 /* ── Origami app shell ── */
 .paper-app {
   min-height: 100vh;
@@ -202,7 +208,6 @@ async function handleLogout() {
   position: relative;
   /* Sidebar width token — toggled by the collapse button. Defaults to expanded. */
   --sidebar-width: 14rem;
-  transition: --sidebar-width 0.25s ease;
 }
 .paper-app-inner--collapsed {
   --sidebar-width: 3.5rem;
@@ -232,6 +237,7 @@ async function handleLogout() {
   padding: 0.85rem 1rem;
   border-bottom: 1px solid rgba(0, 0, 0, 0.05);
   background: rgba(255, 255, 255, 0.5);
+  flex-shrink: 0;
 }
 .paper-actor-dot {
   width: 10px;
@@ -269,8 +275,7 @@ async function handleLogout() {
 .paper-sidebar {
   width: var(--sidebar-width);
   height: 100vh;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden;
   flex-shrink: 0;
   transition: width 0.25s ease;
   background: rgba(255, 255, 255, 0.75);
@@ -283,6 +288,9 @@ async function handleLogout() {
   align-self: flex-start;
   z-index: 10;
   box-shadow: 2px 0 12px -4px rgba(0, 0, 0, 0.04);
+  contain: layout style;
+  container-type: inline-size;
+  container-name: sidebar;
 }
 .paper-sidebar-brand {
   padding: 1.5rem 1rem 1.25rem;
@@ -291,6 +299,7 @@ async function handleLogout() {
   align-items: center;
   gap: 0.5rem;
   border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  flex-shrink: 0;
 }
 .paper-logo {
   border-radius: 50%;
@@ -310,17 +319,19 @@ async function handleLogout() {
 }
 
 .paper-nav {
-  flex: 1;
+  flex: 1 1 0%;
   padding: 0.5rem 0.6rem 0.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
   overflow-y: auto;
+  overflow-x: hidden;
   /* Floor: a flex item with overflow:auto gets an automatic min-height of 0, so when
      the fixed chrome (actor + brand + footer ~315px) eats the viewport, the nav would
      collapse to a ~20px sliver holding 668px of invisible items. This floor guarantees
      a usable scroll container at ANY viewport height. */
   min-height: 150px;
+  scrollbar-gutter: stable;
 }
 
 /* ── Nav sections (grouped IA) ── */
@@ -356,7 +367,7 @@ async function handleLogout() {
   color: #525252;
   font-size: 0.85rem;
   font-weight: 500;
-  transition: all 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   border-left: 3px solid transparent;
 }
 .paper-nav-item:hover {
@@ -389,6 +400,7 @@ async function handleLogout() {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+  flex-shrink: 0;
 }
 
 /* ── Locale switcher ── */
@@ -407,7 +419,7 @@ async function handleLogout() {
   font-weight: 600;
   color: #9ca3af;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 .paper-locale-btn:hover {
   background: rgba(0, 0, 0, 0.04);
@@ -423,7 +435,7 @@ async function handleLogout() {
   text-decoration: none;
   padding: 0.4rem 0.6rem;
   border-radius: 0.4rem;
-  transition: all 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 .paper-back-link:hover {
   background: rgba(0, 0, 0, 0.04);
@@ -437,7 +449,7 @@ async function handleLogout() {
   font-size: 0.72rem;
   color: #6B6B6B;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease;
   display: flex;
   align-items: center;
   gap: 0.35rem;

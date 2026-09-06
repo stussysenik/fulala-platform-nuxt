@@ -117,21 +117,19 @@ where state-persists                         // localStorage restore on mount
 
 **Guardrail:** `aspect-ratio` is a responsiveness trap for anything that must stay fully visible. Prefer fluid dimensions (`width/height: 100%` + `max-*` caps) and let content scroll internally.
 
-#### #3 — Sidebar nav collapses to ~20px on short viewports (the "empty sidebar") (2026-09-06)
+#### #4 — Infinite CSS layout loop / scrollbar collision jitter (2026-09-06)
 
-**Symptom:** After authenticating, the sidebar shows a brand/actor/footer but the nav area is a ~20px sliver — all 12 nav items are in the DOM but invisible and unreachable. The worse the viewport height, the smaller the nav. At ~306px viewport the nav is 20px holding 668px of content.
+**Symptom:** At viewports like 948×832, the browser locks up, DevTools freezes or spams `ResizeObserver loop completed with undelivered notifications`, CPU spikes to 100%, or sidebar/nav jitters violently.
 
-**Root cause:** `.paper-nav` is `flex: 1 1 0%` with `overflow-y: auto` inside a column whose fixed chrome (actor 63 + brand 126 + footer 126 = **315px**) eats the viewport. Per CSS spec, a flex item whose `overflow` is not `visible` gets an **automatic minimum height of 0** — so when the chrome leaves no remaining space, the nav collapses toward 0 instead of staying usable and scrolling. The `flex-basis: 0%` means it has no content-based floor to resist.
+**Root cause:** Dual competing `overflow-y: auto` containers (`.paper-sidebar` AND child `.paper-nav`). At 832px viewport height (remaining height 517px, nav content ~543px), the parent `.paper-sidebar` measures intrinsic content height before flex resolution, attaches a vertical scrollbar, reducing width by ~15px. The width change reflows nav items. Flex resolution then sizes `.paper-nav` to 517px with internal scroll, so `.paper-sidebar` has no remaining overflow and strips its scrollbar. Stripping the scrollbar expands the width back by 15px, triggering reflow, and repeating the cycle infinitely at 60–120 FPS.
 
 **Fix (2026-09-06):**
-- `.paper-nav` → added `min-height: 150px`. An explicit minimum overrides the spec's automatic-min-height-of-0, guaranteeing a usable scroll container at ANY viewport height.
-- `.paper-sidebar` → changed `overflow: hidden` to `overflow-x: hidden; overflow-y: auto`. This is the safety net: if even chrome + nav-floor exceed the viewport, the sidebar itself scrolls so nothing is ever clipped. (This only engages below ~465px viewport; at all realistic heights the nav scrolls internally and chrome stays pinned — no regression.)
+- `.paper-sidebar` → `overflow: hidden; contain: layout style; container-type: inline-size; container-name: sidebar;`. The sidebar is strictly isolated and NEVER produces a scrollbar.
+- `.paper-nav` → `flex: 1 1 0%; min-height: 150px; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable;`. The nav is the sole scroll container in the sidebar.
+- Chrome sections (`.paper-actor`, `.paper-sidebar-brand`, `.paper-sidebar-footer`) have `flex-shrink: 0;`.
+- Interactive transitions refined from `transition: all` to explicit layout-neutral properties (`background`, `color`, `border-color`, `box-shadow`, `transform`).
 
-**Why it's easy to miss:** On a tall dev monitor (900px+) the chrome leaves plenty of room and the nav looks fine. The bug only surfaces on short viewports — laptop screens with DevTools docked, split windows, or `innerHeight` under ~400px. Test short (e.g. 948×350) explicitly.
-
-**Guardrail:** Any flex item with `overflow: auto/hidden` has an automatic min-size of 0 in that axis. If it must stay usable, give it an explicit `min-height` (column) or `min-width` (row). Trace the height budget: fixed siblings + flex child's floor must be <= viewport, else the parent must scroll.
-
-**Regression test:** `composables/__tests__/sidebar-nav-height.test.ts` reads the CSS and asserts the floor exists, and models the height invariant to prove `nav >= floor` at every viewport.
+**Guardrail:** NEVER nest two `overflow-y: auto` containers inside the same flex column. A layout column must have ONE authoritative scroll container. Use `contain: layout style` on the shell container to isolate layout recalculations from the rest of the application.
 
 ## Layout: Default (`default.vue`)
 

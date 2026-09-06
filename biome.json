@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.0.0/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.5.12/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -37,6 +37,7 @@
       },
       "style": {
         "noInferrableTypes": "off",
+        "noNonNullAssertion": "off",
         "useImportType": "warn",
         "useNodejsImportProtocol": "warn"
       },
@@ -45,10 +46,15 @@
         "noArrayIndexKey": "warn"
       },
       "performance": {
-        "noDelete": "off"
+        "noDelete": "off",
+        "noDynamicNamespaceImportAccess": "off"
       },
       "a11y": {
         "useKeyWithClickEvents": "off"
+      },
+      "css": {
+        "noDescendingSpecificity": "error",
+        "noDuplicateProperties": "error"
       }
     }
   },

@@ -268,3 +268,16 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 - Build passes, all 6 tests green
 **Status:** merged
 **Deploy:** not deployed (no functional change — formatting/linting only)
+
+## 2026-09-06 — nav-ghost-diagnosis
+**Branch:** `feature/sidebar-nav-height-fix`
+**What:** Sidebar nav + settings list "not showing" — binary-tree diagnosis
+**Done:**
+- Root cause #0 (why all previous fixes "failed"): port 3000 serves `nuxt-blue-red-and-purple` dev server (PID 52196), NOT fulala — browser pointed at wrong app (`/admin` 404s there). Fulala dev runs on :3001, SSR there renders full nav (verified via curl).
+- Root cause #1: `pages/admin/settings.vue` had no `definePageMeta({ layout: 'admin' })` (only admin page without it) → rendered in default layout (`div.min-h-screen > main.flex-1`), exactly matching reporter's selector. Added.
+- Root cause #2: 3 underscore mismatches missed by 4f88fbd sweep — `_cancelEditLabel`/`cancelEditLabel`, `_pickIcon`/`pickIcon`, `_vFocus`/`v-focus`. Renamed to match template.
+- Hardened `loadFromStorage()` with `sanitizeStored()`: stale-schema entries (missing sectionId/visible/icon, renamed sections, garbage, orphan ids) repaired/dropped so stale localStorage can never blank sidebar; explicit `visible:false` still respected.
+- Rewrote `useNavCustomization.test.ts` to import the REAL composable (was testing a duplicated copy); 7 tests incl. stale-payload cases. Full suite 16/16 green, `nuxt build` passes.
+- Note: `biome check` is broken repo-wide by pre-existing `biome.json` unknown key `css` (from biome session, untouched).
+**Status:** committed (0f233de), not merged
+**Deploy:** not deployed
