@@ -3,6 +3,8 @@
 // Each staff member can tailor their sidebar independently.
 // ============================================================================
 
+import { computed, ref } from 'vue'
+
 export interface NavSection {
   id: string
   label: string
@@ -188,12 +190,12 @@ function loadFromStorage(): NavItem[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return [...DEFAULT_NAV]
-    const parsed = JSON.parse(raw) as NavItem[]
-    // Validate: must be array with ids
-    if (!Array.isArray(parsed) || parsed.length === 0) return [...DEFAULT_NAV]
+    const parsed: unknown = JSON.parse(raw)
+    const sanitized = sanitizeStored(parsed)
+    if (!sanitized) return [...DEFAULT_NAV]
     // Merge: ensure any new defaults not in storage are appended
-    const parsedIds = new Set(parsed.map(p => p.id))
-    const merged = [...parsed]
+    const parsedIds = new Set(sanitized.map(p => p.id))
+    const merged = [...sanitized]
     for (const def of DEFAULT_NAV) {
       if (!parsedIds.has(def.id)) merged.push({ ...def })
     }
@@ -201,6 +203,40 @@ function loadFromStorage(): NavItem[] {
   } catch {
     return [...DEFAULT_NAV]
   }
+}
+
+// Sanitize stored nav state so a stale schema (older localStorage from a
+// previous app version — missing sectionId/visible/icon, renamed sections,
+// orphan ids) can NEVER blank the sidebar. Returns null when nothing usable
+// survives, letting the caller fall back to defaults.
+function sanitizeStored(stored: unknown): NavItem[] | null {
+  if (!Array.isArray(stored) || stored.length === 0) return null
+  const validSections = new Set(DEFAULT_SECTIONS.map(s => s.id))
+  const out: NavItem[] = []
+  for (const raw of stored) {
+    if (!raw || typeof raw !== 'object') continue
+    const r = raw as Partial<NavItem>
+    // id + to are load-bearing (render key + link target) — drop without them
+    if (typeof r.id !== 'string' || !r.id || typeof r.to !== 'string' || !r.to) continue
+    const def = DEFAULT_NAV.find(d => d.id === r.id)
+    out.push({
+      id: r.id,
+      to: r.to,
+      labelKey:
+        typeof r.labelKey === 'string' && r.labelKey ? r.labelKey : (def?.labelKey ?? 'admin.dashboard'),
+      customLabel:
+        typeof r.customLabel === 'string' && r.customLabel.trim() ? r.customLabel : undefined,
+      icon: typeof r.icon === 'string' && r.icon ? r.icon : (def?.icon ?? 'PhQuestion'),
+      sectionId:
+        typeof r.sectionId === 'string' && validSections.has(r.sectionId)
+          ? r.sectionId
+          : (def?.sectionId ?? 'overview'),
+      // A missing (not false) visible flag means "stale entry", not "hidden"
+      visible: typeof r.visible === 'boolean' ? r.visible : true,
+      sortOrder: typeof r.sortOrder === 'number' ? r.sortOrder : (def?.sortOrder ?? out.length),
+    })
+  }
+  return out.length > 0 ? out : null
 }
 
 function persist() {

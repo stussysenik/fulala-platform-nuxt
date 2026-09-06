@@ -4,6 +4,8 @@ import { useLocale } from '~/composables/useLocale.ts'
 import { useNavCustomization } from '~/composables/useNavCustomization.ts'
 import { useWhiteLabel } from '~/composables/useWhiteLabel.ts'
 
+definePageMeta({ layout: 'admin' })
+
 const nav = useNavCustomization()
 const locale = useLocale()
 const brand = useWhiteLabel()
@@ -89,7 +91,7 @@ function toggleIconPicker(id: string) {
 const editingLabelId = ref<string | null>(null)
 const editLabelInput = ref('')
 
-function _startEditLabel(id: string, currentLabel: string) {
+function startEditLabel(id: string, currentLabel: string) {
   editingLabelId.value = id
   editLabelInput.value = currentLabel
 }
@@ -101,7 +103,7 @@ function saveLabel(id: string) {
   editingLabelId.value = null
 }
 
-function _cancelEditLabel() {
+function cancelEditLabel() {
   editingLabelId.value = null
 }
 
@@ -109,7 +111,7 @@ function resetLabel(id: string) {
   nav.setLabel(id, undefined)
 }
 
-function _pickIcon(id: string, icon: string) {
+function pickIcon(id: string, icon: string) {
   nav.setIcon(id, icon)
   iconPickerId.value = null
 }
@@ -119,8 +121,8 @@ function closePicker() {
   iconPickerId.value = null
 }
 
-// Auto-focus directive for the label input
-const _vFocus = {
+// Auto-focus directive for the label input (exposed to template as v-focus)
+const vFocus = {
   mounted: (el: HTMLElement) => el.focus(),
 }
 </script>
