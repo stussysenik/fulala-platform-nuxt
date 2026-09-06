@@ -1,0 +1,27 @@
+# Compiled output
+*.jar
+/build/
+/build/
+.core/
+.cxx/
+
+# Gradle
+.gradle/
+gradle/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android
+/android/local.properties
+/android/.idea/
+*.apk
+*.aab
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
