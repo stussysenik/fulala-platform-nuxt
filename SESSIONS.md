@@ -4,6 +4,17 @@ Every AI-assisted session is logged here — what was requested, what was done, 
 
 ---
 
+## 2026-09-08 — swan2-dev-access
+**Branch:** `feature/swan2-dev-access` → `main` (fast-forward)
+**What:** Make the Nuxt dev server reachable from the Swan2 (iMin Swan2 Android POS terminal) browser over LAN.
+**Done:**
+- Configured `nuxt.config.ts` `devServer: { host: '0.0.0.0', port: 3000 }` so the dev server listens on all network interfaces (was localhost-only — Swan2 couldn't connect).
+- Verified dev server starts, binds to `0.0.0.0`, returns 200 from LAN IP `192.168.68.72`.
+- Build passes clean.
+- Added `docs/swan2-dev-access.md` with connection instructions (find IP → open `http://<ip>:3000` in Swan2 browser).
+**Status:** merged
+**Deploy:** not deployed (dev-only config change)
+
 ## 2026-09-05 — admin-shell-hardening
 **Branch:** `feature/sidebar-overflow-containment`
 **What:** Fix recurring sidebar overflow *permanently*, sweep remaining binding-mismatch bugs, add collapsible sidebar + responsive main content.
