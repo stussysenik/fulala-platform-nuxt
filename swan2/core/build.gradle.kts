@@ -8,10 +8,6 @@ plugins {
 group = "cz.fulala"
 version = "1.0.0"
 
-repositories {
-    mavenCentral()
-}
-
 dependencies {
     testImplementation(kotlin("test"))
 }
@@ -21,5 +17,5 @@ tasks.test {
 }
 
 kotlin {
-    jvmToolchain(17)
+    jvmToolchain(21)
 }

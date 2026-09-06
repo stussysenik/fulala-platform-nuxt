@@ -5,10 +5,9 @@
 .core/
 .cxx/
 
-# Gradle
+# Gradle cache (not the wrapper)
 .gradle/
-gradle/
-!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/
 
 # Android
 /android/local.properties
