@@ -1,6 +1,23 @@
-# Session Log
-
-Every AI-assisted session is logged here — what was requested, what was done, and where it landed.
+## 2026-09-08 — escpos-core-and-android-bridge
+**Branch:** `feature/escpos-core-and-tests` → `feature/escpos-core-and-tests` (fast-forward to main)
+**What:** Build the Swan2 Android print bridge — Kotlin WebView app that prints order tickets to USB thermal printer (POS892UEd). Prove core logic with unit tests on any Unix box (no Android SDK needed).
+**Done:**
+- **`:core` module** (pure Kotlin/JVM, zero Android deps, ~10KB JAR):
+  - `EscPos.kt` — ESC/POS command constants (init, align, bold, size, feed, cut)
+  - `Model.kt` — Order/OrderItem data classes with total calculation
+  - `TicketRenderer.kt` — Order → ESC/POS bytes (58mm receipt layout with header, items, total, footer, cut)
+  - 36 unit tests (EscPosTest, ModelTest, TicketRendererTest) — **all pass** via JUnit 5 on any JVM
+- **`:android` module** (WebView + USB printer bridge):
+  - `MainActivity` — WebView host loading Nuxt app, auto-connects USB printer
+  - `PrintBridge` — `@JavascriptInterface` exposing `printTicket(json)`, `printRaw(base64)`, `getStatus()`, `getPrinterName()`
+  - `UsbPrinter` — USB Host API → thermal printer (bulk transfer, permission flow)
+  - USB device filter — broad-match vendor IDs for common thermal printers
+  - Builds to **5.5MB APK** (well under 30MB limit)
+- **Build infra:** Gradle wrapper 8.12, AGP 8.7.3, Kotlin 2.1.0; SDK in `/data/android-sdk`, gradle cache in `/data/.gradle`
+- `test-runner.sh` — run core tests on any Unix box with kotlinc + JDK
+- `swan2/README.md` — architecture docs + web bridge API
+**Status:** merged
+**Deploy:** not deployed (debug APK at `swan2/android/build/outputs/apk/debug/`)
 
 ---
 
