@@ -80,6 +80,13 @@ export default defineNuxtConfig({
     strict: true,
   },
 
+  // Dev server: listen on all interfaces so LAN devices (Swan2 POS terminal,
+  // phones for QR testing) can connect. Access via http://<host-ip>:3000.
+  devServer: {
+    host: '0.0.0.0',
+    port: 3000,
+  },
+
   nitro: {
     rollupConfig: {
       external: ['node:sqlite'],
