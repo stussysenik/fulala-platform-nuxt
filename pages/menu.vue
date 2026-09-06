@@ -80,7 +80,7 @@ onMounted(() => {
 /* Hero */
 .menu-hero {
   padding: 2rem 0 1.5rem;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 3px solid var(--color-fulala-red);
   margin-bottom: 2rem;
 }
 .menu-hero-inner {
@@ -169,7 +169,7 @@ onMounted(() => {
   background: rgba(0, 0, 0, 0.04);
 }
 .menu-nav-link.router-link-active {
-  color: var(--color-accent);
+  color: var(--color-fulala-red);
   font-weight: 600;
 }
 .menu-nav-lang {
@@ -201,7 +201,7 @@ onMounted(() => {
   font-weight: 600;
   font-size: 0.9rem;
   text-decoration: none;
-  box-shadow: 0 3px 12px rgba(232, 54, 54, 0.25);
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--color-fulala-red) 25%, transparent);
   transition: transform 0.15s ease;
 }
 .menu-sticky-cta:active {

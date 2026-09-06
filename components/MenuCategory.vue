@@ -13,14 +13,15 @@ const props = defineProps<{
 const emit = defineEmits<{ add: [item: MenuItem] }>()
 const locale = useLocale()
 
-const _displayTitle =
+const displayTitle = computed(() =>
   locale.locale.value === 'cs' && props.category.displayNameLocal
     ? props.category.displayNameLocal
-    : props.category.displayName
+    : props.category.displayName,
+)
 
 const sortedItems = computed(() => [...props.items].sort((a, b) => a.sortOrder - b.sortOrder))
-const _availableItems = computed(() => sortedItems.value.filter(i => i.isAvailable))
-const _unavailableItems = computed(() => sortedItems.value.filter(i => !i.isAvailable))
+const availableItems = computed(() => sortedItems.value.filter(i => i.isAvailable))
+const unavailableItems = computed(() => sortedItems.value.filter(i => !i.isAvailable))
 
 // Scroll reveal
 const sectionEl = ref<HTMLElement | null>(null)
@@ -86,7 +87,7 @@ onUnmounted(() => observer?.disconnect())
 .dish-section-header {
   margin-bottom: 1.5rem;
   padding-bottom: 0.75rem;
-  border-bottom: 3px solid var(--color-accent);
+  border-bottom: 3px solid var(--color-fulala-red);
   display: flex;
   flex-direction: column;
   gap: 0.2rem;

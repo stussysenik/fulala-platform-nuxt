@@ -31,7 +31,6 @@ const searchOpen = ref(false)
 // Category navigation
 const categoryRefs = ref<Record<string, HTMLElement>>({})
 const activeCategory = ref<string | null>(null)
-const _showCategoryNav = ref(false)
 
 const categories = computed(() => dishes.byCategory.value.map(g => g.category))
 
@@ -54,7 +53,7 @@ onMounted(() => {
   })
 })
 
-function _scrollToCategory(categoryId: string) {
+function scrollToCategory(categoryId: string) {
   const el = categoryRefs.value[categoryId]
   if (el) {
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -174,8 +173,8 @@ function _scrollToCategory(categoryId: string) {
   transition: all 0.2s ease;
 }
 .order-search-btn:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
+  border-color: var(--color-fulala-red);
+  color: var(--color-fulala-red);
 }
 .order-brand {
   display: flex;
@@ -232,12 +231,12 @@ function _scrollToCategory(categoryId: string) {
   white-space: nowrap;
 }
 .category-pill:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
+  border-color: var(--color-fulala-red);
+  color: var(--color-fulala-red);
 }
 .category-pill.active {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+  background: var(--color-fulala-red);
+  border-color: var(--color-fulala-red);
   color: #fff;
 }
 
@@ -270,14 +269,14 @@ function _scrollToCategory(categoryId: string) {
   align-items: center;
   gap: 0.6rem;
   padding: 0.85rem 1.5rem;
-  background: var(--color-accent);
+  background: var(--color-fulala-red);
   color: #fff;
   border: none;
   border-radius: 999px;
   font-weight: 700;
   font-size: 0.9rem;
   cursor: pointer;
-  box-shadow: 0 8px 30px rgba(37, 99, 235, 0.35), 0 2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8px 30px color-mix(in srgb, var(--color-fulala-red) 35%, transparent), 0 2px 8px rgba(0, 0, 0, 0.1);
   z-index: 50;
   transition: transform 0.2s var(--anim-ease-enter), box-shadow 0.2s ease;
   min-width: 180px;
@@ -285,7 +284,7 @@ function _scrollToCategory(categoryId: string) {
 }
 .order-cart-fab:hover {
   transform: translateX(-50%) scale(1.03);
-  box-shadow: 0 12px 40px rgba(37, 99, 235, 0.45), 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--color-fulala-red) 45%, transparent), 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 .order-cart-fab:active {
   transform: translateX(-50%) scale(0.97);
@@ -297,7 +296,7 @@ function _scrollToCategory(categoryId: string) {
   min-width: 1.6rem;
   height: 1.6rem;
   background: #fff;
-  color: var(--color-accent);
+  color: var(--color-fulala-red);
   border-radius: 50%;
   font-weight: 800;
   font-size: 0.8rem;

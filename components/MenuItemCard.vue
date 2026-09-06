@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // MenuItemCard — professional image-forward dish card.
 // Large hero image, clean typography, satisfying add interaction.
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useLocale } from '~/composables/useLocale.ts'
 import type { MenuItem } from '~/utils/types.ts'
 
@@ -35,7 +35,7 @@ onMounted(() => {
 })
 onUnmounted(() => observer?.disconnect())
 
-function _handleAdd() {
+function handleAdd() {
   if (!props.item.isAvailable) return
   emit('add')
   pop.value = true
@@ -44,8 +44,9 @@ function _handleAdd() {
   setTimeout(() => (added.value = false), 1200)
 }
 
-const _primaryName =
-  locale.locale.value === 'cs' && props.item.nameLocal ? props.item.nameLocal : props.item.name
+const primaryName = computed(() =>
+  locale.locale.value === 'cs' && props.item.nameLocal ? props.item.nameLocal : props.item.name,
+)
 </script>
 
 <template>
@@ -136,7 +137,7 @@ const _primaryName =
   width: 100%;
   aspect-ratio: 3 / 2;
   overflow: hidden;
-  background: linear-gradient(135deg, #f8f8f4 0%, #f0f0ec 100%);
+  background: linear-gradient(135deg, var(--color-surface) 0%, var(--color-accent-2) 100%);
 }
 .dish-image {
   width: 100%;
@@ -169,9 +170,9 @@ const _primaryName =
   letter-spacing: 0.02em;
 }
 .dish-badge-featured {
-  background: var(--color-accent);
+  background: var(--color-fulala-red);
   color: #fff;
-  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.3);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--color-fulala-red) 30%, transparent);
 }
 .dish-soldout {
   position: absolute;
@@ -240,7 +241,7 @@ const _primaryName =
 .dish-price {
   font-size: 1.1rem;
   font-weight: 800;
-  color: var(--color-accent);
+  color: var(--color-fulala-red);
   letter-spacing: -0.01em;
 }
 .dish-tags {
@@ -255,8 +256,8 @@ const _primaryName =
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.dish-tag.gf { background: rgba(22, 163, 74, 0.1); color: #15803d; }
-.dish-tag.sweet { background: rgba(212, 167, 106, 0.15); color: #8B6914; }
+.dish-tag.gf { background: color-mix(in srgb, var(--color-available) 12%, transparent); color: var(--color-available); }
+.dish-tag.sweet { background: color-mix(in srgb, var(--color-soy-brown) 12%, transparent); color: var(--color-soy-brown); }
 
 /* Add button */
 .dish-add {
@@ -267,7 +268,7 @@ const _primaryName =
   height: 2.75rem;
   border-radius: 50%;
   border: none;
-  background: var(--color-accent);
+  background: var(--color-fulala-red);
   color: #fff;
   font-size: 1.4rem;
   font-weight: 700;
@@ -275,12 +276,12 @@ const _primaryName =
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+  box-shadow: 0 4px 15px color-mix(in srgb, var(--color-fulala-red) 30%, transparent);
   transition: transform 0.2s var(--anim-ease-enter), background 0.2s ease, box-shadow 0.2s ease;
 }
 .dish-add:hover {
   transform: scale(1.1);
-  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--color-fulala-red) 40%, transparent);
 }
 .dish-add:active {
   transform: scale(0.92);
@@ -290,10 +291,11 @@ const _primaryName =
 }
 .dish-add-added {
   background: var(--color-available);
-  box-shadow: 0 4px 15px rgba(22, 163, 74, 0.35);
+  box-shadow: 0 4px 15px color-mix(in srgb, var(--color-available) 35%, transparent);
 }
 .dish-add:disabled {
-  background: #d1d5db;
+  background: var(--color-border);
+  color: var(--color-text-muted);
   cursor: not-allowed;
   box-shadow: none;
 }

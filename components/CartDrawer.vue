@@ -41,7 +41,7 @@ function saveNote(lineId: string) {
   noteDraft.value = ''
 }
 
-function _cancelEditNote() {
+function cancelEditNote() {
   editingNoteLine.value = null
   noteDraft.value = ''
 }
@@ -404,7 +404,7 @@ async function checkout() {
   width: 2.5rem;
   height: 2.5rem;
   border: 3px solid var(--color-border);
-  border-top-color: var(--color-accent);
+  border-top-color: var(--color-fulala-red);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   margin: 0 auto 0.75rem;
@@ -420,10 +420,10 @@ async function checkout() {
 .cart-error {
   margin: 0 1rem;
   padding: 0.75rem 1rem;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: color-mix(in srgb, var(--color-unavailable) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-unavailable) 30%, transparent);
   border-radius: 0.75rem;
-  color: #dc2626;
+  color: var(--color-unavailable);
   font-size: 0.8rem;
   font-weight: 600;
   display: flex;
@@ -488,7 +488,7 @@ async function checkout() {
 .cart-note-add:hover { opacity: 1; }
 .cart-line-note {
   font-size: 0.7rem;
-  color: var(--color-accent);
+  color: var(--color-fulala-red);
   cursor: pointer;
 }
 .cart-note-edit {
@@ -507,7 +507,7 @@ async function checkout() {
   outline: none;
 }
 .cart-note-input:focus {
-  border-color: var(--color-accent);
+  border-color: var(--color-fulala-red);
 }
 .cart-note-save {
   font-size: 0.7rem;
@@ -515,7 +515,7 @@ async function checkout() {
   padding: 0.35rem 0.75rem;
   border: none;
   border-radius: 0.5rem;
-  background: var(--color-accent);
+  background: var(--color-fulala-red);
   color: #fff;
   cursor: pointer;
 }
@@ -550,7 +550,7 @@ async function checkout() {
   transform: scale(0.9);
 }
 .cart-qty-plus {
-  background: var(--color-accent);
+  background: var(--color-fulala-red);
   color: #fff;
 }
 .cart-qty-num {
@@ -584,7 +584,7 @@ async function checkout() {
   font-family: inherit;
 }
 .cart-ordernote-input:focus {
-  border-color: var(--color-accent);
+  border-color: var(--color-fulala-red);
 }
 .cart-ordernote-input::placeholder {
   color: var(--color-text-muted);
@@ -618,17 +618,17 @@ async function checkout() {
   padding: 1rem;
   border: none;
   border-radius: 1rem;
-  background: var(--color-accent);
+  background: var(--color-fulala-red);
   color: #fff;
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
-  box-shadow: 0 4px 15px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 4px 15px color-mix(in srgb, var(--color-fulala-red) 25%, transparent);
 }
 .cart-checkout-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--color-fulala-red) 35%, transparent);
 }
 .cart-checkout-btn:active:not(:disabled) {
   transform: scale(0.98);

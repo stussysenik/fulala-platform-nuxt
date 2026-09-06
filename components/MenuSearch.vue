@@ -44,11 +44,11 @@ watch(query, val => {
   }, 300)
 })
 
-function _handleAdd(item: MenuItem) {
+function handleAdd(item: MenuItem) {
   emit('add', item)
 }
 
-const _hasQuery = computed(() => query.value.length >= 2)
+const hasQuery = computed(() => query.value.length >= 2)
 </script>
 
 <template>
@@ -231,7 +231,7 @@ const _hasQuery = computed(() => query.value.length >= 2)
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-accent);
+  background: var(--color-fulala-red);
   animation: dot-pulse 1.4s infinite;
 }
 .search-loading-dot:nth-child(2) { animation-delay: 0.2s; }
@@ -267,7 +267,7 @@ const _hasQuery = computed(() => query.value.length >= 2)
   border-radius: 0.6rem;
   background-size: cover;
   background-position: center;
-  background-color: #f5f5f0;
+  background-color: var(--color-accent-2);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -298,14 +298,14 @@ const _hasQuery = computed(() => query.value.length >= 2)
 .search-item-price {
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--color-accent);
+  color: var(--color-fulala-red);
   flex-shrink: 0;
 }
 .search-item-add {
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 50%;
-  background: var(--color-accent);
+  background: var(--color-fulala-red);
   color: #fff;
   font-size: 1rem;
   font-weight: 700;

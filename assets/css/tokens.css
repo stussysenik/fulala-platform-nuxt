@@ -71,7 +71,18 @@
 }
 
 /* ===========================================================================
-   Ordering design language — faithful port of the reference web-menu theme.
+   Brand enforcement — customer menu/order surfaces (MenuCategory,
+   MenuItemCard, MenuSearch, CartDrawer, pages/menu.vue, pages/order.vue)
+   use --color-fulala-red for lines, prices, badges and CTAs — NEVER
+   --color-accent (which resolves to blue inside the ordering scope).
+   --color-fulala-red is deliberately never overridden per-scope, so it is
+   red in every design language. Enforced by
+   composables/__tests__/design-system.test.ts. Do NOT add StyleX (React-only,
+   no Vue SFC support) — tokens.css + this test IS the design system gate.
+   ===========================================================================*/
+
+/* ===========================================================================
+    Ordering design language — faithful port of the reference web-menu theme.
    Applied to any ordering surface (menu, order, reserve, tv, preview,
    canvas-demo) by setting data-design="ordering" on the page root. Redefines
    the SHARED semantic token names to ordering values: Helvetica font, blue
