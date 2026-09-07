@@ -1,3 +1,14 @@
+## 2026-09-09 — fiscal-receipt-merge
+**Branch:** `feature/fiscal-receipt` → `main` (fast-forward)
+**What:** Final cleanup + merge fiscal receipt feature to main
+**Done:**
+- Reverted `devtools` to `false` in nuxt.config.ts (prod safety)
+- Committed remaining source changes: WebView cache disable in dev, auto-print route param on receipt preview, i18n trailing commas
+- Discarded uncommitted `swan2/android/build/` artifacts (binary, not source)
+- Build passes clean, merged to main
+**Status:** merged
+**Deploy:** not deployed (needs Vercel deploy)
+
 ## 2026-09-09 — fiscal-receipt
 **Branch:** `feature/fiscal-receipt`
 **What:** Fiscal receipt engine — per-order customer receipts with full legal entity data, dual-currency, silent thermal printing
@@ -10,7 +21,7 @@
 - **Business info settings** — extended with companyName, ico, dic, vatRegistered, exchangeRate, footerNote. Seeded: EURO-CONSUL, s.r.o., IČO: 28167007
 - **Print wiring** — receipt button on bill page, per-order print buttons on board (kitchen/drinks/receipt)
 - **DB** — insertOrder persists dailyNumber/dayKey/tableSessionId/customerPhone
-**Status:** committed, not merged
+**Status:** merged
 **Deploy:** not deployed — needs APK rebuild for native thermal testing
 
 ## 2026-09-09 — full-menu-and-print-system
