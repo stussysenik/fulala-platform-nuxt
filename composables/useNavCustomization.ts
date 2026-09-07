@@ -78,13 +78,22 @@ const DEFAULT_NAV: NavItem[] = [
     sortOrder: 4,
   },
   {
+    id: 'print-mgmt',
+    to: '/admin/print-mgmt',
+    labelKey: 'admin.printMgmt',
+    icon: 'PhPrinter',
+    sectionId: 'operations',
+    visible: true,
+    sortOrder: 5,
+  },
+  {
     id: 'walk-in',
     to: '/admin/walk-in',
     labelKey: 'admin.walkIn',
     icon: 'PhUserPlus',
     sectionId: 'operations',
     visible: true,
-    sortOrder: 5,
+    sortOrder: 6,
   },
   {
     id: 'seating',
@@ -93,7 +102,7 @@ const DEFAULT_NAV: NavItem[] = [
     icon: 'PhChair',
     sectionId: 'operations',
     visible: true,
-    sortOrder: 6,
+    sortOrder: 7,
   },
   {
     id: 'reservations',
@@ -102,7 +111,7 @@ const DEFAULT_NAV: NavItem[] = [
     icon: 'PhCalendarCheck',
     sectionId: 'operations',
     visible: true,
-    sortOrder: 7,
+    sortOrder: 8,
   },
   {
     id: 'displays',
@@ -111,7 +120,7 @@ const DEFAULT_NAV: NavItem[] = [
     icon: 'PhMonitor',
     sectionId: 'content',
     visible: true,
-    sortOrder: 8,
+    sortOrder: 9,
   },
   {
     id: 'visual-builder',
@@ -120,7 +129,7 @@ const DEFAULT_NAV: NavItem[] = [
     icon: 'PhPaintBrushBroad',
     sectionId: 'content',
     visible: true,
-    sortOrder: 9,
+    sortOrder: 10,
   },
   {
     id: 'qr',
@@ -129,7 +138,7 @@ const DEFAULT_NAV: NavItem[] = [
     icon: 'PhQrCode',
     sectionId: 'content',
     visible: true,
-    sortOrder: 10,
+    sortOrder: 11,
   },
   {
     id: 'analytics',
@@ -138,7 +147,7 @@ const DEFAULT_NAV: NavItem[] = [
     icon: 'PhChartLineUp',
     sectionId: 'insights',
     visible: true,
-    sortOrder: 11,
+    sortOrder: 12,
   },
   {
     id: 'history',
@@ -147,7 +156,7 @@ const DEFAULT_NAV: NavItem[] = [
     icon: 'PhClockCounterClockwise',
     sectionId: 'insights',
     visible: true,
-    sortOrder: 12,
+    sortOrder: 13,
   },
 ]
 
@@ -172,6 +181,9 @@ export const AVAILABLE_ICONS = [
   'PhBell',
   'PhImage',
   'PhNotebook',
+  'PhPrinter',
+  'PhCookingPot',
+  'PhUserList',
   'PhClipboard',
   'PhChartPie',
   'PhMapPin',
