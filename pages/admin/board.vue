@@ -87,15 +87,15 @@ async function advance(orderId: string, to: string) {
     const order = board.value?.orders.find(o => o.id === orderId)
     if (order) {
       const fullOrder = await $fetch<Order>(`/api/orders/${orderId}`).catch(() => null)
-      if (fullOrder) await printer.printTicket(fullOrder)
+      if (fullOrder) await printer.printTicketByType(fullOrder, 'kitchen')
     }
   }
 }
 
-/** Re-print a ticket manually (fetch full order, send to printer). */
-async function reprint(orderId: string) {
+/** Print a department-specific ticket (kitchen / drinks / receipt). */
+async function reprint(orderId: string, type: 'kitchen' | 'drinks' | 'receipt') {
   const fullOrder = await $fetch<Order>(`/api/orders/${orderId}`).catch(() => null)
-  if (fullOrder) await printer.printTicket(fullOrder)
+  if (fullOrder) await printer.printTicketByType(fullOrder, type)
 }
 </script>
 
@@ -155,11 +155,23 @@ async function reprint(orderId: string) {
                 class="btn btn-done"
                 @click="advance(o.id, 'collected')"
               >{{ locale.t("admin.btnComplete") }}</button>
-              <button
-                class="btn btn-print"
-                title="Reprint this ticket"
-                @click="reprint(o.id)"
-              >🖨️</button>
+              <div class="print-btns">
+                <button
+                  class="btn btn-print"
+                  title="Print kitchen ticket (food items)"
+                  @click="reprint(o.id, 'kitchen')"
+                >🍳</button>
+                <button
+                  class="btn btn-print"
+                  title="Print drinks ticket (beverages)"
+                  @click="reprint(o.id, 'drinks')"
+                >🥤</button>
+                <button
+                  class="btn btn-print"
+                  title="Print customer receipt"
+                  @click="reprint(o.id, 'receipt')"
+                >🧾</button>
+              </div>
             </div>
           </article>
           <p v-if="byStage(col.key).length === 0" class="empty">—</p>
@@ -197,6 +209,7 @@ async function reprint(orderId: string) {
 .order-note { font-size: 0.75rem; color: #525252; background: #FFF7ED; border-left: 3px solid #d97706; padding: 0.25rem 0.5rem; margin-bottom: 0.5rem; border-radius: 0.25rem; }
 .ticket-actions { display: flex; gap: 0.4rem; }
 .btn { flex: 1; padding: 0.4rem 0.6rem; border: 1px solid #E5E5E5; border-radius: 0.5rem; background: #1a1a1a; color: #fff; font-size: 0.875rem; font-weight: 500; cursor: pointer; }
+.print-btns { display: flex; gap: 0.25rem; }
 .btn-print { flex: 0 0 auto; padding: 0.4rem 0.5rem; background: #f5f5f5; border: 1px solid #E5E5E5; font-size: 0.8rem; }
 .btn-done { background: var(--color-available, #16a34a); }
 .empty { text-align: center; padding: 1rem 0; color: #6B6B6B; font-size: 0.875rem; }

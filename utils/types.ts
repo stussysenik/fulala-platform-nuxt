@@ -2,6 +2,9 @@
 // Shared domain types — used by both client and server.
 // ============================================================================
 
+export const DEPARTMENTS = ['kitchen', 'drinks', 'both', 'none'] as const
+export type Department = (typeof DEPARTMENTS)[number]
+
 export const ORDER_TYPES = ['dine_in', 'preorder', 'delivery', 'retail'] as const
 export type OrderType = (typeof ORDER_TYPES)[number]
 
@@ -85,6 +88,7 @@ export interface MenuItem {
   itemCode?: string
   optionGroups?: OptionGroup[]
   dietaryTags?: DietaryTag[]
+  department?: Department
   createdAt?: number
   updatedAt?: number
 }
@@ -101,6 +105,7 @@ export interface OrderLine {
   quantity: number
   options: OrderLineOption[]
   note?: string
+  department?: string
 }
 export type PaymentStatus = 'pending' | 'authorized' | 'captured' | 'refunded' | 'failed'
 export interface Payment {

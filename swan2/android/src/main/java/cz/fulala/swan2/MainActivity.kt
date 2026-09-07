@@ -76,14 +76,34 @@ class PrintBridge(private val printer: UsbPrinter) {
      * Print an order ticket from structured JSON.
      * JSON shape matches cz.fulala.escpos.Order:
      *   { "orderId": "ORD-1", "tableName": "Garden", "items": [
-     *       { "name": "Dumplings", "qty": 2, "price": 145.0 } ],
+     *       { "name": "Dumplings", "qty": 2, "price": 145.0, "department": "kitchen" } ],
      *     "total": 290.0, "currency": "Kč", "note": "", "time": "..." }
      */
     @JavascriptInterface
     fun printTicket(orderJson: String): String {
         return try {
             val order = parseOrder(orderJson)
-            val bytes = TicketRenderer.render(order)
+            val bytes = TicketRenderer.render(order, TicketRenderer.TicketType.RECEIPT)
+            if (printer.printBytes(bytes)) "ok" else "no-printer"
+        } catch (e: Exception) {
+            "error: ${e.message}"
+        }
+    }
+
+    /**
+     * Print a department-specific ticket (kitchen / drinks / receipt).
+     * type: "kitchen" | "drinks" | "receipt"
+     */
+    @JavascriptInterface
+    fun printTicketByType(orderJson: String, type: String): String {
+        return try {
+            val order = parseOrder(orderJson)
+            val ticketType = when (type) {
+                "kitchen" -> TicketRenderer.TicketType.KITCHEN
+                "drinks" -> TicketRenderer.TicketType.DRINKS
+                else -> TicketRenderer.TicketType.RECEIPT
+            }
+            val bytes = TicketRenderer.render(order, ticketType)
             if (printer.printBytes(bytes)) "ok" else "no-printer"
         } catch (e: Exception) {
             "error: ${e.message}"
@@ -121,6 +141,7 @@ class PrintBridge(private val printer: UsbPrinter) {
                         name = item.optString("name", "Item"),
                         qty = item.optInt("qty", 1),
                         price = item.optDouble("price", 0.0),
+                        department = item.optString("department", "kitchen"),
                     )
                 )
             }

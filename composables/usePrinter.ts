@@ -21,6 +21,7 @@ interface TicketOrder {
     name: string
     qty: number
     price: number
+    department: string
   }>
   currency: string
   note: string
@@ -78,6 +79,24 @@ export function usePrinter() {
     return true
   }
 
+  /**
+   * Print a department-specific ticket.
+   * type: "kitchen" | "drinks" | "receipt"
+   */
+  async function printTicketByType(order: Order, type: 'kitchen' | 'drinks' | 'receipt'): Promise<boolean> {
+    if (isAndroidBridge.value) {
+      const ticket = buildTicketJson(order)
+      const result = window.AndroidBridge!.printTicketByType(JSON.stringify(ticket), type)
+      if (result === 'ok') {
+        console.log(`[printer] ${type} ticket printed:`, order.id)
+        return true
+      }
+      console.warn(`[printer] ${type} ticket failed:`, result)
+    }
+    triggerBrowserPrint()
+    return true
+  }
+
   /** Print a test page (Android only — no-op in browser). */
   async function printTestPage(): Promise<boolean> {
     if (!isAndroidBridge.value) {
@@ -95,6 +114,7 @@ export function usePrinter() {
     isPrinterReady,
     printerName,
     printTicket,
+    printTicketByType,
     printTestPage,
   }
 }
@@ -110,6 +130,7 @@ function buildTicketJson(order: Order): TicketOrder {
       name: l.name,
       qty: l.quantity,
       price: l.unitPrice,
+      department: l.department ?? 'kitchen',
     })),
     currency: 'Kč',
     note: order.note ?? '',

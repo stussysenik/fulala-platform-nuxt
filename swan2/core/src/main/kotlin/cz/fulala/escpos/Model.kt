@@ -9,6 +9,7 @@ data class OrderItem(
     val name: String,
     val qty: Int = 1,
     val price: Double,
+    val department: String = "kitchen",
 )
 
 data class Order(

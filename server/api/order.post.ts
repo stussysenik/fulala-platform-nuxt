@@ -62,6 +62,7 @@ export default defineEventHandler(
                 quantity: l.quantity,
                 options: l.options ?? [],
                 note: l.note,
+                department: item.department ?? 'kitchen',
               } satisfies OrderLine
             }),
           ),

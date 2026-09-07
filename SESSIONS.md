@@ -1,3 +1,16 @@
+## 2026-09-09 — spa-flat-bundle
+**Branch:** `feature/spa-flat-bundle` → `main` (fast-forward)
+**What:** Switch Nuxt from hybrid SSG/SSR to pure SPA mode with flat bundle — eliminates Android WebView navigation lag on the Swan2.
+**Done:**
+- Set `ssr: false` in `nuxt.config.ts` — pure client-side rendering, no SSR
+- Set `vite.build.rollupOptions.output.inlineDynamicImports: true` — single-file bundle (SvelteKit-style flat structure)
+- Removed `routeRules` (SSG/SSR split no longer applies)
+- Production build emits ONE JS file (`DA4E8hSX.js`, 6.6 MB) — entire app in a single chunk, no per-route code splitting
+- Dev server verified: returns 200, LAN-accessible at `http://192.168.68.72:3000/`
+- Build passes clean
+**Status:** merged
+**Deploy:** not deployed (dev-verified only)
+
 ## 2026-09-08 — escpos-core-and-android-bridge
 **Branch:** `feature/escpos-core-and-tests` → `feature/escpos-core-and-tests` (fast-forward to main)
 **What:** Build the Swan2 Android print bridge — Kotlin WebView app that prints order tickets to USB thermal printer (POS892UEd). Prove core logic with unit tests on any Unix box (no Android SDK needed).

@@ -47,6 +47,9 @@ function migrateColumns(db: DatabaseSync): void {
   }
 
   // menu_items — columns added incrementally after launch
+  ensureColumn('menu_items', 'department', 'TEXT')
+  ensureColumn('menu_items', 'variants', 'TEXT')
+  ensureColumn('order_lines', 'department', "TEXT NOT NULL DEFAULT 'kitchen'")
   ensureColumn('menu_items', 'nameGerman', 'TEXT')
   ensureColumn('menu_items', 'portionGrams', 'INTEGER')
   ensureColumn('menu_items', 'servingSize', 'TEXT')
@@ -122,7 +125,8 @@ CREATE TABLE IF NOT EXISTS menu_items (
   allergens TEXT, nameLocal TEXT, nameChinese TEXT, nameGerman TEXT, signatureEmoji TEXT,
   quantity TEXT, isSweet INTEGER, isFeatured INTEGER, isGlutenFree INTEGER,
   portionGrams INTEGER, servingSize TEXT, priceTiers TEXT, itemCode TEXT,
-  optionGroups TEXT, dietaryTags TEXT, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL
+  optionGroups TEXT, dietaryTags TEXT, department TEXT, variants TEXT,
+  createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_menu_category ON menu_items(categoryId);
 CREATE INDEX IF NOT EXISTS idx_menu_available ON menu_items(isAvailable, archivedAt);
@@ -142,7 +146,8 @@ CREATE INDEX IF NOT EXISTS idx_orders_type_due ON orders(orderType, dueAt);
 CREATE TABLE IF NOT EXISTS order_lines (
   id TEXT PRIMARY KEY, orderId TEXT NOT NULL REFERENCES orders(id), menuItemId TEXT NOT NULL,
   name TEXT NOT NULL, unitPrice INTEGER NOT NULL, quantity INTEGER NOT NULL,
-  options TEXT NOT NULL DEFAULT '[]', note TEXT, sortOrder INTEGER NOT NULL DEFAULT 0
+  options TEXT NOT NULL DEFAULT '[]', note TEXT, sortOrder INTEGER NOT NULL DEFAULT 0,
+  department TEXT NOT NULL DEFAULT 'kitchen'
 );
 CREATE TABLE IF NOT EXISTS payments (
   id TEXT PRIMARY KEY, orderId TEXT NOT NULL REFERENCES orders(id), tender TEXT NOT NULL,
@@ -373,6 +378,7 @@ function rowToMenuItem(r: Record<string, unknown>): MenuItem {
     itemCode: r.itemCode as string | undefined,
     optionGroups: j(r.optionGroups) as MenuItem['optionGroups'],
     dietaryTags: j(r.dietaryTags) as MenuItem['dietaryTags'],
+    department: (r.department as string | undefined) ?? 'kitchen',
   }
 }
 
@@ -698,8 +704,8 @@ export function insertOrder(order: Order): void {
     $dueAt: order.dueAt,
   })
   const lineStmt = db.prepare(
-    `INSERT INTO order_lines (id, orderId, menuItemId, name, unitPrice, quantity, options, note, sortOrder)
-     VALUES ($id, $orderId, $menuItemId, $name, $unitPrice, $quantity, $options, $note, $sortOrder)`,
+    `INSERT INTO order_lines (id, orderId, menuItemId, name, unitPrice, quantity, options, note, sortOrder, department)
+     VALUES ($id, $orderId, $menuItemId, $name, $unitPrice, $quantity, $options, $note, $sortOrder, $department)`,
   )
   order.lines.forEach((l, i) => {
     lineStmt.run({
@@ -712,6 +718,7 @@ export function insertOrder(order: Order): void {
       $options: JSON.stringify(l.options),
       $note: l.note ?? null,
       $sortOrder: i,
+      $department: l.department ?? 'kitchen',
     })
   })
 }
