@@ -194,6 +194,25 @@ export function seedCoreData(): void {
     qrCount++;
   }
 
+  // --- business info (fiscal data for receipts) ----------------------------
+  db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(
+    'customer_info',
+    JSON.stringify({
+      name: 'FULALA',
+      companyName: 'EURO-CONSUL, s.r.o.',
+      address: 'Kostečná 121/3, Staré Město, Praha 1',
+      phone: '+420 123 456 789',
+      email: 'hello@fulala.cz',
+      hours: 'Mon–Sun 11:00–22:00',
+      ico: '28167007',
+      dic: '',
+      vatRegistered: false,
+      bankAccount: '',
+      footerNote: 'Děkujeme za návštevu! / Thank you for visiting!',
+      exchangeRate: 24.2,
+    }),
+  )
+
   // --- test orders (blackbox testing: kitchen board, dashboard stats) ----
   const orderStmt = db.prepare(
     `INSERT INTO orders (id, orderType, fulfilment, status, channel, tableToken, dayKey, dailyNumber, customerName, subtotal, tax, total, note, createdBy, createdAt, dueAt)

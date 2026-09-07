@@ -2076,14 +2076,29 @@ export interface CustomerInfo {
   phone: string
   email: string
   hours: string
+  // --- fiscal / legal entity data (printed on receipts) ---
+  companyName: string
+  ico: string
+  dic: string
+  vatRegistered: boolean
+  bankAccount: string
+  footerNote: string
+  exchangeRate: number // CZK per 1 EUR (for dual-currency display)
 }
 
 const CUSTOMER_INFO_DEFAULT: CustomerInfo = {
   name: 'FULALA',
-  address: '123 Dumpling Lane',
+  address: 'Kostečná 121/3, Staré Město, Praha 1',
   phone: '+420 123 456 789',
   email: 'hello@fulala.cz',
   hours: 'Mon–Sun 11:00–22:00',
+  companyName: 'EURO-CONSUL, s.r.o.',
+  ico: '28167007',
+  dic: '',
+  vatRegistered: false,
+  bankAccount: '',
+  footerNote: 'Děkujeme za návštevu! / Thank you for visiting!',
+  exchangeRate: 24.2,
 }
 
 export function getCustomerInfo(): CustomerInfo {

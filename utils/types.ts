@@ -123,6 +123,9 @@ export interface Order {
   status: OrderStatus
   channel: 'qr' | 'preorder' | 'walkin'
   tableToken?: string
+  tableSessionId?: string
+  dayKey?: string
+  dailyNumber?: number
   customerName?: string
   customerPhone?: string
   deliveryAddress?: string

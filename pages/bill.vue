@@ -3,11 +3,13 @@
 // Shows live order status (polling), items, total, and pay button.
 // Also supports split bill (pay for specific items or percentage).
 import { useLocale } from '~/composables/useLocale.ts'
+import { usePrinter } from '~/composables/usePrinter.ts'
 import { useTableSession } from '~/composables/useTableSession.ts'
 import type { Order } from '~/utils/types.ts'
 
 definePageMeta({ layout: 'ordering' })
 const locale = useLocale()
+const printer = usePrinter()
 const tableSession = useTableSession()
 const route = useRoute()
 
@@ -238,6 +240,14 @@ async function pay() {
         <span v-else>Pay {{ locale.money(selectedAmount) }}</span>
       </button>
 
+      <button
+        v-if="orders.length"
+        class="print-receipt-btn"
+        @click="() => printer.printTicketByType(orders[0], 'receipt')"
+      >
+        🖨️ Print receipt
+      </button>
+
       <p v-if="!allServed" class="hint">
         You can pay now or wait until food arrives
       </p>
@@ -322,5 +332,17 @@ async function pay() {
   font-size: 1.1rem; font-weight: 700; cursor: pointer;
 }
 .pay-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.print-receipt-btn {
+  width: 100%; padding: 0.75rem; margin-top: 0.75rem;
+  border: 1px solid #E5E5E5; border-radius: 12px;
+  background: #fff; color: #1a1a1a;
+  font-size: 0.95rem; font-weight: 600; cursor: pointer;
+}
+.print-receipt-btn:hover { background: #f5f5f5; }
 .hint { text-align: center; color: #6B6B6B; font-size: 0.8rem; margin-top: 0.75rem; }
+
+@media print {
+  .print-receipt-btn, .pay-btn { display: none !important; }
+  .split-controls, .split-actions { display: none !important; }
+}
 </style>

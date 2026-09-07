@@ -39,6 +39,7 @@ export interface Database {
   readonly getGameProfile: (id: string) => Effect.Effect<GameProfile | undefined, DbError>
   readonly upsertGameProfile: (profile: GameProfile) => Effect.Effect<void, DbError>
   readonly listCategories: () => Effect.Effect<Category[], DbError>
+  readonly listMenuItems: (activeOnly?: boolean) => Effect.Effect<MenuItem[], DbError>
 }
 
 export const Database = Context.Tag('Database')<Database, Database>()
@@ -87,6 +88,7 @@ const databaseLive: Database = {
   getGameProfile: id => tryDb(() => db.getGameProfile(id)),
   upsertGameProfile: profile => tryDb(() => db.upsertGameProfile(profile)),
   listCategories: () => tryDb(() => db.listCategories()),
+  listMenuItems: (activeOnly?: boolean) => tryDb(() => db.listMenuItems(activeOnly)),
 }
 
 export const DatabaseLive: Layer.Layer<Database> = Layer.succeed(Database, databaseLive)
