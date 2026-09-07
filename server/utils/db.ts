@@ -693,8 +693,8 @@ export function createPrintJob(orderId: string, jobType = 'ticket'): PrintJob {
 export function insertOrder(order: Order): void {
   const db = getDb()
   db.prepare(
-    `INSERT INTO orders (id, orderType, fulfilment, status, channel, tableToken, customerName, deliveryAddress, fulfilAt, subtotal, tax, total, note, createdBy, createdAt, dueAt)
-     VALUES ($id, $orderType, $fulfilment, $status, $channel, $tableToken, $customerName, $deliveryAddress, $fulfilAt, $subtotal, $tax, $total, $note, $createdBy, $createdAt, $dueAt)`,
+    `INSERT INTO orders (id, orderType, fulfilment, status, channel, tableToken, tableSessionId, dayKey, dailyNumber, customerName, customerPhone, deliveryAddress, fulfilAt, subtotal, tax, total, note, createdBy, createdAt, dueAt)
+     VALUES ($id, $orderType, $fulfilment, $status, $channel, $tableToken, $tableSessionId, $dayKey, $dailyNumber, $customerName, $customerPhone, $deliveryAddress, $fulfilAt, $subtotal, $tax, $total, $note, $createdBy, $createdAt, $dueAt)`,
   ).run({
     $id: order.id,
     $orderType: order.orderType,
@@ -702,7 +702,11 @@ export function insertOrder(order: Order): void {
     $status: order.status,
     $channel: order.channel,
     $tableToken: order.tableToken ?? null,
+    $tableSessionId: order.tableSessionId ?? null,
+    $dayKey: order.dayKey ?? null,
+    $dailyNumber: order.dailyNumber ?? null,
     $customerName: order.customerName ?? null,
+    $customerPhone: order.customerPhone ?? null,
     $deliveryAddress: order.deliveryAddress ?? null,
     $fulfilAt: order.fulfilAt ?? null,
     $subtotal: order.subtotal,
