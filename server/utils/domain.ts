@@ -8,7 +8,6 @@ import type {
   LedgerEventType,
   OrderLine,
   OrderStatus,
-  OrderType,
   PriceTier,
   Role,
   Tender,
@@ -61,71 +60,6 @@ const LIFECYCLE: Record<OrderStatus, readonly OrderStatus[]> = {
 
 /** The live kitchen columns, in board order. */
 export const BOARD_STATUSES = ['confirmed', 'preparing', 'ready'] as const
-
-export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
-  return from !== to && LIFECYCLE[from].includes(to)
-}
-
-export function assertTransition(from: OrderStatus, to: OrderStatus): void {
-  if (!canTransition(from, to)) throw new Error(`Illegal order transition: ${from} → ${to}`)
-}
-
-export function isTerminal(status: OrderStatus): boolean {
-  return LIFECYCLE[status].length === 0
-}
-
-// --- Per-type transition rules ------------------------------------------
-// There is ONE lifecycle — a type may skip a state, never invent one. `retail`
-// is stock-limited, not prep-limited: a pack of frozen dumplings is picked off
-// a shelf, so it is `ready` the instant it is confirmed and never passes
-// through `preparing`.
-
-const SKIPPED_STATES: Record<OrderType, readonly OrderStatus[]> = {
-  dine_in: [],
-  preorder: [],
-  delivery: [],
-  retail: ['preparing'],
-}
-
-/** The next legal status for a type, skipping over any state it never occupies. */
-export function nextStatus(orderType: OrderType, from: OrderStatus): OrderStatus | null {
-  const skipped = SKIPPED_STATES[orderType]
-  let candidate = LIFECYCLE[from].find(s => s !== 'cancelled') ?? null
-  while (candidate && skipped.includes(candidate)) {
-    candidate = LIFECYCLE[candidate].find(s => s !== 'cancelled') ?? null
-  }
-  return candidate
-}
-
-export function canTransitionForType(
-  orderType: OrderType,
-  from: OrderStatus,
-  to: OrderStatus,
-): boolean {
-  if (SKIPPED_STATES[orderType].includes(to)) return false
-  if (to === 'cancelled') return canTransition(from, to)
-  return nextStatus(orderType, from) === to
-}
-
-export function assertTransitionForType(
-  orderType: OrderType,
-  from: OrderStatus,
-  to: OrderStatus,
-): void {
-  if (SKIPPED_STATES[orderType].includes(to)) {
-    throw new Error(`Illegal order transition: ${orderType} orders never enter "${to}".`)
-  }
-  if (!canTransitionForType(orderType, from, to)) {
-    throw new Error(
-      `Illegal order transition: ${from} → ${to} for ${orderType}. Next from ${from}: ${nextStatus(orderType, from) ?? '(none — terminal)'}`,
-    )
-  }
-}
-
-/** Cancellations must carry a reason note; other moves don't. */
-export function transitionRequiresNote(to: OrderStatus): boolean {
-  return to === 'cancelled'
-}
 
 // --- Urgency bands --------------------------------------------------------
 // The board sorts by when an order must be READY (dueAt). Urgency is that same

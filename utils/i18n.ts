@@ -61,6 +61,7 @@ const en: Dict = {
   'nav.story': 'Our Story',
   'nav.contact': 'Contact',
   'nav.account': 'Account',
+  'nav.staffLogin': 'Staff Login',
   'footer.copyright': 'FULALA. Made with dumplings.',
   // Story page
   'story.title': 'Our Story',
@@ -855,6 +856,7 @@ const cs: Dict = {
   'nav.story': 'Náš příběh',
   'nav.contact': 'Kontakt',
   'nav.account': 'Účet',
+  'nav.staffLogin': 'Personál',
   'footer.copyright': 'FULALA. Uděláno s knedlíčky.',
   // Story page
   'story.title': 'Náš příběh',
@@ -1645,6 +1647,7 @@ const zh: Dict = {
   'nav.story': '我们的故事',
   'nav.contact': '联系',
   'nav.account': '账户',
+  'nav.staffLogin': '员工登录'
   'footer.copyright': 'FULALA。用饺子做的。',
   // Story page
   'story.title': '我们的故事',
@@ -2415,6 +2418,7 @@ const de: Dict = {
   'nav.story': 'Unsere Geschichte',
   'nav.contact': 'Kontakt',
   'nav.account': 'Konto',
+  'nav.staffLogin': 'Personal'
   'footer.copyright': 'FULALA. Mit Dumplings gemacht.',
   'story.title': 'Unsere Geschichte',
   'story.subtitle': 'Wo Tradition auf Prag trifft',

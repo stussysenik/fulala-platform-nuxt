@@ -32,6 +32,7 @@ const navLinks = [
   { to: '/story', key: 'nav.story' },
   { to: '/contact', key: 'nav.contact' },
   { to: '/account', key: 'nav.account' },
+  { to: '/admin/login', key: 'nav.staffLogin' },
 ]
 </script>
 
@@ -48,6 +49,7 @@ const navLinks = [
           <!-- Desktop nav links (hidden on mobile) -->
           <NuxtLink to="/menu" class="hidden md:inline text-base px-4 py-2 rounded-full border" style="border-color: var(--color-border); color: var(--color-text-muted);">{{ locale.t("nav.menu") }}</NuxtLink>
           <NuxtLink to="/account" class="hidden md:inline text-base px-4 py-2 rounded-full border" style="border-color: var(--color-border); color: var(--color-text-muted);">{{ locale.t("nav.account") }}</NuxtLink>
+          <NuxtLink to="/admin/login" class="hidden md:inline text-base px-4 py-2 rounded-full border font-semibold" style="border-color: var(--color-fulala-red); color: var(--color-fulala-red);">{{ locale.t("nav.staffLogin") }}</NuxtLink>
           <!-- Locale switch -->
           <div class="flex rounded-full overflow-hidden border" style="border-color: var(--color-border);">
             <button

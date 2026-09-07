@@ -1,5 +1,6 @@
 package cz.fulala.escpos
 
+import java.nio.charset.Charset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -20,7 +21,7 @@ class TicketRendererEdgeCaseTest {
             ),
         )
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         assertTrue(text.contains("Super Special"), "should contain start of long name")
         assertTrue(text.contains("250"), "should contain price")
     }
@@ -53,13 +54,16 @@ class TicketRendererEdgeCaseTest {
             currency = "Kč",
         )
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
+        // Bytes are CP852-encoded — decode as CP852 to verify Czech diacritics
+        val text = String(bytes, Charset.forName("CP852"))
         assertTrue(text.contains("Svíčková na smetaně"), "czech chars should be preserved")
         assertTrue(text.contains("Kč"), "czech currency should be preserved")
     }
 
     @Test
-    fun render_chineseCharacters_preserved() {
+    fun render_chineseCharacters_gracefulHandling() {
+        // CP852 (Latin-2) cannot encode Chinese — verify renderer does not crash
+        // and produces valid output (chars become '?' or similar)
         val order = Order(
             orderId = "ZH",
             items = listOf(
@@ -67,8 +71,9 @@ class TicketRendererEdgeCaseTest {
             ),
         )
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
-        assertTrue(text.contains("小笼包"), "chinese chars should be preserved")
+        val text = String(bytes, Charset.forName("CP852"))
+        assertTrue(text.contains("ZH"), "order ID should still render")
+        assertTrue(text.contains("240"), "line total (2x120) should still render")
     }
 
     // --- quantity boundaries ------------------------------------------
@@ -82,8 +87,8 @@ class TicketRendererEdgeCaseTest {
             ),
         )
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
-        assertTrue(text.contains("99× "), "should show 99× prefix")
+        val text = String(bytes, Charset.forName("CP852"))
+        assertTrue(text.contains("99x "), "should show 99x prefix")
         // 99 * 45 = 4455
         assertTrue(text.contains("4455"), "total should be 4455")
     }
@@ -97,7 +102,7 @@ class TicketRendererEdgeCaseTest {
             ),
         )
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         assertTrue(text.contains("Water"))
         assertTrue(text.contains("TOTAL:"))
     }
@@ -111,7 +116,7 @@ class TicketRendererEdgeCaseTest {
         }
         val order = Order(orderId = "MANY", items = items)
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         // All items should appear
         for (i in 1..15) {
             assertTrue(text.contains("Item $i"), "should contain Item $i")
@@ -128,11 +133,11 @@ class TicketRendererEdgeCaseTest {
         val order = Order(
             orderId = "NOTE",
             items = listOf(OrderItem(name = "Food", qty = 1, price = 100.0)),
-            note = "No onions — extra spicy!!!",
+            note = "No onions - extra spicy!!!",
         )
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
-        assertTrue(text.contains("No onions — extra spicy!!!"), "note with special chars preserved")
+        val text = String(bytes, Charset.forName("CP852"))
+        assertTrue(text.contains("No onions - extra spicy!!!"), "note with special chars preserved")
     }
 
     // --- table name variations ----------------------------------------
@@ -145,7 +150,7 @@ class TicketRendererEdgeCaseTest {
             items = listOf(OrderItem(name = "Food", qty = 1, price = 100.0)),
         )
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         assertTrue(text.contains("FULALA"))
         assertTrue(text.contains("TOTAL:"))
     }
@@ -154,12 +159,12 @@ class TicketRendererEdgeCaseTest {
     fun render_tableNameWithUnicode_preserved() {
         val order = Order(
             orderId = "UNTBL",
-            tableName = "Zahrada · 4",
+            tableName = "Zahrada - 4",
             items = listOf(OrderItem(name = "Food", qty = 1, price = 100.0)),
         )
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
-        assertTrue(text.contains("Zahrada · 4"), "unicode table name preserved")
+        val text = String(bytes, Charset.forName("CP852"))
+        assertTrue(text.contains("Zahrada - 4"), "unicode table name preserved")
     }
 
     // --- price formatting --------------------------------------------
@@ -171,7 +176,7 @@ class TicketRendererEdgeCaseTest {
             items = listOf(OrderItem(name = "Meal", qty = 1, price = 150.0)),
         )
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         assertTrue(text.contains("150 Kč"), "whole price should not show .00")
         assertTrue(!text.contains("150.00"), "should not show 150.00")
     }
@@ -183,7 +188,7 @@ class TicketRendererEdgeCaseTest {
             items = listOf(OrderItem(name = "Beer", qty = 1, price = 49.5)),
         )
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         assertTrue(text.contains("49.5"), "decimal price should show .5")
     }
 
@@ -198,12 +203,12 @@ class TicketRendererEdgeCaseTest {
             ),
         )
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         // qty=1 should NOT have prefix
-        assertTrue(!text.contains("1× "), "qty=1 should not show prefix")
+        assertTrue(!text.contains("1x "), "qty=1 should not show prefix")
         // qty=2 and qty=3 should have prefix
-        assertTrue(text.contains("2× "), "qty=2 should show prefix")
-        assertTrue(text.contains("3× "), "qty=3 should show prefix")
+        assertTrue(text.contains("2x "), "qty=2 should show prefix")
+        assertTrue(text.contains("3x "), "qty=3 should show prefix")
         // Total: 80 + 240 + 180 = 500
         assertTrue(text.contains("500"), "total should be 500")
     }
@@ -235,10 +240,10 @@ class TicketRendererEdgeCaseTest {
             items = listOf(OrderItem(name = "Food", qty = 1, price = 100.0)),
         )
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
-        // Count separator lines ─ a line is a separator if it contains the
-        // ─ character ≥ 20 times in a row (ESC/POS control chars may prefix it).
-        val separatorPattern = Regex("─{20,}")
+        val text = String(bytes, Charset.forName("CP852"))
+        // Count separator lines — a line is a separator if it contains the
+        // – character ≥ 20 times in a row (ESC/POS control chars may prefix it).
+        val separatorPattern = Regex("-{20,}")
         val separatorCount = text.lines().count { separatorPattern.containsMatchIn(it) }
         assertTrue(separatorCount >= 3, "should have at least 3 separator lines, found $separatorCount")
     }

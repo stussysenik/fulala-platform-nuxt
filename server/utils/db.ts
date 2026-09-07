@@ -648,47 +648,7 @@ export function paymentStatusOf(orderId: string, terminal: boolean): PaymentStat
   return 'unpaid'
 }
 
-// --- print jobs -----------------------------------------------------------
-
-export interface PrintJob {
-  id: string
-  orderId: string
-  jobType: string
-  status: string
-  payload: string | null
-  attempts: number
-  createdAt: number
-  completedAt: number | null
-}
-
-export function createPrintJob(orderId: string, jobType = 'ticket'): PrintJob {
-  const job: PrintJob = {
-    id: crypto.randomUUID(),
-    orderId,
-    jobType,
-    status: 'pending',
-    payload: null,
-    attempts: 0,
-    createdAt: Date.now(),
-    completedAt: null,
-  }
-  getDb()
-    .prepare(
-      `INSERT INTO print_jobs (id, orderId, jobType, status, payload, attempts, createdAt, completedAt)
-     VALUES ($id, $orderId, $jobType, $status, $payload, $attempts, $createdAt, $completedAt)`,
-    )
-    .run({
-      $id: job.id,
-      $orderId: job.orderId,
-      $jobType: job.jobType,
-      $status: job.status,
-      $payload: job.payload,
-      $attempts: job.attempts,
-      $createdAt: job.createdAt,
-      $completedAt: job.completedAt,
-    } as never)
-  return job
-}
+// --- print jobs (see printQueue.ts for canonical PrintJob/createPrintJob) ---
 
 export function insertOrder(order: Order): void {
   const db = getDb()

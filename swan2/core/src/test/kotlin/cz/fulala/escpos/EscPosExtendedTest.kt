@@ -1,4 +1,5 @@
 package cz.fulala.escpos
+import java.nio.charset.Charset
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -70,7 +71,7 @@ class EscPosExtendedTest {
         assertEquals(0x21, bytes[6].toInt() and 0xFF)
         assertEquals(0x11, bytes[7].toInt() and 0xFF)
         // Then: "HEADER" + LF
-        assertEquals("HEADER", String(bytes.sliceArray(8..13), Charsets.UTF_8))
+        assertEquals("HEADER", String(bytes.sliceArray(8..13), Charset.forName("CP852")))
         assertEquals(0x0A, bytes[14].toInt() and 0xFF)
     }
 }

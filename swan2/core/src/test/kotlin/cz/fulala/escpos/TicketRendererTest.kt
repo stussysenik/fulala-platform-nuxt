@@ -1,4 +1,5 @@
 package cz.fulala.escpos
+import java.nio.charset.Charset
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +17,7 @@ class TicketRendererTest {
 
     private val sampleOrder = Order(
         orderId = "ORD-1234",
-        tableName = "Garden · 4",
+        tableName = "Garden - 4",
         time = "2026-01-15 14:32",
         items = listOf(
             OrderItem(name = "Pork Dumplings", qty = 2, price = 145.0),
@@ -66,28 +67,28 @@ class TicketRendererTest {
     @Test
     fun render_containsBrandName() {
         val bytes = TicketRenderer.render(sampleOrder)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         assertTrue(text.contains("FULALA"), "ticket should contain brand name")
     }
 
     @Test
     fun render_containsOrderId() {
         val bytes = TicketRenderer.render(sampleOrder)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         assertTrue(text.contains("ORD-1234"), "ticket should contain order ID")
     }
 
     @Test
     fun render_containsTableName() {
         val bytes = TicketRenderer.render(sampleOrder)
-        val text = String(bytes, Charsets.UTF_8)
-        assertTrue(text.contains("Garden · 4"), "ticket should contain table name")
+        val text = String(bytes, Charset.forName("CP852"))
+        assertTrue(text.contains("Garden - 4"), "ticket should contain table name")
     }
 
     @Test
     fun render_containsItemNames() {
         val bytes = TicketRenderer.render(sampleOrder)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         assertTrue(text.contains("Pork Dumplings"), "should contain first item")
         assertTrue(text.contains("Hot & Sour Soup"), "should contain second item")
     }
@@ -95,14 +96,14 @@ class TicketRendererTest {
     @Test
     fun render_containsQtyPrefix() {
         val bytes = TicketRenderer.render(sampleOrder)
-        val text = String(bytes, Charsets.UTF_8)
-        assertTrue(text.contains("2× "), "should show qty prefix for 2× item")
+        val text = String(bytes, Charset.forName("CP852"))
+        assertTrue(text.contains("2x "), "should show qty prefix for 2x item")
     }
 
     @Test
     fun render_containsTotal() {
         val bytes = TicketRenderer.render(sampleOrder)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         // 2×145 + 1×85 = 375
         assertTrue(text.contains("TOTAL:"), "should contain TOTAL label")
         assertTrue(text.contains("375"), "should contain total amount 375")
@@ -112,16 +113,16 @@ class TicketRendererTest {
     @Test
     fun render_containsNote() {
         val bytes = TicketRenderer.render(sampleOrder)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         assertTrue(text.contains("No peanuts please"), "should contain order note")
     }
 
     @Test
     fun render_containsFooter() {
         val bytes = TicketRenderer.render(sampleOrder)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         // Fiscal footer: order ref + RECEIPT label
-        assertTrue(text.contains("ORD-1234"), "should contain order ref")
+        assertTrue(text.contains("ORD-1234 - RECEIPT"), "should contain order ref")
         assertTrue(text.contains("RECEIPT"), "should contain receipt label")
     }
 
@@ -133,7 +134,7 @@ class TicketRendererTest {
             bizAddress = "Kostečná 121/3, Praha",
         )
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         assertTrue(text.contains("EURO-CONSUL, s.r.o."), "should show company name")
         assertTrue(text.contains("IČO: 28167007"), "should show IČO")
         assertTrue(text.contains("Kostečná 121/3, Praha"), "should show address")
@@ -143,7 +144,7 @@ class TicketRendererTest {
     fun render_vatNotRegistered_showsStatus() {
         val order = sampleOrder.copy(vatRegistered = false)
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         assertTrue(text.contains("Neplátce DPH"), "should show VAT status")
     }
 
@@ -151,8 +152,8 @@ class TicketRendererTest {
     fun render_dualCurrency_showsEur() {
         val order = sampleOrder.copy(exchangeRate = 24.2)
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
-        assertTrue(text.contains("€"), "should show EUR symbol")
+        val text = String(bytes, Charset.forName("CP852"))
+        assertTrue(text.contains("EUR"), "should show EUR text")
     }
 
     // --- edge cases ------------------------------------------------------
@@ -161,7 +162,7 @@ class TicketRendererTest {
     fun render_emptyItems_stillRenders() {
         val order = Order(orderId = "EMPTY", items = emptyList())
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         assertTrue(text.contains("FULALA"))
         assertTrue(text.contains("TOTAL:"))
         assertEquals(0.0, order.total, 0.001)
@@ -171,7 +172,7 @@ class TicketRendererTest {
     fun render_noNote_omitsNoteLine() {
         val order = sampleOrder.copy(note = "")
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         assertFalse(text.contains("**"), "no note → no ** markers")
     }
 
@@ -179,7 +180,7 @@ class TicketRendererTest {
     fun render_noTime_omitsTimeLine() {
         val order = sampleOrder.copy(time = "")
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         assertFalse(text.contains("2026-01-15"), "no time → no date string")
     }
 
@@ -190,7 +191,7 @@ class TicketRendererTest {
             items = listOf(OrderItem(name = "Tea", qty = 1, price = 45.0)),
         )
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         // qty=1 should NOT show "1x" prefix
         assertFalse(text.contains("1x "), "single qty should not show prefix")
         assertTrue(text.contains("Tea"))
@@ -203,14 +204,14 @@ class TicketRendererTest {
             items = listOf(OrderItem(name = "Beer", qty = 1, price = 49.5)),
         )
         val bytes = TicketRenderer.render(order)
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         assertTrue(text.contains("49.5"), "should show decimal price")
     }
 
     @Test
     fun renderTestPage_isValid() {
         val bytes = TicketRenderer.renderTestPage()
-        val text = String(bytes, Charsets.UTF_8)
+        val text = String(bytes, Charset.forName("CP852"))
         assertTrue(text.contains("FULALA TEST"))
         assertTrue(text.contains("Printer is ready."))
         // Ends with cut
@@ -242,7 +243,7 @@ class TicketRendererTest {
         val boldOnByteIdx = windows.indexOfFirst { it == boldOn }
         assertTrue(boldOnByteIdx >= 0, "bold-on command should exist")
         // Find where "TOTAL" text starts in the byte stream
-        val totalText = "TOTAL".toByteArray(Charsets.UTF_8).map { it.toInt() and 0xFF }
+        val totalText = "TOTAL".toByteArray(Charset.forName("CP852")).map { it.toInt() and 0xFF }
         val totalByteIdx = byteList.windowed(totalText.size).indexOfFirst { it == totalText }
         assertTrue(totalByteIdx >= 0, "TOTAL text should exist")
         assertTrue(boldOnByteIdx < totalByteIdx, "bold must be enabled before TOTAL")

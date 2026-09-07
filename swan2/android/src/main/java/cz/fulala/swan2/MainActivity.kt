@@ -147,7 +147,8 @@ class PrintBridge(private val printer: UsbPrinter) {
                 val options = mutableListOf<String>()
                 if (optsArr != null) {
                     for (j in 0 until optsArr.length()) {
-                        optsArr.optString(j).let { if (isNotBlank(it)) options.add(it) }
+                        val opt = optsArr.optString(j)
+                        if (opt.isNotBlank()) options.add(opt)
                     }
                 }
                 items.add(

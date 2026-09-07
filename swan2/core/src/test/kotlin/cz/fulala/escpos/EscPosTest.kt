@@ -1,4 +1,5 @@
 package cz.fulala.escpos
+import java.nio.charset.Charset
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,7 +74,7 @@ class EscPosTest {
     fun text_appendsLF() {
         val bytes = EscPos.text("hello")
         assertTrue(bytes.last() == 0x0A.toByte(), "text() should end with LF")
-        assertEquals("hello", String(bytes.dropLast(1).toByteArray(), Charsets.UTF_8))
+        assertEquals("hello", String(bytes.dropLast(1).toByteArray(), Charset.forName("CP852")))
     }
 
     @Test

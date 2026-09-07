@@ -20,8 +20,16 @@ const error = ref('')
 const receiptType = ref<'receipt' | 'kitchen' | 'drinks'>('receipt')
 const showEur = ref(true)
 
+const autoPrint = ref(false)
+
 onMounted(() => {
   businessInfo.fetchSettings()
+  // Auto-print mode: create a test order and print immediately
+  if (route.query.auto === '1') {
+    createTestOrder().then(() => {
+      setTimeout(() => printReceipt(), 500)
+    })
+  }
 })
 
 async function loadOrder() {
@@ -52,9 +60,14 @@ async function createTestOrder() {
   }
 }
 
-function printReceipt() {
+async function printReceipt() {
   if (!order.value) return
-  // Open a print-only page (no layout chrome) — it auto-prints via bridge or dialog
+  // Android bridge path — silent thermal print (Swan2)
+  if (printer.isAndroidBridge.value) {
+    await printer.printTicketByType(order.value, receiptType.value)
+    return
+  }
+  // Browser path — open a print-only popup (no layout chrome)
   const params = new URLSearchParams({
     id: order.value.id,
     type: receiptType.value,

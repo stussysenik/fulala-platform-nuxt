@@ -1,4 +1,5 @@
 package cz.fulala.escpos
+import java.nio.charset.Charset
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

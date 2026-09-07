@@ -1,5 +1,7 @@
 package cz.fulala.escpos
 
+import java.nio.charset.Charset
+
 /**
  * Low-level ESC/POS command constants and byte-sequence builders.
  *
@@ -19,6 +21,14 @@ object EscPos {
     // --- initialization --------------------------------------------------
     /** ESC @ — initialize printer (clears formatting, resets to defaults). */
     fun init(): ByteArray = byteArrayOf(ESC, 0x40)
+
+    // --- code page --------------------------------------------------------
+    /**
+     * ESC t n — select character code table.
+     * PC852 (Latin-2 / Central European) = 18 — renders čěšřžýáíé correctly.
+     * Must be sent after init() and before any text containing diacritics.
+     */
+    fun codePagePC852(): ByteArray = byteArrayOf(ESC, 0x74, 18)
 
     // --- alignment -------------------------------------------------------
     /** ESC a n — horizontal alignment (0=left, 1=center, 2=right). */
@@ -49,9 +59,14 @@ object EscPos {
     fun cut(partial: Boolean = true): ByteArray = byteArrayOf(GS, 0x56, if (partial) 1 else 0)
 
     // --- raw text --------------------------------------------------------
-    /** Encode a string + line-feed to the printer's code page. */
-    fun text(s: String): ByteArray = s.toByteArray(Charsets.UTF_8) + LF
+    /**
+     * Encode a string + line-feed in PC852 (Central European).
+     * Thermal printers do NOT understand raw UTF-8 — sending č/ě/á as UTF-8
+     * multi-byte sequences produces mojibake (garbled characters). PC852
+     * maps each diacritic to a single byte the printer can render.
+     */
+    fun text(s: String): ByteArray = s.toByteArray(Charset.forName("CP852")) + LF
 
-    /** Encode a string without a trailing line-feed. */
-    fun textRaw(s: String): ByteArray = s.toByteArray(Charsets.UTF_8)
+    /** Encode a string without a trailing line-feed, in PC852. */
+    fun textRaw(s: String): ByteArray = s.toByteArray(Charset.forName("CP852"))
 }

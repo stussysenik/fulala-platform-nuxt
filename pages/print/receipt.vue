@@ -47,7 +47,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="print-page">
+  <div class="print-page" :class="receiptType === 'receipt' ? 'width-80' : 'width-58'">
     <p v-if="loading" class="print-loading">Loading receipt…</p>
     <p v-else-if="error" class="print-error">{{ error }}</p>
     <PrintableReceipt
@@ -66,11 +66,12 @@ onMounted(async () => {
 body { background: #fff; }
 
 .print-page {
-  display: flex;
-  justify-content: center;
-  padding: 1rem;
   background: #fff;
+  padding: 0.5rem;
 }
+
+.width-80 { width: 80mm; }
+.width-58 { width: 58mm; }
 
 .print-loading, .print-error {
   font-family: sans-serif;
@@ -79,9 +80,37 @@ body { background: #fff; }
 }
 .print-error { color: #dc2626; }
 
+/* ===== PRINT: exact thermal paper size, no browser scaling ===== */
 @media print {
-  @page { margin: 0; size: auto; }
+  @page {
+    margin: 0;
+    size: 80mm 297mm; /* width × tall roll; height truncated to content */
+  }
+
+  .width-80 ~ * .printable-receipt,
+  .width-80 .printable-receipt {
+    width: 80mm !important;
+    max-width: 80mm !important;
+  }
+
+  .width-58 .printable-receipt {
+    width: 58mm !important;
+    max-width: 58mm !important;
+  }
+
+  /* Override the receipt component's own print width */
+  .printable-receipt {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+  }
+
   body { margin: 0; padding: 0; }
-  .print-page { padding: 0; }
+}
+
+/* 58mm page size variant */
+@media print and (max-width: 60mm) {
+  @page { size: 58mm 297mm; }
 }
 </style>

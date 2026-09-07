@@ -153,9 +153,16 @@ async function handleLogout() {
             </button>
           </div>
           <NuxtLink to="/" class="paper-back-link">← Customer view</NuxtLink>
-          <button class="paper-logout" @click="handleLogout">
-            <PhIcon name="PhSignOut" :size="14" /><span class="paper-logout-text"> Sign out</span>
-          </button>
+          <template v-if="auth.isAuthenticated.value">
+            <button class="paper-logout" @click="handleLogout">
+              <PhIcon name="PhSignOut" :size="14" /><span class="paper-logout-text"> Sign out</span>
+            </button>
+          </template>
+          <template v-else>
+            <NuxtLink to="/admin/login" class="paper-login">
+              <PhIcon name="PhSignIn" :size="14" /><span class="paper-login-text"> Staff Login</span>
+            </NuxtLink>
+          </template>
         </div>
       </aside>
 
@@ -458,6 +465,28 @@ async function handleLogout() {
 .paper-logout:hover {
   border-color: #E83636;
   color: #E83636;
+}
+
+/* ── Staff login (shown in sidebar footer when not authenticated) ── */
+.paper-login {
+  background: none;
+  border: 1px solid #E8E8E4;
+  border-radius: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.72rem;
+  color: #16a34a;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  justify-content: center;
+  text-decoration: none;
+  font-family: inherit;
+}
+.paper-login:hover {
+  border-color: #16a34a;
+  color: #15803d;
 }
 
 /* ── Sidebar collapse toggle (sibling of <aside>, not a child — avoids overflow clipping).

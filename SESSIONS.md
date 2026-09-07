@@ -1,3 +1,37 @@
+## 2026-09-09 — fiscal-receipt
+**Branch:** `feature/fiscal-receipt`
+**What:** Fiscal receipt engine — per-order customer receipts with full legal entity data, dual-currency, silent thermal printing
+**Done:**
+- **PrintableReceipt component** — browser-rendered fiscal receipt (80mm customer + 58mm kitchen/drink tickets), dual-currency (CZK/EUR), fiscal header (IČO, DIČ, VAT status), tax breakdown
+- **Native Kotlin TicketRenderer** — full fiscal layout redesign, 61/61 tests pass. Renders company name, IČO, address, VAT status line, order number, payment method, dual-currency footer
+- **Android bridge protocol extended** — JS↔Kotlin JSON now carries fiscal data (company, IČO, DIČ, VAT, exchange rate, order number, payment). Paper width routed by ticket type
+- **Receipt preview page** (`/admin/receipt-preview`) — load any order or create test order, preview receipt, print
+- **Test order API** (`POST /api/dev/test-order`) — creates realistic multi-department orders, dev-only guard
+- **Business info settings** — extended with companyName, ico, dic, vatRegistered, exchangeRate, footerNote. Seeded: EURO-CONSUL, s.r.o., IČO: 28167007
+- **Print wiring** — receipt button on bill page, per-order print buttons on board (kitchen/drinks/receipt)
+- **DB** — insertOrder persists dailyNumber/dayKey/tableSessionId/customerPhone
+**Status:** committed, not merged
+**Deploy:** not deployed — needs APK rebuild for native thermal testing
+
+## 2026-09-09 — full-menu-and-print-system
+**Branch:** `feature/full-menu-and-print-system` → `main` (fast-forward)
+**What:** Build the complete Fulala platform — full production menu, department-based ticket routing, customer bill view, kitchen display, waitress view, payment system, print management.
+**Done:**
+- **Full production menu** (55 items, 7 categories) with EN/CZ/ZH names, allergens, variants, department tags (kitchen/drinks/none)
+- **Department-based ticket routing** — TicketRenderer supports KITCHEN/DRINKS/RECEIPT types, each filters items by department
+- **Swan2 printer bridge** — `printTicketByType(json, type)` for department-specific prints
+- **Customer bill page** (`/bill`) — live order status (polling), pay button, split bill (per-item selection)
+- **Kitchen Display System** (`/admin/kitchen`) — dark theme, large touch targets, department filter, New→Preparing→Done
+- **Waitress view** (`/admin/waitress`) — all active tables, tap items to mark served, print any ticket type
+- **Print management** (`/admin/print-mgmt`) — print history, reprint, printer status
+- **Comgate payment** — create intent endpoint + webhook for auto-paid (stub, ready for real integration)
+- **Print job queue** — tracks every print request with history
+- **DB schema** — department on menu_items + order_lines, variants support
+- **Nav** — added Kitchen, Waitress, Print Mgmt with i18n
+- **Post-order flow** → redirects to bill page (was order tracker)
+**Status:** merged
+**Deploy:** not deployed (ready for testing)
+
 ## 2026-09-09 — spa-flat-bundle
 **Branch:** `feature/spa-flat-bundle` → `main` (fast-forward)
 **What:** Switch Nuxt from hybrid SSG/SSR to pure SPA mode with flat bundle — eliminates Android WebView navigation lag on the Swan2.

@@ -70,6 +70,7 @@ object TicketRenderer {
         val labelWidth = if (width >= WIDTH_80) 16 else 12
 
         buf.addAll(EscPos.init().toList())
+        buf.addAll(EscPos.codePagePC852().toList())
 
         // ── Business header (receipt only) ──────────────────────────
         if (isReceipt) {
@@ -154,7 +155,7 @@ object TicketRenderer {
             // Dual-currency
             if (order.exchangeRate > 0) {
                 val eur = total / order.exchangeRate
-                buf.addAll(EscPos.text("≈ €${String.format("%.2f", eur)}".padStart(width)).toList())
+                buf.addAll(EscPos.text("~ EUR ${String.format("%.2f", eur)}".padStart(width)).toList())
             }
             // Payment method
             if (order.paymentMethod.isNotBlank()) {
@@ -183,9 +184,9 @@ object TicketRenderer {
         if (isReceipt) {
             if (order.footerNote.isNotBlank())
                 buf.addAll(EscPos.text(order.footerNote).toList())
-            buf.addAll(EscPos.text("${order.orderId.take(8).uppercase()} · RECEIPT").toList())
+            buf.addAll(EscPos.text("${order.orderId.take(8).uppercase()} - RECEIPT").toList())
         } else {
-            buf.addAll(EscPos.text("— internal copy —").toList())
+            buf.addAll(EscPos.text("- internal copy -").toList())
         }
         buf.addAll(EscPos.alignLeft.toList())
 
@@ -214,11 +215,11 @@ object TicketRenderer {
 
     // --- private helpers -----------------------------------------------
 
-    private fun separator(width: Int): String = "─".repeat(width)
+    private fun separator(width: Int): String = "-".repeat(width)
 
-    /** "2× Item Name        290 Kč" — qty×name left, price right-aligned. */
+    /** "2x Item Name        290 Kč" — qty×name left, price right-aligned. */
     private fun formatItemLine(item: OrderItem, currency: String, width: Int, labelWidth: Int): String {
-        val qtyPart = if (item.qty > 1) "${item.qty}× " else ""
+        val qtyPart = if (item.qty > 1) "${item.qty}x " else ""
         val left = "$qtyPart${item.name}"
         val price = "${fmt(item.price * item.qty)} $currency"
         val spaces = width - left.length - price.length
