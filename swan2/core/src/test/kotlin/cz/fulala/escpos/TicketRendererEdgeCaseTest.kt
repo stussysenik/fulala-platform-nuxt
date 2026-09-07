@@ -83,7 +83,7 @@ class TicketRendererEdgeCaseTest {
         )
         val bytes = TicketRenderer.render(order)
         val text = String(bytes, Charsets.UTF_8)
-        assertTrue(text.contains("99x "), "should show 99x prefix")
+        assertTrue(text.contains("99× "), "should show 99× prefix")
         // 99 * 45 = 4455
         assertTrue(text.contains("4455"), "total should be 4455")
     }
@@ -200,10 +200,10 @@ class TicketRendererEdgeCaseTest {
         val bytes = TicketRenderer.render(order)
         val text = String(bytes, Charsets.UTF_8)
         // qty=1 should NOT have prefix
-        assertTrue(!text.contains("1x "), "qty=1 should not show prefix")
+        assertTrue(!text.contains("1× "), "qty=1 should not show prefix")
         // qty=2 and qty=3 should have prefix
-        assertTrue(text.contains("2x "), "qty=2 should show prefix")
-        assertTrue(text.contains("3x "), "qty=3 should show prefix")
+        assertTrue(text.contains("2× "), "qty=2 should show prefix")
+        assertTrue(text.contains("3× "), "qty=3 should show prefix")
         // Total: 80 + 240 + 180 = 500
         assertTrue(text.contains("500"), "total should be 500")
     }

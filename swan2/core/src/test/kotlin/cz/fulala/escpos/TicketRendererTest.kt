@@ -96,7 +96,7 @@ class TicketRendererTest {
     fun render_containsQtyPrefix() {
         val bytes = TicketRenderer.render(sampleOrder)
         val text = String(bytes, Charsets.UTF_8)
-        assertTrue(text.contains("2x "), "should show qty prefix for 2× item")
+        assertTrue(text.contains("2× "), "should show qty prefix for 2× item")
     }
 
     @Test
@@ -120,8 +120,39 @@ class TicketRendererTest {
     fun render_containsFooter() {
         val bytes = TicketRenderer.render(sampleOrder)
         val text = String(bytes, Charsets.UTF_8)
-        assertTrue(text.contains("Thank you!"), "should contain thank-you")
-        assertTrue(text.contains("fulala.cz"), "should contain website")
+        // Fiscal footer: order ref + RECEIPT label
+        assertTrue(text.contains("ORD-1234"), "should contain order ref")
+        assertTrue(text.contains("RECEIPT"), "should contain receipt label")
+    }
+
+    @Test
+    fun render_fiscalHeader_showsCompanyAndICO() {
+        val order = sampleOrder.copy(
+            companyName = "EURO-CONSUL, s.r.o.",
+            ico = "28167007",
+            bizAddress = "Kostečná 121/3, Praha",
+        )
+        val bytes = TicketRenderer.render(order)
+        val text = String(bytes, Charsets.UTF_8)
+        assertTrue(text.contains("EURO-CONSUL, s.r.o."), "should show company name")
+        assertTrue(text.contains("IČO: 28167007"), "should show IČO")
+        assertTrue(text.contains("Kostečná 121/3, Praha"), "should show address")
+    }
+
+    @Test
+    fun render_vatNotRegistered_showsStatus() {
+        val order = sampleOrder.copy(vatRegistered = false)
+        val bytes = TicketRenderer.render(order)
+        val text = String(bytes, Charsets.UTF_8)
+        assertTrue(text.contains("Neplátce DPH"), "should show VAT status")
+    }
+
+    @Test
+    fun render_dualCurrency_showsEur() {
+        val order = sampleOrder.copy(exchangeRate = 24.2)
+        val bytes = TicketRenderer.render(order)
+        val text = String(bytes, Charsets.UTF_8)
+        assertTrue(text.contains("€"), "should show EUR symbol")
     }
 
     // --- edge cases ------------------------------------------------------

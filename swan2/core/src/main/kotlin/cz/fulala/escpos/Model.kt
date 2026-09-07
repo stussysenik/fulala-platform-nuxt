@@ -10,6 +10,8 @@ data class OrderItem(
     val qty: Int = 1,
     val price: Double,
     val department: String = "kitchen",
+    val options: List<String> = emptyList(),
+    val note: String = "",
 )
 
 data class Order(
@@ -19,7 +21,23 @@ data class Order(
     val currency: String = "Kč",
     val note: String = "",
     val time: String = "",
+    // --- fiscal / legal entity data ---
+    val companyName: String = "",
+    val bizAddress: String = "",
+    val bizPhone: String = "",
+    val ico: String = "",
+    val dic: String = "",
+    val vatRegistered: Boolean = false,
+    val exchangeRate: Double = 0.0,
+    val footerNote: String = "",
+    val orderNumber: String = "",
+    val channel: String = "",
+    val customerName: String = "",
+    val paymentMethod: String = "",
+    val tax: Double = 0.0,
+    val subtotal: Double = 0.0,
 ) {
     /** Sum of (qty × price) for all items. */
-    val total: Double get() = items.sumOf { it.qty * it.price }
+    val total: Double
+        get() = items.sumOf { it.qty * it.price }
 }

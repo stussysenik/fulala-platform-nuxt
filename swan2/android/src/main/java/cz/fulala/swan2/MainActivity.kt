@@ -93,6 +93,7 @@ class PrintBridge(private val printer: UsbPrinter) {
     /**
      * Print a department-specific ticket (kitchen / drinks / receipt).
      * type: "kitchen" | "drinks" | "receipt"
+     * Paper: 80mm for receipts, 58mm for kitchen/drink tickets.
      */
     @JavascriptInterface
     fun printTicketByType(orderJson: String, type: String): String {
@@ -103,7 +104,12 @@ class PrintBridge(private val printer: UsbPrinter) {
                 "drinks" -> TicketRenderer.TicketType.DRINKS
                 else -> TicketRenderer.TicketType.RECEIPT
             }
-            val bytes = TicketRenderer.render(order, ticketType)
+            val paper = when (type) {
+                "kitchen" -> TicketRenderer.PaperWidth.MM58
+                "drinks" -> TicketRenderer.PaperWidth.MM58
+                else -> TicketRenderer.PaperWidth.MM80
+            }
+            val bytes = TicketRenderer.render(order, ticketType, paper)
             if (printer.printBytes(bytes)) "ok" else "no-printer"
         } catch (e: Exception) {
             "error: ${e.message}"
@@ -136,12 +142,22 @@ class PrintBridge(private val printer: UsbPrinter) {
         if (itemsArr != null) {
             for (i in 0 until itemsArr.length()) {
                 val item = itemsArr.getJSONObject(i)
+                // Parse options array (strings)
+                val optsArr = item.optJSONArray("options")
+                val options = mutableListOf<String>()
+                if (optsArr != null) {
+                    for (j in 0 until optsArr.length()) {
+                        optsArr.optString(j).let { if (isNotBlank(it)) options.add(it) }
+                    }
+                }
                 items.add(
                     OrderItem(
                         name = item.optString("name", "Item"),
                         qty = item.optInt("qty", 1),
                         price = item.optDouble("price", 0.0),
                         department = item.optString("department", "kitchen"),
+                        options = options,
+                        note = item.optString("note", ""),
                     )
                 )
             }
@@ -153,6 +169,21 @@ class PrintBridge(private val printer: UsbPrinter) {
             currency = obj.optString("currency", "Kč"),
             note = obj.optString("note", ""),
             time = obj.optString("time", ""),
+            // --- fiscal data ---
+            companyName = obj.optString("companyName", ""),
+            bizAddress = obj.optString("bizAddress", ""),
+            bizPhone = obj.optString("bizPhone", ""),
+            ico = obj.optString("ico", ""),
+            dic = obj.optString("dic", ""),
+            vatRegistered = obj.optBoolean("vatRegistered", false),
+            exchangeRate = obj.optDouble("exchangeRate", 0.0),
+            footerNote = obj.optString("footerNote", ""),
+            orderNumber = obj.optString("orderNumber", ""),
+            channel = obj.optString("channel", ""),
+            customerName = obj.optString("customerName", ""),
+            paymentMethod = obj.optString("paymentMethod", ""),
+            tax = obj.optDouble("tax", 0.0),
+            subtotal = obj.optDouble("subtotal", 0.0),
         )
     }
 }
