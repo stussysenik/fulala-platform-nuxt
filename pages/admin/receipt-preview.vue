@@ -21,6 +21,7 @@ const receiptType = ref<'receipt' | 'kitchen' | 'drinks'>('receipt')
 const showEur = ref(true)
 
 const autoPrint = ref(false)
+const route = useRoute()
 
 onMounted(() => {
   businessInfo.fetchSettings()

@@ -1647,7 +1647,7 @@ const zh: Dict = {
   'nav.story': '我们的故事',
   'nav.contact': '联系',
   'nav.account': '账户',
-  'nav.staffLogin': '员工登录'
+  'nav.staffLogin': '员工登录',
   'footer.copyright': 'FULALA。用饺子做的。',
   // Story page
   'story.title': '我们的故事',
@@ -2418,7 +2418,7 @@ const de: Dict = {
   'nav.story': 'Unsere Geschichte',
   'nav.contact': 'Kontakt',
   'nav.account': 'Konto',
-  'nav.staffLogin': 'Personal'
+  'nav.staffLogin': 'Personal',
   'footer.copyright': 'FULALA. Mit Dumplings gemacht.',
   'story.title': 'Unsere Geschichte',
   'story.subtitle': 'Wo Tradition auf Prag trifft',

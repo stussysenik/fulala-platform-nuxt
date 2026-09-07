@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
@@ -39,6 +40,9 @@ class MainActivity : AppCompatActivity() {
         webView.settings.loadWithOverviewMode = true
         webView.settings.useWideViewPort = true
         webView.settings.builtInZoomControls = false
+        // Disable caching when loading from dev server (non-HTTPS)
+        // so WebView always fetches the latest bundle from pnpm dev
+        webView.settings.cacheMode = WebSettings.LOAD_NO_CACHE
 
         // Expose the native bridge to JavaScript
         webView.addJavascriptInterface(PrintBridge(printer), "AndroidBridge")
