@@ -52,9 +52,15 @@ async function createTestOrder() {
   }
 }
 
-async function printReceipt() {
+function printReceipt() {
   if (!order.value) return
-  await printer.printTicketByType(order.value, receiptType.value)
+  // Open a print-only page (no layout chrome) — it auto-prints via bridge or dialog
+  const params = new URLSearchParams({
+    id: order.value.id,
+    type: receiptType.value,
+    eur: showEur.value ? '1' : '0',
+  })
+  window.open(`/print/receipt?${params}`, '_blank', 'width=420,height=700')
 }
 
 const printerStatus = computed(() => {
@@ -67,13 +73,13 @@ const printerStatus = computed(() => {
 <template>
   <div class="receipt-preview-page">
     <!-- Toolbar -->
-    <header class="rp-toolbar no-print">
+    <header class="rp-toolbar">
       <h1 class="rp-title">Receipt Preview</h1>
       <div class="rp-printer-status" :title="printerStatus">{{ printerStatus }}</div>
     </header>
 
     <!-- Controls -->
-    <div class="rp-controls no-print">
+    <div class="rp-controls">
       <div class="rp-input-row">
         <input
           v-model="orderId"
@@ -107,10 +113,10 @@ const printerStatus = computed(() => {
     </div>
 
     <!-- Error -->
-    <p v-if="error" class="rp-error no-print">{{ error }}</p>
+    <p v-if="error" class="rp-error">{{ error }}</p>
 
     <!-- Loading -->
-    <div v-if="loading" class="rp-loading no-print">Loading…</div>
+    <div v-if="loading" class="rp-loading">Loading…</div>
 
     <!-- Receipt -->
     <div v-if="order && businessInfo.settings.value" class="rp-receipt-area">
@@ -121,7 +127,7 @@ const printerStatus = computed(() => {
         :show-eur="showEur"
       />
 
-      <div class="rp-print-bar no-print">
+      <div class="rp-print-bar">
         <button class="rp-btn rp-btn-print" @click="printReceipt">
           🖨️ Print {{ receiptType === 'receipt' ? 'Receipt' : 'Ticket' }}
         </button>
@@ -129,7 +135,7 @@ const printerStatus = computed(() => {
     </div>
 
     <!-- Empty state -->
-    <div v-else-if="!loading && !error" class="rp-empty no-print">
+    <div v-else-if="!loading && !error" class="rp-empty">
       <p>Enter an order ID and click <strong>Load</strong>, or click <strong>+ Test Order</strong> to create a sample.</p>
     </div>
   </div>
@@ -207,11 +213,5 @@ const printerStatus = computed(() => {
   text-align: center;
   color: #6B6B6B;
   padding: 2rem;
-}
-
-@media print {
-  .no-print { display: none !important; }
-  .receipt-preview-page { padding: 0; margin: 0; }
-  .rp-receipt-area { align-items: stretch; }
 }
 </style>
