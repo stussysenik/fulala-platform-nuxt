@@ -5,14 +5,14 @@ export default defineNuxtConfig({
 
   experimental: {
     appManifest: false,
+    inlineSSRStyles: false,
   },
 
-  // Hybrid rendering: SSG for public pages, SSR for admin/dynamic
-  routeRules: {
-    '/': { static: true },
-    '/admin': { ssr: true },
-    '/admin/**': { ssr: true },
-  },
+  // Pure SPA mode — no SSR, all rendering happens client-side.
+  // The Swan2 Android WebView loads the app once and navigates between
+  // screens instantly because everything is bundled into a flat structure
+  // (no per-route code splitting → no chunk-load lag on navigation).
+  ssr: false,
 
   css: [
     '~/assets/css/tokens.css',
@@ -92,4 +92,19 @@ export default defineNuxtConfig({
       external: ['node:sqlite'],
     },
   },
+
+  // Flat bundle: inline all dynamic imports into a single entry chunk.
+  // SvelteKit calls this "bundleStrategy: 'single'". The effect: the WebView
+  // loads ONE JS file on boot, then all route transitions are instant — no
+  // per-route chunk fetching that causes navigation lag on the Swan2.
+  vite: {
+    build: {
+      rollupOptions: {
+        output: {
+          inlineDynamicImports: true,
+        },
+      },
+    },
+  },
+
 })
