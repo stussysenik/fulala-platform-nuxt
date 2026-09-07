@@ -104,7 +104,9 @@ async function checkout() {
       orderNumber.value = null
       orderNote.value = ''
       emit('close')
-      router.push(`/order/${result.orderId}`)
+      // Redirect to live bill so customer can track status + pay
+      const token = tableSession.token.value
+      router.push(token ? `/bill?token=${token}` : `/bill`)
     }, 2500)
   } catch (e: any) {
     paymentStep.value = 'error'

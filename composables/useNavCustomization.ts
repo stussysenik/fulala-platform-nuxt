@@ -60,13 +60,31 @@ const DEFAULT_NAV: NavItem[] = [
     sortOrder: 2,
   },
   {
+    id: 'kitchen',
+    to: '/admin/kitchen',
+    labelKey: 'admin.kitchen',
+    icon: 'PhCookingPot',
+    sectionId: 'operations',
+    visible: true,
+    sortOrder: 3,
+  },
+  {
+    id: 'waitress',
+    to: '/admin/waitress',
+    labelKey: 'admin.waitress',
+    icon: 'PhUserList',
+    sectionId: 'operations',
+    visible: true,
+    sortOrder: 4,
+  },
+  {
     id: 'walk-in',
     to: '/admin/walk-in',
     labelKey: 'admin.walkIn',
     icon: 'PhUserPlus',
     sectionId: 'operations',
     visible: true,
-    sortOrder: 3,
+    sortOrder: 5,
   },
   {
     id: 'seating',
@@ -75,7 +93,7 @@ const DEFAULT_NAV: NavItem[] = [
     icon: 'PhChair',
     sectionId: 'operations',
     visible: true,
-    sortOrder: 4,
+    sortOrder: 6,
   },
   {
     id: 'reservations',
@@ -84,7 +102,7 @@ const DEFAULT_NAV: NavItem[] = [
     icon: 'PhCalendarCheck',
     sectionId: 'operations',
     visible: true,
-    sortOrder: 5,
+    sortOrder: 7,
   },
   {
     id: 'displays',
@@ -93,7 +111,7 @@ const DEFAULT_NAV: NavItem[] = [
     icon: 'PhMonitor',
     sectionId: 'content',
     visible: true,
-    sortOrder: 6,
+    sortOrder: 8,
   },
   {
     id: 'visual-builder',
@@ -102,7 +120,7 @@ const DEFAULT_NAV: NavItem[] = [
     icon: 'PhPaintBrushBroad',
     sectionId: 'content',
     visible: true,
-    sortOrder: 7,
+    sortOrder: 9,
   },
   {
     id: 'qr',
@@ -111,7 +129,7 @@ const DEFAULT_NAV: NavItem[] = [
     icon: 'PhQrCode',
     sectionId: 'content',
     visible: true,
-    sortOrder: 8,
+    sortOrder: 10,
   },
   {
     id: 'analytics',
@@ -120,7 +138,7 @@ const DEFAULT_NAV: NavItem[] = [
     icon: 'PhChartLineUp',
     sectionId: 'insights',
     visible: true,
-    sortOrder: 9,
+    sortOrder: 11,
   },
   {
     id: 'history',
@@ -129,7 +147,7 @@ const DEFAULT_NAV: NavItem[] = [
     icon: 'PhClockCounterClockwise',
     sectionId: 'insights',
     visible: true,
-    sortOrder: 10,
+    sortOrder: 12,
   },
 ]
 

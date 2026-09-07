@@ -124,6 +124,8 @@ const en: Dict = {
   // Admin
   'admin.dashboard': 'Dashboard',
   'admin.board': 'Kitchen Board',
+  'admin.kitchen': 'Kitchen',
+  'admin.waitress': 'Waitress',
   'admin.menuEditor': 'Menu',
   'admin.qrCodes': 'QR Codes',
   'admin.qr.pickArea': 'Pick an area to manage its table codes and orders',
@@ -911,6 +913,8 @@ const cs: Dict = {
   // Admin
   'admin.dashboard': 'Nástěnka',
   'admin.board': 'Kuchyně',
+  'admin.kitchen': 'Kuchyně (KDS)',
+  'admin.waitress': 'Číšnice',
   'admin.menuEditor': 'Menu',
   'admin.qrCodes': 'QR kódy',
   'admin.qr.pickArea': 'Vyberte oblast pro správu jejích stolních kódů a objednávek',
@@ -1693,6 +1697,8 @@ const zh: Dict = {
   // Admin
   'admin.dashboard': '仪表板',
   'admin.board': '厨房看板',
+  'admin.kitchen': '厨房',
+  'admin.waitress': '服务员',
   'admin.menuEditor': '菜单',
   'admin.qrCodes': '二维码',
   'admin.qr.pickArea': '选择区域以管理其桌码和订单',
@@ -2463,6 +2469,8 @@ const de: Dict = {
     'Mehrere Gerichte sind von Natur aus glutenfrei oder können angepasst werden — frag einfach deinen Kellner.',
   'admin.dashboard': 'Dashboard',
   'admin.board': 'Küche',
+  'admin.kitchen': 'Küche (KDS)',
+  'admin.waitress': 'Kellnerin',
   'admin.menuEditor': 'Speisekarte',
   'admin.qrCodes': 'QR-Codes',
   'admin.seating': 'Sitzplätze',

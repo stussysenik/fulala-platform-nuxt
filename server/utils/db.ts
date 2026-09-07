@@ -617,6 +617,16 @@ export function listOpenOrders(): Order[] {
   return rows.map(r => getOrder(r.id as string)!).filter(Boolean)
 }
 
+/** Get all active orders for a table token (customer QR bill view). */
+export function getOrdersByTableToken(tableToken: string): Order[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT * FROM orders WHERE tableToken = ? AND status NOT IN ('served','collected','cancelled') ORDER BY createdAt DESC`,
+    )
+    .all(tableToken) as Record<string, unknown>[]
+  return rows.map(r => getOrder(r.id as string)!).filter(Boolean)
+}
+
 export type PaymentStatusOf = 'paid' | 'unpaid' | 'partial' | 'refunded'
 
 /**
