@@ -1,0 +1,141 @@
+/**
+ * usePrinter — unified printing API for Swan2 thermal printer + browser fallback.
+ *
+ * In the Swan2 Android WebView, window.AndroidBridge is available and tickets
+ * print silently on the USB thermal printer. In a regular browser (dev, admin
+ * desktop), it falls back to window.print().
+ *
+ * Usage:
+ *   const printer = usePrinter()
+ *   await printer.printTicket(order)   // prints however is appropriate
+ *   const ok = printer.isAvailable()   // true if thermal printer connected
+ */
+
+import type { Order } from '~/utils/types.ts'
+
+/** Shape expected by the Android TicketRenderer (matches core/Model.kt). */
+interface TicketOrder {
+  orderId: string
+  tableName: string
+  items: Array<{
+    name: string
+    qty: number
+    price: number
+  }>
+  currency: string
+  note: string
+  time: string
+}
+
+export function usePrinter() {
+  /** Whether we're running inside the Swan2 Android WebView with a printer bridge. */
+  const isAndroidBridge = computed(() => {
+    if (typeof window === 'undefined') return false
+    return !!window.AndroidBridge
+  })
+
+  /** Whether the thermal printer is connected and ready (Android only). */
+  const isPrinterReady = computed(() => {
+    if (!isAndroidBridge.value) return false
+    try {
+      return window.AndroidBridge!.getStatus() === 'ready'
+    } catch {
+      return false
+    }
+  })
+
+  /** Human-readable printer name or "browser". */
+  const printerName = computed(() => {
+    if (!isAndroidBridge.value) return 'browser'
+    try {
+      return window.AndroidBridge!.getPrinterName()
+    } catch {
+      return 'unknown'
+    }
+  })
+
+  /**
+   * Print an order ticket.
+   * → Android WebView: sends to USB thermal printer (silent, no dialog).
+   * → Browser: triggers the OS print dialog via window.print().
+   * Returns true on success.
+   */
+  async function printTicket(order: Order): Promise<boolean> {
+    // --- Android thermal printer path ---
+    if (isAndroidBridge.value) {
+      const ticket = buildTicketJson(order)
+      const result = window.AndroidBridge!.printTicket(JSON.stringify(ticket))
+      if (result === 'ok') {
+        console.log('[printer] thermal print ok:', order.id)
+        return true
+      }
+      console.warn('[printer] thermal print failed:', result)
+      // Fall through to browser print on failure (graceful degradation)
+    }
+
+    // --- Browser fallback ---
+    triggerBrowserPrint()
+    return true
+  }
+
+  /** Print a test page (Android only — no-op in browser). */
+  async function printTestPage(): Promise<boolean> {
+    if (!isAndroidBridge.value) {
+      console.warn('[printer] test page only available on Swan2')
+      return false
+    }
+    const result = window.AndroidBridge!.printRaw(
+      btoa(String.fromCharCode(...testPageBytes)),
+    )
+    return result === 'ok'
+  }
+
+  return {
+    isAndroidBridge,
+    isPrinterReady,
+    printerName,
+    printTicket,
+    printTestPage,
+  }
+}
+
+// --- internals ---------------------------------------------------------------
+
+/** Convert a Nuxt Order into the JSON shape the Kotlin TicketRenderer expects. */
+function buildTicketJson(order: Order): TicketOrder {
+  return {
+    orderId: order.id,
+    tableName: order.customerName ?? order.channel ?? '',
+    items: order.lines.map(l => ({
+      name: l.name,
+      qty: l.quantity,
+      price: l.unitPrice,
+    })),
+    currency: 'Kč',
+    note: order.note ?? '',
+    time: new Date(order.createdAt).toLocaleString('cs-CZ', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+  }
+}
+
+/** Trigger the browser's print dialog. Assumes the page has @media print rules. */
+function triggerBrowserPrint() {
+  if (typeof window !== 'undefined') {
+    window.print()
+  }
+}
+
+/**
+ * Hard-coded test page bytes for the thermal printer. When the JS bridge is
+ * available we send these directly; otherwise render a test page server-side
+ * via the /api/render-test-page endpoint.
+ */
+const testPageBytes = [
+  0x1b, 0x40, 0x1b, 0x61, 0x01, 0x1d, 0x21, 0x11, 0x46, 0x55, 0x4c, 0x41, 0x4c, 0x41, 0x20, 0x54,
+  0x45, 0x53, 0x54, 0x0a, 0x1d, 0x21, 0x00, 0x1b, 0x61, 0x00,
+]

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.FulalaSwan2" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">#E83636</item>
+        <item name="colorPrimaryDark">#C42B2B</item>
+        <item name="colorAccent">#E83636</item>
+        <item name="android:statusBarColor">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Broad-match USB vendor IDs for thermal printers. The service validates
+         interface class (printer = 7) at connection time. -->
+    <usb-device vendor-id="1137" />  <!-- Zebra -->
+    <usb-device vendor-id="10473" /> <!-- XPrinter / ZJ-58 series -->
+    <usb-device vendor-id="6790" />  <!-- Silicom / Posiflex -->
+    <usb-device vendor-id="17284" /> <!-- Epson -->
+    <usb-device vendor-id="1659" />  <!-- Prolific -->
+    <usb-device vendor-id="1027" />  <!-- FTDI -->
+    <usb-device vendor-id="4924" />  <!-- QinHeng / CH340 -->
+    <usb-device vendor-id="8137" />  <!-- Loongson / Holtek -->
+    <usb-device vendor-id="1155" />  <!-- various -->
+</resources>

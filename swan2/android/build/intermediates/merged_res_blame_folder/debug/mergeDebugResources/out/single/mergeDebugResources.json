@@ -1,0 +1,10 @@
+[
+    {
+        "merged": "cz.fulala.swan2.android-debug-31:/layout_activity_main.xml.flat",
+        "source": "cz.fulala.swan2.android-main-33:/layout/activity_main.xml"
+    },
+    {
+        "merged": "cz.fulala.swan2.android-debug-31:/xml_device_filter.xml.flat",
+        "source": "cz.fulala.swan2.android-main-33:/xml/device_filter.xml"
+    }
+]

@@ -40,7 +40,7 @@ echo "Compiling core..."
 kotlinc src/main/kotlin -d core.jar
 
 echo "Compiling tests..."
-CP="$KOTLIN_TEST:$KOTLIN_TEST_JUNIT5:$JUPITER_API:$PLATFORM_COMMONS:$OPENTEST4J"
+CP="core.jar:$KOTLIN_TEST:$KOTLIN_TEST_JUNIT5:$JUPITER_API:$PLATFORM_COMMONS:$OPENTEST4J"
 kotlinc src/test/kotlin -cp "$CP" -d tests.jar
 
 echo "Running tests..."
